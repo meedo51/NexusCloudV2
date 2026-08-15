@@ -23,7 +23,7 @@ export function useSync(): UseSyncResult {
   }, []);
 
   const pendingFiles = useLiveQuery(
-    () => db.files.where('pending').equals(1).or('dirty').equals(1).toArray(),
+    () => db.files.filter(f => Boolean(f.pending || f.dirty)).toArray(),
     [],
     [] as CachedFile[],
   );
