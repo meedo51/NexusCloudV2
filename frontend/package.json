@@ -35,6 +35,8 @@
     "@tiptap/react": "^2.11.2",
     "@tiptap/starter-kit": "^2.11.2",
     "axios": "^1.7.9",
+    "dexie": "^4.4.5",
+    "dexie-react-hooks": "^1.1.7",
     "framer-motion": "^11.15.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^2.5.2",
@@ -62,6 +64,7 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.9.3",
-    "vite": "^6.0.5"
+    "vite": "^6.0.5",
+    "vite-plugin-pwa": "^0.21.2"
   }
 }

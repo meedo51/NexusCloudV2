@@ -8,6 +8,7 @@ export interface MenuItem {
   shortcut?: string;
   danger?: boolean;
   divider?: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }
 
@@ -58,9 +59,10 @@ export default function ContextMenu({ x, y, items, onClose }: ContextMenuProps) 
               <div className="mx-2 my-1 h-px bg-white/5" />
             )}
             <button
-              onClick={() => { item.onClick(); onClose(); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm transition-all hover:bg-white/5 ${
-                item.danger ? 'text-coral hover:text-coral' : 'text-white/80 hover:text-white'
+              onClick={() => { if (!item.disabled) { item.onClick(); onClose(); } }}
+              disabled={item.disabled}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm transition-all ${
+                item.disabled ? 'text-white/25 cursor-not-allowed' : 'hover:bg-white/5 ' + (item.danger ? 'text-coral hover:text-coral' : 'text-white/80 hover:text-white')
               }`}
             >
               <span className="w-4 h-4 flex items-center justify-center flex-shrink-0">

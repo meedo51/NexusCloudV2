@@ -263,6 +263,30 @@ export const shareApi = {
   },
 };
 
+const NEXUSURL_API_URL = import.meta.env.VITE_NEXUSURL_API_URL || 'https://s2u.me/api/public/create';
+
+export interface NexusUrlShortenResponse {
+  success: boolean;
+  data?: {
+    short_url: string;
+    short_code: string;
+    long_url: string;
+    qr_code_url?: string;
+    created_at?: string;
+  };
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+export const nexusUrlApi = {
+  shorten: async (longUrl: string): Promise<NexusUrlShortenResponse> => {
+    const res = await axios.post<NexusUrlShortenResponse>(NEXUSURL_API_URL, { longUrl });
+    return res.data;
+  },
+};
+
 export const adminApi = {
   stats: () => api.get<AdminStats>('/admin/stats').then(r => r.data),
   users: (params?: { page?: number; limit?: number; search?: string; isAdmin?: boolean; sortBy?: string; sortOrder?: string }) =>

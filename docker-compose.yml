@@ -16,8 +16,6 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    ports:
-      - "${DB_PORT:-5432}:5432"
     networks:
       - nexuscloud-net
 
@@ -44,7 +42,7 @@ services:
       - ENABLE_WEBDAV=true
       - ENABLE_FULLTEXT_SEARCH=true
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:4000/api/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
       interval: 30s
       timeout: 5s
       start_period: 30s
@@ -66,8 +64,11 @@ services:
       dockerfile: Dockerfile.frontend
       args:
         VITE_API_URL: /api
+        VITE_NEXUSURL_API_URL: ${VITE_NEXUSURL_API_URL:-https://s2u.me/api/public/create}
     container_name: nexuscloud-frontend
     restart: unless-stopped
+    depends_on:
+      - backend
     ports:
       - ${FRONTEND_PORT:-9000}:80
     networks:

@@ -1,6 +1,10 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import Layout from './components/Layout';
+import InstallPrompt from './components/InstallPrompt';
+import PWAUpdatePrompt from './components/PWAUpdatePrompt';
+import OfflineBanner from './components/OfflineBanner';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
@@ -24,6 +28,7 @@ import StudioPage from './pages/StudioPage';
 import PDFReaderPage from './pages/PDFReaderPage';
 import DocumentFileEditor from './pages/DocumentFileEditor';
 import AdminDashboard from './pages/AdminDashboard';
+import ShareTarget from './pages/ShareTarget';
 import LoadingScreen from './components/LoadingScreen';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -41,48 +46,65 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export default function App() {
-  return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/s/:token" element={<SharedFile />} />
-      <Route path="/request/:token" element={<PublicUploadRequest />} />
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <Layout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Dashboard />} />
-        <Route path="folder/:folderId" element={<Dashboard />} />
-        <Route path="shares" element={<ShareManage />} />
-        <Route path="profile" element={<Profile />} />
-        <Route path="trash" element={<Trash />} />
-        <Route path="favorites" element={<FavoritesPage />} />
-        <Route path="search" element={<SearchResults />} />
-        <Route path="editor" element={<FileEditor />} />
-        <Route path="editor/:fileId" element={<FileEditor />} />
-        <Route path="activity" element={<ActivityLogPage />} />
-        <Route path="upload-requests" element={<UploadRequestPage />} />
-        <Route path="2fa" element={<TwoFactorSetupPage />} />
-        <Route path="workspaces" element={<WorkspaceDashboard />} />
-        <Route path="workspaces/:id" element={<WorkspaceDetail />} />
-        <Route path="webdav" element={<WebDAVSettings />} />
-        <Route path="documents" element={<DocumentsListPage />} />
-        <Route path="studio" element={<StudioPage />} />
-        <Route path="admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-        <Route path="pdf" element={<PDFReaderPage />} />
-        <Route path="pdf/:fileId" element={<PDFReaderPage />} />
-      </Route>
-      <Route path="\*" element={<Navigate to="/" replace />} />
-          <Route path="/documents/new" element={<ProtectedRoute><DocumentEditorPage /></ProtectedRoute>} />
-      <Route path="/documents/:docId" element={<ProtectedRoute><DocumentEditorPage /></ProtectedRoute>} />
-      <Route path="/document-editor/:fileId" element={<ProtectedRoute><DocumentFileEditor /></ProtectedRoute>} />
-    </Routes>
-  );
+function AppShortcuts() {
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'upload') {
+      window.dispatchEvent(new CustomEvent('nexuscloud:action', { detail: { action: 'upload' } }));
+    }
+  }, [searchParams]);
+
+  return null;
 }
 
-
+export default function App() {
+  return (
+    <>
+      <AppShortcuts />
+      <OfflineBanner />
+      <InstallPrompt />
+      <PWAUpdatePrompt />
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/s/:token" element={<SharedFile />} />
+        <Route path="/request/:token" element={<PublicUploadRequest />} />
+        <Route path="/share-target" element={<ShareTarget />} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Layout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="folder/:folderId" element={<Dashboard />} />
+          <Route path="shares" element={<ShareManage />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="trash" element={<Trash />} />
+          <Route path="favorites" element={<FavoritesPage />} />
+          <Route path="search" element={<SearchResults />} />
+          <Route path="editor" element={<FileEditor />} />
+          <Route path="editor/:fileId" element={<FileEditor />} />
+          <Route path="activity" element={<ActivityLogPage />} />
+          <Route path="upload-requests" element={<UploadRequestPage />} />
+          <Route path="2fa" element={<TwoFactorSetupPage />} />
+          <Route path="workspaces" element={<WorkspaceDashboard />} />
+          <Route path="workspaces/:id" element={<WorkspaceDetail />} />
+          <Route path="webdav" element={<WebDAVSettings />} />
+          <Route path="documents" element={<DocumentsListPage />} />
+          <Route path="studio" element={<StudioPage />} />
+          <Route path="admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+          <Route path="pdf" element={<PDFReaderPage />} />
+          <Route path="pdf/:fileId" element={<PDFReaderPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/documents/new" element={<ProtectedRoute><DocumentEditorPage /></ProtectedRoute>} />
+        <Route path="/documents/:docId" element={<ProtectedRoute><DocumentEditorPage /></ProtectedRoute>} />
+        <Route path="/document-editor/:fileId" element={<ProtectedRoute><DocumentFileEditor /></ProtectedRoute>} />
+      </Routes>
+    </>
+  );
+}

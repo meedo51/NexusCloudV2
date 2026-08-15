@@ -166,6 +166,15 @@ export async function initializeDatabase(): Promise<void> {
       )
     `);
     await client.query(`
+      CREATE TABLE IF NOT EXISTS file_deletions (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL,
+        fileId UUID NOT NULL,
+        deletedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_file_deletions_user_time ON file_deletions (userId, deletedAt)`);
+    await client.query(`
       CREATE TABLE IF NOT EXISTS file_versions (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         fileId UUID NOT NULL,
@@ -574,6 +583,22 @@ export async function logActivity(params: {
       JSON.stringify(params.details || {}),
       params.ipAddress || '', params.userAgent || ''
     );
+  } catch {}
+}
+
+export async function logFileDeletion(userId: string, fileId: string): Promise<void> {
+  try {
+    await prepare(
+      'INSERT INTO file_deletions (userId, fileId) VALUES ($1, $2)'
+    ).run(userId, fileId);
+  } catch {}
+}
+
+export async function pruneFileDeletions(userId: string): Promise<void> {
+  try {
+    await prepare(
+      'DELETE FROM file_deletions WHERE userId = $1 AND deletedAt < NOW() - INTERVAL \'7 days\''
+    ).run(userId);
   } catch {}
 }
 

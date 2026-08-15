@@ -4,7 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import archiver from 'archiver';
 import AdmZip from 'adm-zip';
-import { prepare, checkQuota, recalculateUsedStorage, logActivity, isFileTypeAllowed } from '../database';
+import { prepare, checkQuota, recalculateUsedStorage, logActivity, logFileDeletion, pruneFileDeletions, isFileTypeAllowed } from '../database';
 import { authenticateToken } from '../middleware/auth';
 import { upload, UPLOAD_DIR_PATH, fixOriginalName } from '../middleware/upload';
 import { FileEntry } from '../types';
@@ -17,6 +17,30 @@ function sendFile(res: Response, filePath: string, filename: string) {
 
 const router = Router();
 router.use(authenticateToken);
+
+router.get('/sync', async (req: Request, res: Response) => {
+  const userId = req.user!.userId;
+  const sinceRaw = typeof req.query.since === 'string' && req.query.since ? req.query.since : null;
+  const since = sinceRaw ? new Date(sinceRaw) : null;
+  const hasSince = since && !isNaN(since.getTime());
+  const changed = await prepare(
+    hasSince
+      ? 'SELECT * FROM files WHERE userId = $1 AND (updatedAt > $2 OR (deletedAt IS NOT NULL AND deletedAt > $2))'
+      : 'SELECT * FROM files WHERE userId = $1'
+  ).all(...(hasSince ? [userId, since] : [userId])) as FileEntry[];
+  const deletions = await prepare(
+    hasSince
+      ? 'SELECT fileId FROM file_deletions WHERE userId = $1 AND deletedAt > $2'
+      : 'SELECT fileId FROM file_deletions WHERE userId = $1'
+  ).all(...(hasSince ? [userId, since] : [userId])) as any[];
+  await pruneFileDeletions(userId);
+  const truncated = changed.map(({ path: _path, ...rest }) => rest);
+  res.json({
+    changed: truncated,
+    deletedIds: deletions.map((d: any) => d.fileId),
+    serverTime: new Date().toISOString(),
+  });
+});
 
 router.get('/', async (req: Request, res: Response) => {
   const { folderId, search, type, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
@@ -57,9 +81,10 @@ router.post('/trash/purge-old', async (req: Request, res: Response) => {
     if (!file.isFolder && fs.existsSync(file.path)) fs.unlinkSync(file.path);
     if (file.isFolder) {
       const descendants = await prepare("SELECT * FROM files WHERE folderId = $? AND userId = $?").all(file.id, userId) as FileEntry[];
-      for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); }
+      for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); await logFileDeletion(userId, d.id); }
       await prepare("DELETE FROM files WHERE folderId = $? AND userId = $?").run(file.id, userId);
     }
+    await logFileDeletion(userId, file.id);
     await prepare('DELETE FROM files WHERE id = $? AND userId = $?').run(file.id, userId);
   }
   await recalculateUsedStorage(userId);
@@ -73,9 +98,10 @@ router.post('/trash/purge', async (req: Request, res: Response) => {
     if (!file.isFolder && fs.existsSync(file.path)) fs.unlinkSync(file.path);
     if (file.isFolder) {
       const descendants = await prepare("SELECT * FROM files WHERE folderId = $? AND userId = $?").all(file.id, userId) as FileEntry[];
-      for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); }
+      for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); await logFileDeletion(userId, d.id); }
       await prepare("DELETE FROM files WHERE folderId = $? AND userId = $?").run(file.id, userId);
     }
+    await logFileDeletion(userId, file.id);
     await prepare('DELETE FROM files WHERE id = $? AND userId = $?').run(file.id, userId);
   }
   await recalculateUsedStorage(userId);
@@ -171,10 +197,10 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
 });
 
 router.post('/folder', async (req: Request, res: Response) => {
-  const { name, parentId } = req.body;
+  const { name, parentId, clientId } = req.body;
   const userId = req.user!.userId;
   if (!name) { res.status(400).json({ error: 'Folder name is required' }); return; }
-  const id = uuidv4();
+  const id = clientId && /^[0-9a-fA-F-]{36}$/.test(clientId) ? clientId : uuidv4();
   const now = new Date().toISOString();
   await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(id, name, name, 'application/folder', 0, '', parentId || null, userId, true, now, now);
   const folder = await prepare('SELECT * FROM files WHERE id = $?').get(id);
@@ -182,7 +208,7 @@ router.post('/folder', async (req: Request, res: Response) => {
 });
 
 router.post('/create', async (req: Request, res: Response) => {
-  const { name, content, folderId } = req.body;
+  const { name, content, folderId, clientId } = req.body;
   const userId = req.user!.userId;
   if (!name) { res.status(400).json({ error: 'File name is required' }); return; }
   const ext = path.extname(name).toLowerCase();
@@ -193,7 +219,7 @@ router.post('/create', async (req: Request, res: Response) => {
   const byteLen = Buffer.byteLength(content || '', 'utf-8');
   const q = await checkQuota(userId, byteLen);
   if (!q.allowed) { res.status(403).json({ error: `Storage quota exceeded. ${q.remaining} bytes remaining` }); return; }
-  const id = uuidv4();
+  const id = clientId && /^[0-9a-fA-F-]{36}$/.test(clientId) ? clientId : uuidv4();
   const userDir = path.join(UPLOAD_DIR_PATH, userId);
   if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
   const safeName = `${id}${path.extname(name) || '.txt'}`;
@@ -339,10 +365,11 @@ router.delete('/:id/permanent', async (req: Request, res: Response) => {
   if (!file) { res.status(404).json({ error: 'File not found in trash' }); return; }
   if (file.isFolder) {
     const descendants = await prepare('SELECT * FROM files WHERE folderId = $? AND userId = $?').all(id, userId) as FileEntry[];
-    for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); }
+    for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); await logFileDeletion(userId, d.id); }
     await prepare("DELETE FROM files WHERE folderId = $? AND userId = $?").run(id, userId);
   }
   if (!file.isFolder && fs.existsSync(file.path)) fs.unlinkSync(file.path);
+  await logFileDeletion(userId, id);
   await prepare('DELETE FROM files WHERE id = $? AND userId = $?').run(id, userId);
   await recalculateUsedStorage(userId);
   await logActivity({ userId, action: 'permanent_delete', itemType: 'file', itemId: id, itemName: file.originalName || file.name, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });

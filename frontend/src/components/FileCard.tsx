@@ -5,8 +5,11 @@ import { motion } from 'framer-motion';
 import {
   FiDownload, FiTrash2, FiEdit2, FiShare2, FiInfo, FiMove, FiEye,
   FiArchive, FiCheckSquare, FiSquare, FiUnlock, FiStar, FiCode, FiEdit3,
+  FiRefreshCw,
 } from 'react-icons/fi';
 import { FileItem } from '../types';
+import type { CachedFile } from '../services/db';
+import * as offline from '../services/offlineOps';
 import { filesApi } from '../services/api';
 import toast from 'react-hot-toast';
 import ContextMenu, { MenuItem } from './ContextMenu';
@@ -55,6 +58,8 @@ interface FileCardProps {
 
 export default function FileCard({ file, viewMode, onRefresh, onClick, selected, onSelect, selectionMode, favorited }: FileCardProps) {
   const navigate = useNavigate();
+  const cached = file as FileItem & Partial<CachedFile>;
+  const syncPending = Boolean(cached.pending || cached.dirty);
   const [showShare, setShowShare] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showMove, setShowMove] = useState(false);
@@ -87,8 +92,8 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
       return;
     }
     try {
-      await filesApi.rename(file.id, newName.trim());
-      toast.success('Renamed');
+      await offline.rename(file.id, newName.trim());
+      toast.success(syncPending ? 'Rename queued for sync' : 'Renamed');
       setIsRenaming(false);
       onRefresh();
     } catch {
@@ -99,7 +104,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      await filesApi.delete(file.id);
+      await offline.softDelete(file.id);
       toast.success('Moved to trash');
       onRefresh();
     } catch {
@@ -177,7 +182,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
   const menuItems: MenuItem[] = file.isFolder
     ? [
         { id: 'rename', label: 'Rename', icon: <FiEdit2 size={14} />, shortcut: 'F2', onClick: () => { setNewName(file.originalName || file.name); setIsRenaming(true); } },
-        { id: 'download-zip', label: 'Download as ZIP', icon: <FiArchive size={14} />, onClick: handleDownloadZip },
+        { id: 'download-zip', label: 'Download as ZIP', icon: <FiArchive size={14} />, disabled: !offline.isOnline(), onClick: handleDownloadZip },
         { id: 'move', label: 'Move to...', icon: <FiMove size={14} />, onClick: () => setShowMove(true) },
         { id: 'share', label: 'Share', icon: <FiShare2 size={14} />, onClick: () => setShowShare(true) },
         { id: 'divider-1', label: '', icon: <></>, divider: true, onClick: () => {} },
@@ -186,15 +191,15 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
         { id: 'delete', label: 'Delete', icon: <FiTrash2 size={14} />, danger: true, onClick: handleDelete },
       ]
     : [
-        { id: 'preview', label: 'Preview', icon: <FiEye size={14} />, shortcut: 'Space', onClick: () => setShowPreview(true) },
-        { id: 'download', label: 'Download', icon: <FiDownload size={14} />, onClick: handleDownload },
+        { id: 'preview', label: 'Preview', icon: <FiEye size={14} />, shortcut: 'Space', disabled: !offline.isOnline(), onClick: () => setShowPreview(true) },
+        { id: 'download', label: 'Download', icon: <FiDownload size={14} />, disabled: !offline.isOnline(), onClick: handleDownload },
         ...(isEditable ? [{ id: 'edit', label: 'Open in Editor', icon: <FiCode size={14} />, onClick: () => navigate(`/editor/${file.id}`) }] : []),
         ...(isDocument ? [{ id: 'doc-edit', label: 'Open in Document Editor', icon: <FiEdit3 size={14} />, onClick: () => navigate(`/document-editor/${file.id}`) }] : []),
         { id: 'rename', label: 'Rename', icon: <FiEdit2 size={14} />, shortcut: 'F2', onClick: () => { setNewName(file.originalName || file.name); setIsRenaming(true); } },
         { id: 'move', label: 'Move to...', icon: <FiMove size={14} />, onClick: () => setShowMove(true) },
         { id: 'share', label: 'Share', icon: <FiShare2 size={14} />, onClick: () => setShowShare(true) },
         ...(isArchiveFile ? [
-          { id: 'extract', label: 'Extract here', icon: <FiUnlock size={14} />, onClick: handleExtract } as MenuItem,
+          { id: 'extract', label: 'Extract here', icon: <FiUnlock size={14} />, disabled: !offline.isOnline(), onClick: handleExtract } as MenuItem,
         ] : []),
         { id: 'divider-1', label: '', icon: <></>, divider: true, onClick: () => {} },
         { id: 'details', label: 'Details', icon: <FiInfo size={14} />, onClick: () => setShowDetails(true) },
@@ -279,7 +284,14 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
         <p className="text-xs text-white/40 mt-1">
           {file.isFolder ? 'Folder' : formatSize(file.size)}
         </p>
-        <p className="text-xs text-white/30">{formatDate(file.createdAt)}</p>
+        <p className="text-xs text-white/30 flex items-center gap-1">
+          {formatDate(file.createdAt)}
+          {syncPending && (
+            <span className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded-full bg-cyan/15 text-cyan/90">
+              <FiRefreshCw size={9} /> pending
+            </span>
+          )}
+        </p>
       </div>
     </>
   );
@@ -329,8 +341,13 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
             ) : (
               <p className="text-sm font-medium truncate">{file.originalName || file.name}</p>
             )}
-            <p className="text-xs text-white/40 mt-0.5">
+            <p className="text-xs text-white/40 mt-0.5 flex items-center gap-1">
               {file.isFolder ? 'Folder' : formatSize(file.size)} &middot; {formatDate(file.createdAt)}
+              {syncPending && (
+                <span className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded-full bg-cyan/15 text-cyan/90">
+                  <FiRefreshCw size={9} /> pending
+                </span>
+              )}
             </p>
           </div>
           {!selectionMode && (

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiX, FiChevronRight } from 'react-icons/fi';
 import { filesApi } from '../services/api';
+import * as offline from '../services/offlineOps';
 import toast from 'react-hot-toast';
 import FolderIcon from './Icons/FolderIcon';
 
@@ -42,13 +43,13 @@ export default function MoveDialog({ fileId, fileName, currentFolderId, onClose,
   const handleMove = async () => {
     setSaving(true);
     try {
+      const targetId = selectedId === currentFolderId ? null : selectedId;
       if (batchIds) {
-        await filesApi.batchMove(batchIds, selectedId);
+        await offline.batchMove(batchIds, targetId);
       } else if (fileId) {
-        const targetId = selectedId === currentFolderId ? null : selectedId;
-        await filesApi.move(fileId, targetId);
+        await offline.move(fileId, targetId);
       }
-      toast.success('Moved successfully');
+      toast.success(offline.isOnline() ? 'Moved successfully' : 'Move queued for sync');
       onMoved();
       onClose();
     } catch {

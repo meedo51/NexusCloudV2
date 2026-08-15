@@ -10,7 +10,7 @@ import rateLimit from 'express-rate-limit';
 import path from 'path';
 import fs from 'fs';
 
-import { prepare, initializeDatabase } from './database';
+import { prepare, initializeDatabase, logFileDeletion } from './database';
 import authRoutes from './routes/auth';
 import fileRoutes from './routes/files';
 import shareRoutes from './routes/share';
@@ -89,9 +89,10 @@ setInterval(async () => {
       if (!file.isFolder && file.path && fs.existsSync(file.path)) fs.unlinkSync(file.path);
       if (file.isFolder) {
         const descendants = await prepare("SELECT * FROM files WHERE folderId = $?").all(file.id) as any[];
-        for (const d of descendants) { if (!d.isFolder && d.path && fs.existsSync(d.path)) fs.unlinkSync(d.path); }
+        for (const d of descendants) { if (!d.isFolder && d.path && fs.existsSync(d.path)) fs.unlinkSync(d.path); await logFileDeletion(file.userId, d.id); }
         await prepare("DELETE FROM files WHERE folderId = $?").run(file.id);
       }
+      await logFileDeletion(file.userId, file.id);
       await prepare('DELETE FROM files WHERE id = $?').run(file.id);
     }
     if (oldFiles.length > 0) {
@@ -127,6 +128,27 @@ if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 app.use('/uploads', express.static(uploadDir));
 
 app.get('/api/health', (_req, res) => { res.json({ status: 'ok', timestamp: new Date().toISOString() }); });
+
+const APP_VERSION = process.env.npm_package_version || '1.0.0';
+const BUILD_TIME = fs.existsSync(path.join(process.cwd(), 'build-time.txt'))
+  ? fs.readFileSync(path.join(process.cwd(), 'build-time.txt'), 'utf8').trim()
+  : new Date().toISOString();
+
+app.get('/api/pwa/version', (_req, res) => {
+  res.json({ version: APP_VERSION, buildTime: BUILD_TIME, serviceWorker: true });
+});
+
+app.get('/api/pwa/manifest', (_req, res) => {
+  res.json({
+    name: 'NexusCloud',
+    short_name: 'Nexus',
+    description: 'NexusCloud - Modern file management and sharing platform',
+    theme_color: '#00F0FF',
+    background_color: '#0B0F19',
+    display: 'standalone',
+    start_url: '/',
+  });
+});
 
 app.use((_req, res) => { res.status(404).json({ error: 'Not found' }); });
 

@@ -3,6 +3,7 @@ import { useDropzone } from 'react-dropzone';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiUpload, FiFile, FiX, FiCheck, FiHardDrive } from 'react-icons/fi';
 import { filesApi } from '../services/api';
+import * as offline from '../services/offlineOps';
 import toast from 'react-hot-toast';
 
 interface UploadZoneProps {
@@ -24,15 +25,18 @@ export default function UploadZone({ folderId, onUploadComplete }: UploadZonePro
 
   const onDrop = useCallback(async (accepted: File[]) => {
     const totalSize = accepted.reduce((sum, f) => sum + f.size, 0);
-    try {
-      const quota = await filesApi.getQuota();
-      if (totalSize > quota.remaining) {
-        setQuotaExceeded(true);
-        toast.error(`Storage quota would be exceeded. Need ${(totalSize / 1024 / 1024).toFixed(1)}MB but only ${(quota.remaining / 1024 / 1024).toFixed(1)}MB remaining`);
-        return;
+    const offlineMode = !offline.isOnline();
+    if (!offlineMode) {
+      try {
+        const quota = await filesApi.getQuota();
+        if (totalSize > quota.remaining) {
+          setQuotaExceeded(true);
+          toast.error(`Storage quota would be exceeded. Need ${(totalSize / 1024 / 1024).toFixed(1)}MB but only ${(quota.remaining / 1024 / 1024).toFixed(1)}MB remaining`);
+          return;
+        }
+      } catch {
+        // proceed anyway if quota check fails
       }
-    } catch {
-      // proceed anyway if quota check fails
     }
     setQuotaExceeded(false);
 
@@ -44,11 +48,14 @@ export default function UploadZone({ folderId, onUploadComplete }: UploadZonePro
       const actualIdx = startIdx + idx;
       setUploads(prev => prev.map((u, i) => i === actualIdx ? { ...u, status: 'uploading' } : u));
 
-      filesApi.upload(upload.file, folderId, (pct) => {
+      offline.upload(upload.file, folderId, (pct) => {
         setUploads(prev => prev.map((u, i) => i === actualIdx ? { ...u, progress: pct } : u));
       })
-        .then(() => {
+        .then((result) => {
           setUploads(prev => prev.map((u, i) => i === actualIdx ? { ...u, status: 'done', progress: 100 } : u));
+          if (result === null) {
+            toast.success(`${upload.file.name} queued for sync`);
+          }
           onUploadComplete();
         })
         .catch((err) => {

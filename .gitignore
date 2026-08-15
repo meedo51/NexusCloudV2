@@ -6,3 +6,5 @@ uploads/
 data/
 .DS_Store
 .cache
+*.zip
+*.tsbuildinfo

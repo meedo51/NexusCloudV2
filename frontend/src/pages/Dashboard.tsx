@@ -7,6 +7,9 @@ import {
   FiArchive, FiTrash2, FiMove, FiX, FiCopy, FiClipboard,
 } from 'react-icons/fi';
 import { filesApi } from '../services/api';
+import * as offline from '../services/offlineOps';
+import { getCachedFiles } from '../services/sync';
+import { useSync } from '../hooks/useSync';
 import { FileItem } from '../types';
 import FileCard from '../components/FileCard';
 import UploadZone from '../components/UploadZone';
@@ -19,6 +22,7 @@ import toast from 'react-hot-toast';
 export default function Dashboard() {
   const { folderId } = useParams();
   const navigate = useNavigate();
+  const { pendingCount, syncing } = useSync();
   const [files, setFiles] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -61,8 +65,15 @@ export default function Dashboard() {
       ]);
       setFiles(data);
       setFavIds(new Set(favEntries.map(f => f.itemId)));
-    } catch {
-      toast.error('Failed to load files');
+    } catch (err: any) {
+      if (!navigator.onLine || !err?.response) {
+        const cached = await getCachedFiles(folderId);
+        const localSearch = search ? cached.filter(f => (f.name + f.originalName).toLowerCase().includes(search.toLowerCase())) : cached;
+        const localType = typeFilter ? localSearch.filter(f => f.mimeType.startsWith(typeFilter)) : localSearch;
+        setFiles(localType);
+      } else {
+        toast.error('Failed to load files');
+      }
     }
     setLoading(false);
   }, [folderId, search, typeFilter]);
@@ -75,11 +86,31 @@ export default function Dashboard() {
     setSelectedIds(new Set());
   }, [folderId]);
 
+  useEffect(() => {
+    const handleAction = (e: Event) => {
+      const detail = (e as CustomEvent).detail as { action?: string; title?: string; content?: string } | undefined;
+      if (!detail) return;
+      if (detail.action === 'upload') {
+        setShowUpload(true);
+        setShowNewFolderInput(false);
+        setShowNewFileInput(false);
+      } else if (detail.action === 'newfile') {
+        setNewFileName(detail.title || '');
+        setNewFileContent(detail.content || '');
+        setShowNewFileInput(true);
+        setShowUpload(false);
+        setShowNewFolderInput(false);
+      }
+    };
+    window.addEventListener('nexuscloud:action', handleAction);
+    return () => window.removeEventListener('nexuscloud:action', handleAction);
+  }, []);
+
   const createFolder = async () => {
     if (!newFolderName.trim()) return;
     try {
-      await filesApi.createFolder(newFolderName.trim(), folderId);
-      toast.success('Folder created');
+      const rec = await offline.createFolder(newFolderName.trim(), folderId);
+      toast.success(rec.pending ? 'Folder created (pending sync)' : 'Folder created');
       setNewFolderName('');
       setShowNewFolderInput(false);
       loadFiles();
@@ -91,8 +122,8 @@ export default function Dashboard() {
   const createFile = async () => {
     if (!newFileName.trim()) return;
     try {
-      await filesApi.createFile(newFileName.trim(), newFileContent, folderId);
-      toast.success('File created');
+      const rec = await offline.createFile(newFileName.trim(), newFileContent, folderId);
+      toast.success(rec.pending ? 'File created (pending sync)' : 'File created');
       setNewFileName('');
       setNewFileContent('');
       setShowNewFileInput(false);
@@ -182,7 +213,7 @@ export default function Dashboard() {
     if (selectedIds.size === 0) return;
     setIsProcessing(true);
     try {
-      await filesApi.batchDelete(Array.from(selectedIds));
+      await offline.batchDelete(Array.from(selectedIds));
       toast.success('Items deleted');
       setShowBatchDeleteConfirm(false);
       clearSelection();
@@ -380,8 +411,13 @@ export default function Dashboard() {
             </button>
           )}
           <div>
-            <h2 className="text-2xl font-bold">
+            <h2 className="text-2xl font-bold flex items-center gap-2">
               {folderId ? '' : 'My Files'}
+              {pendingCount > 0 && (
+                <span className={`text-[10px] px-2 py-0.5 rounded-full bg-cyan/15 text-cyan font-medium flex items-center gap-1 ${syncing ? 'opacity-70' : ''}`}>
+                  {syncing ? 'Syncing...' : `${pendingCount} pending`}
+                </span>
+              )}
             </h2>
             <Breadcrumbs folderId={folderId} />
           </div>

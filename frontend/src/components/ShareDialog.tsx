@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiX, FiLink, FiCopy, FiLock, FiClock, FiEye, FiDownload, FiUpload, FiMaximize2 } from 'react-icons/fi';
-import { shareApi } from '../services/api';
+import { FiX, FiLink, FiCopy, FiLock, FiClock, FiEye, FiDownload, FiUpload, FiMaximize2, FiRefreshCw, FiExternalLink, FiCheck } from 'react-icons/fi';
+import { nexusUrlApi } from '../services/api';
+import * as offline from '../services/offlineOps';
 import toast from 'react-hot-toast';
 import QRCodeModal from './QRCodeModal';
 
@@ -22,22 +23,68 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
   const [password, setPassword] = useState('');
   const [expiresIn, setExpiresIn] = useState(7);
   const [permission, setPermission] = useState(isFolder ? 'view' : 'download');
-  const [allowUpload, setAllowUpload] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
+  const [shortenedUrl, setShortenedUrl] = useState('');
+  const [showOriginal, setShowOriginal] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [shortenEnabled, setShortenEnabled] = useState(false);
+  const [shortenLoading, setShortenLoading] = useState(false);
+  const [shortenError, setShortenError] = useState<string | null>(null);
   const [showQR, setShowQR] = useState(false);
   const [shareToken, setShareToken] = useState('');
+  const [queuedForSync, setQueuedForSync] = useState(false);
 
   const canUpload = permission === 'upload';
+  const displayUrl = shortenedUrl && !showOriginal ? shortenedUrl : shareUrl;
+  const isShortened = Boolean(shortenedUrl);
+
+  const shortenWithNexusUrl = async (longUrl: string) => {
+    setShortenLoading(true);
+    setShortenError(null);
+    try {
+      const result = await nexusUrlApi.shorten(longUrl);
+      if (result.success && result.data?.short_url) {
+        setShortenedUrl(result.data.short_url);
+        setShowOriginal(false);
+        toast.success('Shortened with s2u.me!');
+      } else {
+        const msg = result.error?.message || 'Failed to shorten URL';
+        setShortenError(msg);
+        toast.error(msg);
+      }
+    } catch (err: any) {
+      const msg = err.response?.data?.error?.message || err.message || 'Failed to shorten URL';
+      setShortenError(msg);
+      toast.error(msg);
+    }
+    setShortenLoading(false);
+  };
 
   const generateLink = async () => {
     setLoading(true);
+    setShortenError(null);
     try {
-      const res = await shareApi.create(fileId, password || undefined, expiresIn, permission, canUpload);
-      const url = `${window.location.origin}/s/${res.token}`;
-      setShareUrl(url);
-      setShareToken(res.token);
-      toast.success('Share link created!');
+      const res = await offline.createShare(fileId, {
+        password: password || undefined,
+        expiresInDays: expiresIn,
+        permission,
+        allowUpload: canUpload,
+      }) as { token?: string } | null;
+
+      if (!res) {
+        setShareUrl('');
+        setQueuedForSync(true);
+        toast.success('Share queued for sync');
+      } else {
+        const url = `${window.location.origin}/s/${res.token}`;
+        setShareUrl(url);
+        setShareToken(res.token || '');
+        toast.success('Share link created!');
+
+        if (shortenEnabled) {
+          await shortenWithNexusUrl(url);
+        }
+      }
     } catch (err: any) {
       toast.error(err.response?.data?.error || 'Failed to create share link');
     }
@@ -46,7 +93,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
 
   const copyLink = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(shareUrl).then(() => {
+      navigator.clipboard.writeText(displayUrl).then(() => {
         toast.success('Link copied to clipboard!');
       }).catch(() => fallbackCopy());
     } else {
@@ -56,7 +103,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
 
   const fallbackCopy = () => {
     const textarea = document.createElement('textarea');
-    textarea.value = shareUrl;
+    textarea.value = displayUrl;
     textarea.style.position = 'fixed';
     textarea.style.opacity = '0';
     document.body.appendChild(textarea);
@@ -64,6 +111,12 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
     document.execCommand('copy');
     document.body.removeChild(textarea);
     toast.success('Link copied to clipboard!');
+  };
+
+  const openShortenedLink = () => {
+    if (shortenedUrl) {
+      window.open(shortenedUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
@@ -91,22 +144,73 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
 
           <p className="text-sm text-white/60 mb-4 truncate">{fileName}</p>
 
+          {queuedForSync && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-cyan/10 text-cyan text-sm">
+                <FiCheck size={18} className="flex-shrink-0" />
+                <span>Share link will be created automatically once you&apos;re back online.</span>
+              </div>
+              <button onClick={onClose} className="w-full py-2.5 rounded-xl glass hover:bg-white/5 transition-colors text-sm">
+                Done
+              </button>
+            </div>
+          )}
+
           {shareUrl ? (
             <div className="space-y-3">
               <div className="flex items-center gap-2 p-3 rounded-xl bg-white/5">
                 <FiLink className="text-cyan flex-shrink-0" size={16} />
                 <input
                   readOnly
-                  value={shareUrl}
+                  value={displayUrl}
                   className="bg-transparent text-sm flex-1 outline-none truncate"
                 />
-                <button onClick={copyLink} className="p-1.5 rounded-lg hover:bg-white/5 text-cyan">
+                <button onClick={copyLink} className="p-1.5 rounded-lg hover:bg-white/5 text-cyan" title="Copy link">
                   <FiCopy size={16} />
                 </button>
-                <button onClick={() => setShowQR(true)} className="p-1.5 rounded-lg hover:bg-white/5 text-purple">
+                <button onClick={() => setShowQR(true)} className="p-1.5 rounded-lg hover:bg-white/5 text-purple" title="Show QR code">
                   <FiMaximize2 size={16} />
                 </button>
+                {isShortened && (
+                  <button onClick={openShortenedLink} className="p-1.5 rounded-lg hover:bg-white/5 text-green-400" title="Open shortened link">
+                    <FiExternalLink size={16} />
+                  </button>
+                )}
               </div>
+
+              {isShortened && (
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => setShowOriginal(!showOriginal)}
+                    className="text-xs text-cyan hover:text-cyan/80 transition-colors"
+                  >
+                    {showOriginal ? 'Show shortened link' : 'Show original link'}
+                  </button>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan/10 text-cyan">
+                    Shortened with s2u.me
+                  </span>
+                </div>
+              )}
+
+              {shortenError && (
+                <div className="text-xs text-red-400 bg-red-500/10 p-2 rounded-lg flex items-start gap-2">
+                  <FiX size={14} className="flex-shrink-0 mt-0.5" />
+                  <span>{shortenError}</span>
+                </div>
+              )}
+
+              {shortenEnabled && !isShortened && !shortenError && (
+                <div className="flex items-center gap-2 text-xs text-white/40">
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                  >
+                    <FiRefreshCw size={12} />
+                  </motion.div>
+                  <span>Shortening with s2u.me...</span>
+                </div>
+              )}
+
               <div className="flex items-center gap-2 text-xs text-white/40">
                 <FiClock size={12} />
                 <span>Expires in {expiresIn} day(s)</span>
@@ -182,12 +286,27 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                 </div>
               )}
 
+              <label className={`flex items-center gap-3 p-3 rounded-xl glass transition-colors ${offline.isOnline() ? 'cursor-pointer hover:bg-white/5' : 'opacity-40 cursor-not-allowed'}`}>
+                <input
+                  type="checkbox"
+                  checked={shortenEnabled}
+                  disabled={!offline.isOnline()}
+                  onChange={e => setShortenEnabled(e.target.checked)}
+                  className="w-4 h-4 rounded border-white/20 text-cyan focus:ring-cyan bg-white/5 disabled:opacity-50"
+                />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-white">Shorten with s2u.me</p>
+                  <p className="text-xs text-white/40">Create a shorter share link using NexusURL</p>
+                </div>
+                <FiLink className="text-cyan" size={16} />
+              </label>
+
               <button
                 onClick={generateLink}
                 disabled={loading}
                 className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space font-semibold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
               >
-                {loading ? 'Creating...' : 'Generate Share Link'}
+                {loading ? 'Creating...' : shortenEnabled ? 'Generate & Shorten Link' : 'Generate Share Link'}
               </button>
             </div>
           )}
@@ -197,7 +316,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
       <QRCodeModal
         isOpen={showQR}
         onClose={() => setShowQR(false)}
-        url={shareUrl}
+        url={displayUrl}
         title={fileName}
         subtitle={`Expires in ${expiresIn} day(s)`}
         type="share"
