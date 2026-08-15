@@ -4,12 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   FiUser, FiMail, FiLock, FiSave, FiAtSign, FiEye, FiEyeOff,
   FiHardDrive, FiAlertTriangle, FiShield, FiServer, FiBell,
+  FiKey,
 } from 'react-icons/fi';
 import { authApi, filesApi } from '../services/api';
 import { setAccessToken } from '../services/tokenStore';
 import { useAuth } from '../contexts/AuthContext';
 import { QuotaInfo, NotificationPreferences, PushConfig } from '../types';
 import { subscribePush, unsubscribePush, getNotificationPreferences, updateNotificationPreferences, sendTestNotification, getPushConfig } from '../services/push';
+import { registerPasskey, listPasskeys, removePasskey, getWebAuthnConfig } from '../services/webauthn';
 import toast from 'react-hot-toast';
 
 function formatSize(bytes: number): string {
@@ -40,12 +42,18 @@ function Profile() {
   const [pushLoading, setPushLoading] = useState(false);
   const [testLoading, setTestLoading] = useState(false);
 
+  const [webauthnEnabled, setWebauthnEnabled] = useState(false);
+  const [passkeys, setPasskeys] = useState<any[]>([]);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
+
   useEffect(() => {
     filesApi.getQuota().then(setQuota).catch(() => {});
     if (!pushSupported) return;
     setPushPermission(Notification.permission);
     getPushConfig().then(setPushConfig).catch(() => {});
     getNotificationPreferences().then(setPushPrefs).catch(() => {});
+    getWebAuthnConfig().then(c => setWebauthnEnabled(c.enabled)).catch(() => {});
+    listPasskeys().then(setPasskeys).catch(() => {});
   }, []);
 
   const handleProfileSave = async () => {
@@ -129,6 +137,29 @@ function Profile() {
       toast.error(err.response?.data?.error || 'Test failed');
     }
     setTestLoading(false);
+  };
+
+  const handleRegisterPasskey = async () => {
+    if (!window.PublicKeyCredential) { toast.error('Passkeys not supported in this browser'); return; }
+    setPasskeyLoading(true);
+    try {
+      await registerPasskey();
+      toast.success('Passkey registered');
+      setPasskeys(await listPasskeys());
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to register passkey');
+    }
+    setPasskeyLoading(false);
+  };
+
+  const handleRemovePasskey = async (id: string) => {
+    try {
+      await removePasskey(id);
+      setPasskeys(await listPasskeys());
+      toast.success('Passkey removed');
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || 'Failed to remove passkey');
+    }
   };
 
   const quotaPercent = quota?.percent ?? 0;
@@ -363,6 +394,55 @@ function Profile() {
                   {testLoading ? 'Sending...' : 'Send test notification'}
                 </button>
               </>
+            )}
+          </div>
+        )}
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.28 }}
+        className="glass rounded-2xl p-6"
+      >
+        <h3 className="text-lg font-semibold mb-1">
+          <FiKey className="inline mr-2" size={16} />
+          Passkeys
+        </h3>
+        <p className="text-sm text-white/40 mb-5">Sign in with Face ID, Touch ID, or device PIN</p>
+
+        {!window.PublicKeyCredential && (
+          <p className="text-sm text-white/40">Passkeys are not supported in this browser.</p>
+        )}
+
+        {window.PublicKeyCredential && (
+          <div className="space-y-4">
+            <button
+              onClick={handleRegisterPasskey}
+              disabled={passkeyLoading || !webauthnEnabled}
+              className="px-4 py-2 rounded-xl bg-cyan/20 text-cyan text-sm hover:bg-cyan/30 transition disabled:opacity-50"
+            >
+              {passkeyLoading ? 'Registering...' : 'Register a passkey'}
+            </button>
+
+            {passkeys.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs text-white/40 uppercase tracking-wide">Registered passkeys</p>
+                {passkeys.map(pk => (
+                  <div key={pk.id} className="flex items-center justify-between p-3 rounded-xl bg-white/5">
+                    <div>
+                      <p className="text-sm text-white/80">{pk.devicename || 'Passkey'}</p>
+                      <p className="text-[10px] text-white/30">{new Date(pk.createdat).toLocaleDateString()}</p>
+                    </div>
+                    <button
+                      onClick={() => handleRemovePasskey(pk.credentialid)}
+                      className="text-xs text-coral hover:text-coral/80"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         )}

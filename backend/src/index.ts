@@ -14,6 +14,7 @@ import cookieParser from 'cookie-parser';
 import { prepare, initializeDatabase, logFileDeletion } from './database';
 import authRoutes from './routes/auth';
 import pushRoutes from './routes/push';
+import webauthnRoutes from './routes/webauthn';
 import fileRoutes from './routes/files';
 import shareRoutes from './routes/share';
 import versionRoutes from './routes/versions';
@@ -55,6 +56,7 @@ const ENABLE_FULLTEXT_SEARCH = process.env.ENABLE_FULLTEXT_SEARCH !== 'false';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/push', pushRoutes);
+app.use('/api/webauthn', webauthnRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/pdf', pdfRoutes);

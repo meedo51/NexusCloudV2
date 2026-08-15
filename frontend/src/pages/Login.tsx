@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { FiKey } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
+import { authenticateWithPasskey, getWebAuthnConfig } from '../services/webauthn';
 import toast from 'react-hot-toast';
 
 export default function Login() {
-  const { login, isAuthenticated, pending2FA, verifyLogin2FA, cancel2FA } = useAuth();
+  const { login, passkeyLogin, isAuthenticated, pending2FA, verifyLogin2FA, cancel2FA } = useAuth();
   const [searchParams] = useSearchParams();
   const redirect = searchParams.get('redirect') || '/';
   const [username, setUsername] = useState('');
@@ -13,6 +15,11 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [backupCode, setBackupCode] = useState('');
+  const [passkeySupported, setPasskeySupported] = useState(false);
+
+  useEffect(() => {
+    getWebAuthnConfig().then(c => setPasskeySupported(c.enabled && !!window.PublicKeyCredential)).catch(() => setPasskeySupported(false));
+  }, []);
 
   if (isAuthenticated) return <Navigate to={redirect} replace />;
 
@@ -44,6 +51,22 @@ export default function Login() {
       toast.success('Welcome back!');
     } catch (err: any) {
       toast.error(err.response?.data?.error || 'Invalid 2FA code');
+    }
+    setLoading(false);
+  };
+
+  const handlePasskey = async () => {
+    if (!username) {
+      toast.error('Enter your username first');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await authenticateWithPasskey(username);
+      passkeyLogin(res.token, res.user);
+      toast.success('Welcome back!');
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || err.message || 'Passkey sign-in failed');
     }
     setLoading(false);
   };
@@ -93,6 +116,18 @@ export default function Login() {
               >
                 {loading ? 'Signing in...' : 'Sign In'}
               </button>
+
+              {passkeySupported && (
+                <button
+                  type="button"
+                  onClick={handlePasskey}
+                  disabled={loading}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl glass hover:bg-white/5 text-white text-sm font-medium transition disabled:opacity-50"
+                >
+                  <FiKey size={16} />
+                  Sign in with passkey
+                </button>
+              )}
             </form>
           </>
         ) : (

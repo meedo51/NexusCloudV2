@@ -95,6 +95,10 @@ export default function Dashboard() {
         setShowUpload(true);
         setShowNewFolderInput(false);
         setShowNewFileInput(false);
+      } else if (detail.action === 'new-folder') {
+        setShowUpload(false);
+        setShowNewFileInput(false);
+        setShowNewFolderInput(true);
       } else if (detail.action === 'newfile') {
         setNewFileName(detail.title || '');
         setNewFileContent(detail.content || '');

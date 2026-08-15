@@ -8,6 +8,7 @@ interface AuthContextType {
   token: string | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<void>;
+  passkeyLogin: (token: string, user: User) => void;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -91,6 +92,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPending2FA(null);
   }, []);
 
+  const passkeyLogin = useCallback((token: string, user: User) => {
+    setAccessToken(token);
+    setCurrentUser(user);
+    setToken(token);
+    setUser(user);
+  }, []);
+
   const register = useCallback(async (username: string, email: string, password: string) => {
     const res = await authApi.register(username, email, password);
     setAccessToken(res.token);
@@ -113,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, refreshUser, isAuthenticated: !!token, isAdmin: user?.isAdmin ?? false, pending2FA, verifyLogin2FA, cancel2FA }}>
+    <AuthContext.Provider value={{ user, token, loading, login, passkeyLogin, register, logout, refreshUser, isAuthenticated: !!token, isAdmin: user?.isAdmin ?? false, pending2FA, verifyLogin2FA, cancel2FA }}>
       {children}
     </AuthContext.Provider>
   );

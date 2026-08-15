@@ -200,6 +200,29 @@ export async function initializeDatabase(): Promise<void> {
       )
     `);
     await client.query(`
+      CREATE TABLE IF NOT EXISTS webauthn_credentials (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL,
+        credentialID TEXT NOT NULL UNIQUE,
+        publicKey TEXT NOT NULL,
+        counter BIGINT NOT NULL DEFAULT 0,
+        transports TEXT DEFAULT '[]',
+        deviceName TEXT DEFAULT '',
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_webauthn_credentials_userId ON webauthn_credentials (userId)`);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS webauthn_challenges (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID,
+        username TEXT,
+        challenge TEXT NOT NULL,
+        expiresAt TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '5 minutes'
+      )
+    `);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_expires ON webauthn_challenges (expiresAt)`);
+    await client.query(`
       CREATE TABLE IF NOT EXISTS file_versions (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         fileId UUID NOT NULL,

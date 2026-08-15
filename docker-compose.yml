@@ -49,6 +49,9 @@ services:
       - COOKIE_SECURE=${COOKIE_SECURE:-true}
       - EXPIRY_NOTIFY_INTERVAL_MS=${EXPIRY_NOTIFY_INTERVAL_MS:-43200000}
       - WEEKLY_SUMMARY_INTERVAL_MS=${WEEKLY_SUMMARY_INTERVAL_MS:-604800000}
+      - WEBAUTHN_RP_NAME=${WEBAUTHN_RP_NAME:-NexusCloud}
+      - WEBAUTHN_RP_ID=${WEBAUTHN_RP_ID:-cloud.s2u.me}
+      - WEBAUTHN_ORIGIN=${WEBAUTHN_ORIGIN:-https://cloud.s2u.me}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
       interval: 30s

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
+    "@simplewebauthn/browser": "^13.3.0",
     "@tiptap/extension-character-count": "^2.11.2",
     "@tiptap/extension-code-block-lowlight": "^2.11.2",
     "@tiptap/extension-color": "^2.11.2",

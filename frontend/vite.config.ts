@@ -38,9 +38,11 @@ export default defineConfig({
         ],
         shortcuts: [
           { name: 'Dashboard', short_name: 'Home', url: '/', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
-          { name: 'Uploads', short_name: 'Upload', url: '/?action=upload', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Upload files', short_name: 'Upload', url: '/?action=upload', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'New folder', short_name: 'Folder', url: '/?action=new-folder', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Shared links', short_name: 'Shares', url: '/shares', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Favorites', short_name: 'Favs', url: '/favorites', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
-          { name: 'Shares', short_name: 'Shares', url: '/shares', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Profile', short_name: 'Profile', url: '/profile', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
         ],
         share_target: {
           action: '/share-target',

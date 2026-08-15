@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
+import { Routes, Route, Navigate, useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import Layout from './components/Layout';
 import InstallPrompt from './components/InstallPrompt';
@@ -48,12 +48,26 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
 function AppShortcuts() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    if (searchParams.get('action') === 'upload') {
-      window.dispatchEvent(new CustomEvent('nexuscloud:action', { detail: { action: 'upload' } }));
+    const action = searchParams.get('action');
+    if (!action) return;
+    if (['upload', 'new-folder'].includes(action)) {
+      window.dispatchEvent(new CustomEvent('nexuscloud:action', { detail: { action } }));
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.action === 'profile') navigate('/profile');
+      if (detail?.action === 'shares') navigate('/shares');
+      if (detail?.action === 'favorites') navigate('/favorites');
+    };
+    window.addEventListener('nexuscloud:action', handler);
+    return () => window.removeEventListener('nexuscloud:action', handler);
+  }, [navigate]);
 
   return null;
 }

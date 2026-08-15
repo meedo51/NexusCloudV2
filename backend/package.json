@@ -12,6 +12,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@simplewebauthn/server": "^13.3.2",
     "adm-zip": "^0.5.17",
     "archiver": "^7.0.1",
     "bcryptjs": "^2.4.3",
