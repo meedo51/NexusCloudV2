@@ -8,6 +8,7 @@ export interface UseSyncResult {
   syncing: boolean;
   pendingMutations: number;
   pendingUploads: number;
+  pendingConflicts: number;
   pendingCount: number;
   lastSyncedAt: string | null;
   lastError: string | null;
@@ -30,13 +31,14 @@ export function useSync(): UseSyncResult {
 
   const triggerSync = useCallback(() => syncNow({ force: true }), []);
 
-  const pendingCount = status.pendingMutations + status.pendingUploads;
+  const pendingCount = status.pendingMutations + status.pendingUploads + status.pendingConflicts;
 
   return {
     online: status.online,
     syncing: status.syncing,
     pendingMutations: status.pendingMutations,
     pendingUploads: status.pendingUploads,
+    pendingConflicts: status.pendingConflicts,
     pendingCount,
     lastSyncedAt: status.lastSyncedAt,
     lastError: status.lastError,

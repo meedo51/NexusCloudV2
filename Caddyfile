@@ -1,0 +1,30 @@
+# NexusCloud Caddyfile — automatic HTTPS via Let's Encrypt.
+# Use only when NOT already behind the system nginx TLS terminator.
+# Production on this host uses /etc/nginx/cloud.s2u.me.conf instead.
+
+{$DOMAIN:cloud.s2u.me} {
+	encode gzip zstd
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Frame-Options "SAMEORIGIN"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	handle /api/* {
+		reverse_proxy backend:4000
+	}
+
+	handle /uploads/* {
+		reverse_proxy backend:4000
+	}
+
+	handle /webdav/* {
+		reverse_proxy backend:4000
+	}
+
+	handle {
+		reverse_proxy frontend:80
+	}
+}

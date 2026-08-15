@@ -1,4 +1,5 @@
-import axios, { AxiosProgressEvent } from 'axios';
+import axios, { AxiosProgressEvent, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
+import { setAccessToken, getAccessToken, clearAuth, getCsrfToken } from './tokenStore';
 import {
   AuthResponse, FileItem, ShareLink, ShareAccessResponse, FileContent,
   QuotaInfo, FavoriteEntry, BreadcrumbItem, FileVersion, ActivityLogEntry,
@@ -12,26 +13,64 @@ import {
 const api = axios.create({
   baseURL: '/api',
   headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
 });
 
+interface RetriableConfig extends AxiosRequestConfig {
+  _retry?: boolean;
+}
+
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = getAccessToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
+let refreshPromise: Promise<boolean> | null = null;
+
+function tryRefresh(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post('/api/auth/refresh', {}, {
+        headers: { 'X-CSRF-Token': getCsrfToken() },
+        withCredentials: true,
+      })
+      .then((r) => { setAccessToken(r.data.token as string); return true; })
+      .catch(() => { clearAuth(); return false; })
+      .finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
+function handleAuthFailure(config: InternalAxiosRequestConfig): Promise<unknown> | void {
+  const cfg = config as unknown as RetriableConfig;
+  if (!cfg._retry && getCsrfToken()) {
+    cfg._retry = true;
+    return tryRefresh().then((ok) => {
+      if (ok) return api(cfg);
+      clearAuth();
+      if (window.location.pathname !== '/login') window.location.href = '/login';
+      throw new Error('Session expired');
+    });
+  }
+  clearAuth();
+  if (window.location.pathname !== '/login') window.location.href = '/login';
+}
+
 api.interceptors.response.use(
   (res) => res,
-  (err) => {
-    if (err.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      if (window.location.pathname !== '/login') window.location.href = '/login';
-    }
-    if (err.response?.status === 403 && err.response?.data?.error === 'Invalid or expired token') {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      if (window.location.pathname !== '/login') window.location.href = '/login';
+  async (err) => {
+    const status = err.response?.status;
+    const errorMsg = err.response?.data?.error;
+    if (status === 401 || (status === 403 && errorMsg === 'Invalid or expired token')) {
+      if (!err.config) return Promise.reject(err);
+      try {
+        const handled = handleAuthFailure(err.config);
+        if (handled) return handled;
+      } catch (e) {
+        return Promise.reject(e);
+      }
+      return Promise.reject(err);
     }
     return Promise.reject(err);
   }
@@ -53,6 +92,8 @@ export const authApi = {
   getBackupCodes: () => api.get<{ backupCodes: string[] }>('/auth/2fa/backup-codes').then(r => r.data),
   regenerateBackupCodes: (password: string) => api.post<{ backupCodes: string[] }>('/auth/2fa/regenerate-backup-codes', { password }).then(r => r.data),
   preferredView: (view: string) => api.put('/auth/preferred-view', { view }).then(r => r.data),
+  refresh: () => api.post<AuthResponse>('/auth/refresh', {}, { headers: { 'X-CSRF-Token': getCsrfToken() } }).then(r => r.data),
+  logout: () => api.post('/auth/logout').then(r => r.data),
 };
 
 export const filesApi = {
@@ -202,9 +243,9 @@ export const workspacesApi = {
   leave: (id: string) => api.post(`/workspaces/${id}/leave`).then(r => r.data),
 };
 
-const plainApi = axios.create({ baseURL: '' });
+const plainApi = axios.create({ baseURL: '', withCredentials: true });
 plainApi.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = getAccessToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });

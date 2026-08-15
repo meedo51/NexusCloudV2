@@ -18,6 +18,14 @@ function sendFile(res: Response, filePath: string, filename: string) {
 const router = Router();
 router.use(authenticateToken);
 
+async function checkConflict(id: string, userId: string, clientVersion?: number): Promise<{ conflict: false } | { conflict: true; serverFile: FileEntry }> {
+  if (clientVersion === undefined || clientVersion === null) return { conflict: false };
+  const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $?').get(id, userId) as FileEntry | undefined;
+  if (!file) return { conflict: false };
+  if (file.version !== clientVersion) return { conflict: true, serverFile: file };
+  return { conflict: false };
+}
+
 router.get('/sync', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const sinceRaw = typeof req.query.since === 'string' && req.query.since ? req.query.since : null;
@@ -261,11 +269,16 @@ router.get('/:id/info', async (req: Request, res: Response) => {
 
 router.put('/:id/content', async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const { content } = req.body;
+  const { content, clientVersion } = req.body;
   const userId = req.user!.userId;
   if (content === undefined) { res.status(400).json({ error: 'Content is required' }); return; }
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NULL').get(id, userId) as FileEntry | undefined;
   if (!file || file.isFolder) { res.status(404).json({ error: 'File not found' }); return; }
+  const conflict = await checkConflict(id, userId, clientVersion);
+  if (conflict.conflict) {
+    res.status(409).json({ error: 'Conflict', serverFile: { ...conflict.serverFile, path: undefined } });
+    return;
+  }
   const newSize = Buffer.byteLength(content, 'utf-8');
   if (newSize > 5 * 1024 * 1024) { res.status(413).json({ error: 'File exceeds 5MB editing limit' }); return; }
   const sizeDiff = newSize - file.size;
@@ -276,7 +289,7 @@ router.put('/:id/content', async (req: Request, res: Response) => {
   await prepare('INSERT INTO file_versions (id, fileId, versionNumber, size, storagePath, createdBy, createdAt) VALUES ($?, $?, $?, $?, $?, $?, $?)').run(versionId, id, nextVer, file.size, file.path, userId, new Date().toISOString());
   fs.writeFileSync(file.path, content, 'utf-8');
   const updatedAt = new Date().toISOString();
-  await prepare('UPDATE files SET size = $?, updatedAt = $? WHERE id = $?').run(newSize, updatedAt, id);
+  await prepare('UPDATE files SET size = $?, version = version + 1, updatedAt = $? WHERE id = $?').run(newSize, updatedAt, id);
   await recalculateUsedStorage(userId);
   const updated = await prepare('SELECT * FROM files WHERE id = $?').get(id);
   res.json(updated);
@@ -284,21 +297,26 @@ router.put('/:id/content', async (req: Request, res: Response) => {
 
 router.put('/:id/rename', async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const { name } = req.body;
+  const { name, clientVersion } = req.body;
   const userId = req.user!.userId;
   if (!name) { res.status(400).json({ error: 'New name is required' }); return; }
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NULL').get(id, userId) as FileEntry | undefined;
   if (!file) { res.status(404).json({ error: 'File not found' }); return; }
+  const conflict = await checkConflict(id, userId, clientVersion);
+  if (conflict.conflict) {
+    res.status(409).json({ error: 'Conflict', serverFile: { ...conflict.serverFile, path: undefined } });
+    return;
+  }
   const updatedAt = new Date().toISOString();
   if (file.isFolder) {
-    await prepare('UPDATE files SET name = $?, originalName = $?, updatedAt = $? WHERE id = $?').run(name, name, updatedAt, id);
+    await prepare('UPDATE files SET name = $?, originalName = $?, version = version + 1, updatedAt = $? WHERE id = $?').run(name, name, updatedAt, id);
   } else {
     const ext = path.extname(file.name);
     const newName = name.endsWith(ext) ? name : `${name}${ext}`;
     const dir = path.dirname(file.path);
     const newPath = path.join(dir, newName);
     if (fs.existsSync(file.path)) fs.renameSync(file.path, newPath);
-    await prepare('UPDATE files SET name = $?, originalName = $?, path = $?, updatedAt = $? WHERE id = $?').run(newName, newName, newPath.replace(/\\/g, '/'), updatedAt, id);
+    await prepare('UPDATE files SET name = $?, originalName = $?, path = $?, version = version + 1, updatedAt = $? WHERE id = $?').run(newName, newName, newPath.replace(/\\/g, '/'), updatedAt, id);
   }
   const updated = await prepare('SELECT * FROM files WHERE id = $?').get(id);
   await logActivity({ userId, action: 'rename', itemType: file.isFolder ? 'folder' : 'file', itemId: id, itemName: name, details: { oldName: file.originalName || file.name }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
@@ -328,8 +346,15 @@ async function restoreEntry(id: string, userId: string): Promise<void> {
 router.delete('/:id', async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const userId = req.user!.userId;
+  const { clientVersion } = req.query as { clientVersion?: string };
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NULL').get(id, userId) as FileEntry | undefined;
   if (!file) { res.status(404).json({ error: 'File not found' }); return; }
+  const cv = clientVersion ? parseInt(clientVersion, 10) : undefined;
+  const conflict = await checkConflict(id, userId, cv);
+  if (conflict.conflict) {
+    res.status(409).json({ error: 'Conflict', serverFile: { ...conflict.serverFile, path: undefined } });
+    return;
+  }
   const deletedAt = new Date().toISOString();
   await softDeleteEntry(id, userId, deletedAt);
   await recalculateUsedStorage(userId);
@@ -340,8 +365,14 @@ router.delete('/:id', async (req: Request, res: Response) => {
 router.post('/:id/restore', async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const userId = req.user!.userId;
+  const { clientVersion } = req.body as { clientVersion?: number };
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NOT NULL').get(id, userId) as FileEntry | undefined;
   if (!file) { res.status(404).json({ error: 'File not found in trash' }); return; }
+  const conflict = await checkConflict(id, userId, clientVersion);
+  if (conflict.conflict) {
+    res.status(409).json({ error: 'Conflict', serverFile: { ...conflict.serverFile, path: undefined } });
+    return;
+  }
   await restoreEntry(id, userId);
   await recalculateUsedStorage(userId);
   await logActivity({ userId, action: 'restore', itemType: 'file', itemId: id, itemName: file.originalName || file.name, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
@@ -361,8 +392,15 @@ router.post('/trash/restore-all', async (req: Request, res: Response) => {
 router.delete('/:id/permanent', async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const userId = req.user!.userId;
+  const { clientVersion } = req.query as { clientVersion?: string };
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NOT NULL').get(id, userId) as FileEntry | undefined;
   if (!file) { res.status(404).json({ error: 'File not found in trash' }); return; }
+  const cv = clientVersion ? parseInt(clientVersion, 10) : undefined;
+  const conflict = await checkConflict(id, userId, cv);
+  if (conflict.conflict) {
+    res.status(409).json({ error: 'Conflict', serverFile: { ...conflict.serverFile, path: undefined } });
+    return;
+  }
   if (file.isFolder) {
     const descendants = await prepare('SELECT * FROM files WHERE folderId = $? AND userId = $?').all(id, userId) as FileEntry[];
     for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); await logFileDeletion(userId, d.id); }
@@ -436,17 +474,22 @@ router.get('/:id/preview', async (req: Request, res: Response) => {
 
 router.put('/:id/move', async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const { folderId } = req.body;
+  const { folderId, clientVersion } = req.body;
   const userId = req.user!.userId;
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NULL').get(id, userId) as FileEntry | undefined;
   if (!file) { res.status(404).json({ error: 'File not found' }); return; }
+  const conflict = await checkConflict(id, userId, clientVersion);
+  if (conflict.conflict) {
+    res.status(409).json({ error: 'Conflict', serverFile: { ...conflict.serverFile, path: undefined } });
+    return;
+  }
   if (folderId) {
     if (folderId === id) { res.status(400).json({ error: 'Cannot move into itself' }); return; }
     const targetFolder = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND isFolder = TRUE AND deletedAt IS NULL').get(folderId, userId);
     if (!targetFolder) { res.status(404).json({ error: 'Target folder not found' }); return; }
   }
   const updatedAt = new Date().toISOString();
-  await prepare('UPDATE files SET folderId = $?, updatedAt = $? WHERE id = $?').run(folderId || null, updatedAt, id);
+  await prepare('UPDATE files SET folderId = $?, version = version + 1, updatedAt = $? WHERE id = $?').run(folderId || null, updatedAt, id);
   const updated = await prepare('SELECT * FROM files WHERE id = $?').get(id);
   await logActivity({ userId, action: 'move', itemType: file.isFolder ? 'folder' : 'file', itemId: id, itemName: file.originalName || file.name, details: { from: file.folderId, to: folderId || null }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
   res.json(updated);

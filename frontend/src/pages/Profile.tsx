@@ -3,11 +3,13 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   FiUser, FiMail, FiLock, FiSave, FiAtSign, FiEye, FiEyeOff,
-  FiHardDrive, FiAlertTriangle, FiShield, FiServer,
+  FiHardDrive, FiAlertTriangle, FiShield, FiServer, FiBell,
 } from 'react-icons/fi';
 import { authApi, filesApi } from '../services/api';
+import { setAccessToken } from '../services/tokenStore';
 import { useAuth } from '../contexts/AuthContext';
-import { QuotaInfo } from '../types';
+import { QuotaInfo, NotificationPreferences, PushConfig } from '../types';
+import { subscribePush, unsubscribePush, getNotificationPreferences, updateNotificationPreferences, sendTestNotification, getPushConfig } from '../services/push';
 import toast from 'react-hot-toast';
 
 function formatSize(bytes: number): string {
@@ -18,8 +20,10 @@ function formatSize(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
+const pushSupported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
+
 function Profile() {
-  const { user, isAdmin, login } = useAuth();
+  const { user, isAdmin, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [username, setUsername] = useState(user?.username || '');
@@ -30,15 +34,25 @@ function Profile() {
   const [saving, setSaving] = useState(false);
   const [quota, setQuota] = useState<QuotaInfo | null>(null);
 
+  const [pushConfig, setPushConfig] = useState<PushConfig | null>(null);
+  const [pushPermission, setPushPermission] = useState<NotificationPermission>('default');
+  const [pushPrefs, setPushPrefs] = useState<NotificationPreferences | null>(null);
+  const [pushLoading, setPushLoading] = useState(false);
+  const [testLoading, setTestLoading] = useState(false);
+
   useEffect(() => {
     filesApi.getQuota().then(setQuota).catch(() => {});
+    if (!pushSupported) return;
+    setPushPermission(Notification.permission);
+    getPushConfig().then(setPushConfig).catch(() => {});
+    getNotificationPreferences().then(setPushPrefs).catch(() => {});
   }, []);
 
   const handleProfileSave = async () => {
     setSaving(true);
     try {
-      const updated = await authApi.updateProfile({ username, email, displayName });
-      localStorage.setItem('user', JSON.stringify(updated));
+      await authApi.updateProfile({ username, email, displayName });
+      await refreshUser();
       toast.success('Profile updated');
     } catch (err: any) {
       toast.error(err.response?.data?.error || 'Failed to update profile');
@@ -59,7 +73,7 @@ function Profile() {
     setSaving(true);
     try {
       const res = await authApi.changePassword(currentPassword, newPassword);
-      localStorage.setItem('token', res.token);
+      setAccessToken(res.token);
       setCurrentPassword('');
       setNewPassword('');
       toast.success('Password changed');
@@ -67,6 +81,54 @@ function Profile() {
       toast.error(err.response?.data?.error || 'Failed to change password');
     }
     setSaving(false);
+  };
+
+  const handleTogglePush = async () => {
+    if (!pushSupported || !pushConfig?.enabled) return;
+    setPushLoading(true);
+    try {
+      if (pushPermission === 'granted') {
+        await unsubscribePush();
+        setPushPermission(Notification.permission);
+        toast.success('Push notifications disabled');
+      } else {
+        const ok = await subscribePush();
+        if (ok) {
+          setPushPermission('granted');
+          toast.success('Push notifications enabled');
+        } else {
+          setPushPermission(Notification.permission);
+          if (Notification.permission === 'denied') toast.error('Notification permission denied');
+        }
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || 'Push action failed');
+    }
+    setPushLoading(false);
+  };
+
+  const updatePref = async (key: keyof NotificationPreferences, value: boolean) => {
+    if (!pushPrefs) return;
+    const next = { ...pushPrefs, [key]: value };
+    setPushPrefs(next);
+    try {
+      const saved = await updateNotificationPreferences({ [key]: value });
+      setPushPrefs(saved);
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || 'Failed to update preferences');
+      setPushPrefs(pushPrefs);
+    }
+  };
+
+  const handleTestPush = async () => {
+    setTestLoading(true);
+    try {
+      await sendTestNotification();
+      toast.success('Test notification sent');
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || 'Test failed');
+    }
+    setTestLoading(false);
   };
 
   const quotaPercent = quota?.percent ?? 0;
@@ -235,6 +297,75 @@ function Profile() {
             {saving ? 'Updating...' : 'Change Password'}
           </button>
         </form>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.25 }}
+        className="glass rounded-2xl p-6"
+      >
+        <h3 className="text-lg font-semibold mb-1">
+          <FiBell className="inline mr-2" size={16} />
+          Push Notifications
+        </h3>
+        <p className="text-sm text-white/40 mb-5">Receive alerts about shares, uploads, and expirations</p>
+
+        {!pushSupported && (
+          <p className="text-sm text-white/40">Push notifications are not supported in this browser.</p>
+        )}
+
+        {pushSupported && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
+              <div>
+                <p className="text-white text-sm font-medium">Browser push</p>
+                <p className="text-xs text-white/40 mt-0.5">
+                  {pushConfig?.enabled
+                    ? pushPermission === 'granted' ? 'Enabled' : pushPermission === 'denied' ? 'Blocked by browser' : 'Not subscribed'
+                    : 'Not configured on server'}
+                </p>
+              </div>
+              <button
+                onClick={handleTogglePush}
+                disabled={pushLoading || !pushConfig?.enabled}
+                className={`px-3 py-1.5 rounded-xl text-xs transition disabled:opacity-50 ${pushPermission === 'granted' ? 'bg-coral/20 text-coral hover:bg-coral/30' : 'bg-cyan/20 text-cyan hover:bg-cyan/30'}`}
+              >
+                {pushLoading ? '...' : pushPermission === 'granted' ? 'Disable' : 'Enable'}
+              </button>
+            </div>
+
+            {pushPermission === 'granted' && pushPrefs && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    { key: 'shareActivity' as const, label: 'Share activity' },
+                    { key: 'shareExpiration' as const, label: 'Share expirations' },
+                    { key: 'uploadComplete' as const, label: 'Upload complete' },
+                    { key: 'weeklySummary' as const, label: 'Weekly summary' },
+                  ].map(({ key, label }) => (
+                    <label key={key} className="flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer">
+                      <span className="text-sm text-white/80">{label}</span>
+                      <input
+                        type="checkbox"
+                        checked={pushPrefs[key]}
+                        onChange={e => updatePref(key, e.target.checked)}
+                        className="w-4 h-4 accent-cyan rounded"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <button
+                  onClick={handleTestPush}
+                  disabled={testLoading}
+                  className="px-3 py-1.5 rounded-xl bg-white/10 text-white/60 text-xs hover:bg-white/20 transition disabled:opacity-50"
+                >
+                  {testLoading ? 'Sending...' : 'Send test notification'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </motion.div>
 
       <motion.div

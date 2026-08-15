@@ -61,7 +61,7 @@ export default function MobileNav() {
   return (
     <>
       {/* Bottom nav bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 glass-strong border-t border-white/5 z-30">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 glass-strong border-t border-white/5 z-30 pb-safe">
         <div className="flex items-center justify-around py-2 px-4">
           <button
             onClick={() => navTo('/')}
@@ -119,7 +119,7 @@ export default function MobileNav() {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="absolute bottom-0 left-0 right-0 max-h-[80vh] glass-strong rounded-t-3xl border-t border-white/10 overflow-y-auto custom-scrollbar"
+              className="absolute bottom-0 left-0 right-0 max-h-[80vh] glass-strong rounded-t-3xl border-t border-white/10 overflow-y-auto custom-scrollbar pb-safe"
             >
               <div className="flex items-center justify-between px-5 py-4 border-b border-white/5 sticky top-0 glass-strong z-10">
                 <h2 className="text-sm font-semibold text-white/80">Navigation</h2>

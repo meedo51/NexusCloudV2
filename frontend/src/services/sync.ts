@@ -6,6 +6,7 @@ export interface SyncStatus {
   syncing: boolean;
   pendingMutations: number;
   pendingUploads: number;
+  pendingConflicts: number;
   lastSyncedAt: string | null;
   lastError: string | null;
 }
@@ -17,6 +18,7 @@ let status: SyncStatus = {
   syncing: false,
   pendingMutations: 0,
   pendingUploads: 0,
+  pendingConflicts: 0,
   lastSyncedAt: null,
   lastError: null,
 };
@@ -43,11 +45,12 @@ export function subscribeSync(cb: () => void): () => void {
 
 async function refreshCounts(): Promise<void> {
   try {
-    const [mut, up] = await Promise.all([
+    const [mut, up, conflicts] = await Promise.all([
       db.mutationQueue.count(),
       db.uploadQueue.where('status').anyOf('pending', 'failed').count(),
+      db.conflicts.count(),
     ]);
-    setStatus({ pendingMutations: mut, pendingUploads: up });
+    setStatus({ pendingMutations: mut, pendingUploads: up, pendingConflicts: conflicts });
   } catch {
     // IndexedDB unavailable
   }
@@ -91,23 +94,23 @@ const mutationHandlers: Record<string, (m: QueuedMutation) => Promise<unknown>> 
   'file.create': (m) =>
     api.post('/files/create', { name: m.payload.name, content: m.payload.content ?? '', folderId: m.payload.folderId ?? null, clientId: m.clientId ?? m.entityId }),
   'file.saveContent': (m) =>
-    api.put(`/files/${m.entityId}/content`, { content: m.payload.content ?? '' }),
+    api.put(`/files/${m.entityId}/content`, { content: m.payload.content ?? '', clientVersion: m.payload.clientVersion }),
   'file.rename': (m) =>
-    api.put(`/files/${m.entityId}/rename`, { name: m.payload.name }),
+    api.put(`/files/${m.entityId}/rename`, { name: m.payload.name, clientVersion: m.payload.clientVersion }),
   'file.move': (m) =>
-    api.put(`/files/${m.entityId}/move`, { folderId: m.payload.folderId ?? null }),
+    api.put(`/files/${m.entityId}/move`, { folderId: m.payload.folderId ?? null, clientVersion: m.payload.clientVersion }),
   'file.delete': (m) =>
-    api.delete(`/files/${m.entityId}`),
+    api.delete(`/files/${m.entityId}`, { params: { clientVersion: m.payload.clientVersion } }),
   'file.restore': (m) =>
-    api.post(`/files/${m.entityId}/restore`),
+    api.post(`/files/${m.entityId}/restore`, { clientVersion: m.payload.clientVersion }),
   'file.permanentDelete': (m) =>
-    api.delete(`/files/${m.entityId}/permanent`),
+    api.delete(`/files/${m.entityId}/permanent`, { params: { clientVersion: m.payload.clientVersion } }),
   'file.favorite': (m) =>
     api.post(`/files/${m.entityId}/favorite`),
   'file.batchMove': (m) =>
-    api.post('/files/batch/move', { ids: m.payload.ids, folderId: m.payload.folderId ?? null }),
+    api.post('/files/batch/move', { ids: m.payload.ids, folderId: m.payload.folderId ?? null, clientVersions: m.payload.clientVersions }),
   'file.batchDelete': (m) =>
-    api.post('/files/batch/delete', { ids: m.payload.ids }),
+    api.post('/files/batch/delete', { ids: m.payload.ids, clientVersions: m.payload.clientVersions }),
   'share.create': (m) =>
     api.post('/share', {
       fileId: m.payload.fileId,
@@ -149,6 +152,21 @@ export async function flushMutations(): Promise<void> {
     } catch (err: any) {
       const isOffline = !navigator.onLine;
       const statusCode = err?.response?.status;
+      if (statusCode === 409) {
+        const serverFile = err.response?.data?.serverFile as CachedFile | undefined;
+        await db.conflicts.put({
+          id: m.id,
+          type: m.type,
+          entityId: m.entityId || m.clientId || m.id,
+          clientId: m.clientId,
+          payload: m.payload,
+          serverVersion: serverFile?.version ?? 0,
+          serverFile,
+          createdAt: Date.now(),
+        });
+        await db.mutationQueue.delete(m.id);
+        continue;
+      }
       const permanent = !isOffline && statusCode && statusCode < 500 && statusCode !== 429;
       await db.mutationQueue.update(m.id, {
         attempts: m.attempts + 1,
@@ -277,7 +295,10 @@ export async function hydrate(): Promise<void> {
 export function enqueueMutation(m: Omit<QueuedMutation, 'id' | 'createdAt' | 'attempts'>): string {
   const id = makeClientId();
   const record: QueuedMutation = { ...m, id, createdAt: Date.now(), attempts: 0 };
-  db.mutationQueue.put(record).then(() => refreshCounts());
+  db.mutationQueue.put(record).then(() => {
+    refreshCounts();
+    if (!navigator.onLine) registerBackgroundSync();
+  });
   return id;
 }
 
@@ -289,8 +310,57 @@ export function enqueueUpload(upload: {
   file: Blob;
 }): string {
   const id = makeClientId();
-  db.uploadQueue.put({ ...upload, id, createdAt: Date.now(), attempts: 0, status: 'pending' }).then(() => refreshCounts());
+  db.uploadQueue.put({ ...upload, id, createdAt: Date.now(), attempts: 0, status: 'pending' }).then(() => {
+    refreshCounts();
+    if (!navigator.onLine) registerBackgroundSync();
+  });
   return id;
+}
+
+export async function registerBackgroundSync(): Promise<void> {
+  if (!('serviceWorker' in navigator) || !('SyncManager' in window)) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    await (reg as any).sync.register('nexuscloud-sync');
+  } catch {
+    // ignore
+  }
+}
+
+export async function getConflicts() {
+  try {
+    return await db.conflicts.orderBy('createdAt').reverse().toArray();
+  } catch {
+    return [];
+  }
+}
+
+export async function resolveConflict(id: string, strategy: 'server' | 'mine'): Promise<void> {
+  const conflict = await db.conflicts.get(id);
+  if (!conflict) return;
+  if (strategy === 'server') {
+    await db.conflicts.delete(id);
+    if (conflict.clientId) await db.files.delete(conflict.clientId).catch(() => {});
+  } else {
+    const serverVersion = conflict.serverVersion || 0;
+    await db.mutationQueue.add({
+      id: makeClientId(),
+      type: conflict.type,
+      entityId: conflict.entityId,
+      clientId: conflict.clientId,
+      payload: { ...conflict.payload, clientVersion: serverVersion },
+      createdAt: Date.now(),
+      attempts: 0,
+    });
+    await db.conflicts.delete(id);
+  }
+  await refreshCounts();
+  syncNow();
+}
+
+export async function dismissAllConflicts(): Promise<void> {
+  await db.conflicts.clear();
+  await refreshCounts();
 }
 
 export async function getCachedFiles(folderId?: string): Promise<CachedFile[]> {
@@ -326,9 +396,15 @@ export function startSyncEngine(): () => void {
     syncNow();
   };
   const offline = () => setStatus({ online: false });
+  const onMessage = (event: MessageEvent) => {
+    if (event.data?.type === 'BACKGROUND_SYNC' && navigator.onLine) {
+      syncNow();
+    }
+  };
 
   window.addEventListener('online', online);
   window.addEventListener('offline', offline);
+  navigator.serviceWorker?.addEventListener('message', onMessage);
 
   loadPersistedState().then(() => {
     setStatus({ online: navigator.onLine });
@@ -343,6 +419,7 @@ export function startSyncEngine(): () => void {
   return () => {
     window.removeEventListener('online', online);
     window.removeEventListener('offline', offline);
+    navigator.serviceWorker?.removeEventListener('message', onMessage);
     clearInterval(interval);
   };
 }

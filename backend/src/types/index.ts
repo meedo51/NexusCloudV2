@@ -40,6 +40,7 @@ export interface FileEntry {
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  version: number;
 }
 
 export interface FileVersion {

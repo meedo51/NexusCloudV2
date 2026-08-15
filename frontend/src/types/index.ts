@@ -94,6 +94,7 @@ export interface FileItem {
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  version: number;
   parentPath?: { id: string; name: string }[];
   itemCount?: number;
 }
@@ -153,6 +154,19 @@ export interface ShareAccessResponse {
   permission?: 'view' | 'download' | 'upload';
   allowUpload?: boolean;
   files?: SharedFolderFile[];
+}
+
+export interface PushConfig {
+  enabled: boolean;
+  vapidPublicKey: string;
+}
+
+export interface NotificationPreferences {
+  enabled: boolean;
+  shareActivity: boolean;
+  shareExpiration: boolean;
+  uploadComplete: boolean;
+  weeklySummary: boolean;
 }
 
 export interface AuthResponse {

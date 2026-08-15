@@ -230,6 +230,16 @@ router.get('/download/:token', async (req: Request, res: Response) => {
 
   await prepare('UPDATE share_links SET downloads = downloads + 1 WHERE id = $?').run(share.id);
 
+  const ownerId = file.userId;
+  const pushPayload = {
+    title: 'Share activity',
+    body: `Someone downloaded "${file.originalName || file.name}"`,
+    url: `/shares`,
+    tag: 'share-download',
+  };
+  const { sendPush } = await import('../services/push');
+  void sendPush(ownerId, 'shareActivity', pushPayload).catch(() => {});
+
   if (file.isFolder) {
     const AdmZip = require('adm-zip');
     const zip = new AdmZip();
@@ -372,6 +382,14 @@ router.post('/upload/:token', async (req: Request, res: Response) => {
     try {
       await logActivity({ userId: ownerId, action: 'share_upload', itemType: 'file', itemId: newId, itemName: originalName, details: { shareToken: token }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
     } catch {}
+
+    const { sendPush } = await import('../services/push');
+    void sendPush(ownerId, 'shareActivity', {
+      title: 'Share activity',
+      body: `A new file was uploaded to your shared folder: ${originalName}`,
+      url: '/shares',
+      tag: 'share-upload',
+    }).catch(() => {});
 
     res.status(201).json({ message: 'File uploaded', id: newId, name: originalName });
   });

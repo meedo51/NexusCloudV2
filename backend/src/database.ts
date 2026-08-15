@@ -156,6 +156,7 @@ export async function initializeDatabase(): Promise<void> {
     await client.query(`ALTER TABLE share_links ADD COLUMN IF NOT EXISTS isFolder BOOLEAN NOT NULL DEFAULT FALSE`);
     await client.query(`ALTER TABLE share_links ADD COLUMN IF NOT EXISTS permission VARCHAR(20) NOT NULL DEFAULT 'download'`);
     await client.query(`ALTER TABLE share_links ADD COLUMN IF NOT EXISTS allowUpload BOOLEAN NOT NULL DEFAULT FALSE`);
+    await client.query(`ALTER TABLE share_links ADD COLUMN IF NOT EXISTS expiryNotifiedAt TIMESTAMPTZ`);
     await client.query(`
       CREATE TABLE IF NOT EXISTS favorites (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -174,6 +175,30 @@ export async function initializeDatabase(): Promise<void> {
       )
     `);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_file_deletions_user_time ON file_deletions (userId, deletedAt)`);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS push_subscriptions (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL,
+        endpoint TEXT NOT NULL,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        userAgent TEXT DEFAULT '',
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE(userId, endpoint)
+      )
+    `);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_push_subscriptions_userId ON push_subscriptions (userId)`);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS notification_preferences (
+        userId UUID PRIMARY KEY,
+        enabled BOOLEAN NOT NULL DEFAULT TRUE,
+        shareActivity BOOLEAN NOT NULL DEFAULT TRUE,
+        shareExpiration BOOLEAN NOT NULL DEFAULT TRUE,
+        uploadComplete BOOLEAN NOT NULL DEFAULT TRUE,
+        weeklySummary BOOLEAN NOT NULL DEFAULT FALSE,
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
     await client.query(`
       CREATE TABLE IF NOT EXISTS file_versions (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

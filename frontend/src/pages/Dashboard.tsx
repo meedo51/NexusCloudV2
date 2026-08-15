@@ -17,6 +17,7 @@ import ContextMenu, { MenuItem } from '../components/ContextMenu';
 import DetailsDialog from '../components/DetailsDialog';
 import MoveDialog from '../components/MoveDialog';
 import Breadcrumbs from '../components/Breadcrumbs';
+import PullToRefresh from '../components/PullToRefresh';
 import toast from 'react-hot-toast';
 
 export default function Dashboard() {
@@ -620,74 +621,76 @@ export default function Dashboard() {
         )}
       </AnimatePresence>
 
-      {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="glass-card rounded-2xl overflow-hidden">
-              <div className="aspect-[4/3] shimmer" />
-              <div className="p-3 space-y-2">
-                <div className="h-3 rounded shimmer w-3/4" />
-                <div className="h-2 rounded shimmer w-1/2" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : files.length === 0 ? (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          onClick={() => setContextMenu(null)}
-          className="glass rounded-2xl p-12 text-center"
-        >
-          <FiSearch className="mx-auto mb-3 text-white/20" size={48} />
-          <p className="text-lg font-medium text-white/60">
-            {search || typeFilter ? 'No files match your search' : 'This folder is empty'}
-          </p>
-          <p className="text-sm text-white/30 mt-1">
-            {search || typeFilter
-              ? 'Try different search terms or filters'
-              : 'Right-click here for options, or use the buttons above'}
-          </p>
-        </motion.div>
-      ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          <AnimatePresence>
-            {files.map(file => (
-              <div key={file.id} data-file-id={file.id}>
-                <FileCard
-                  file={file}
-                  viewMode="grid"
-                  onRefresh={loadFiles}
-                  onClick={() => handleFileClick(file)}
-                  selected={selectedIds.has(file.id)}
-                  onSelect={handleSelect}
-                  selectionMode={selectionMode}
-                  favorited={favIds.has(file.id)}
-                />
+      <PullToRefresh onRefresh={loadFiles}>
+        {loading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="glass-card rounded-2xl overflow-hidden">
+                <div className="aspect-[4/3] shimmer" />
+                <div className="p-3 space-y-2">
+                  <div className="h-3 rounded shimmer w-3/4" />
+                  <div className="h-2 rounded shimmer w-1/2" />
+                </div>
               </div>
             ))}
-          </AnimatePresence>
-        </div>
-      ) : (
-        <div className="glass rounded-2xl overflow-hidden divide-y divide-white/5">
-          <AnimatePresence>
-            {files.map(file => (
-              <div key={file.id} data-file-id={file.id}>
-                <FileCard
-                  file={file}
-                  viewMode="list"
-                  onRefresh={loadFiles}
-                  onClick={() => handleFileClick(file)}
-                  selected={selectedIds.has(file.id)}
-                  onSelect={handleSelect}
-                  selectionMode={selectionMode}
-                  favorited={favIds.has(file.id)}
-                />
-              </div>
-            ))}
-          </AnimatePresence>
-        </div>
-      )}
+          </div>
+        ) : files.length === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            onClick={() => setContextMenu(null)}
+            className="glass rounded-2xl p-12 text-center"
+          >
+            <FiSearch className="mx-auto mb-3 text-white/20" size={48} />
+            <p className="text-lg font-medium text-white/60">
+              {search || typeFilter ? 'No files match your search' : 'This folder is empty'}
+            </p>
+            <p className="text-sm text-white/30 mt-1">
+              {search || typeFilter
+                ? 'Try different search terms or filters'
+                : 'Right-click here for options, or use the buttons above'}
+            </p>
+          </motion.div>
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <AnimatePresence>
+              {files.map(file => (
+                <div key={file.id} data-file-id={file.id}>
+                  <FileCard
+                    file={file}
+                    viewMode="grid"
+                    onRefresh={loadFiles}
+                    onClick={() => handleFileClick(file)}
+                    selected={selectedIds.has(file.id)}
+                    onSelect={handleSelect}
+                    selectionMode={selectionMode}
+                    favorited={favIds.has(file.id)}
+                  />
+                </div>
+              ))}
+            </AnimatePresence>
+          </div>
+        ) : (
+          <div className="glass rounded-2xl overflow-hidden divide-y divide-white/5">
+            <AnimatePresence>
+              {files.map(file => (
+                <div key={file.id} data-file-id={file.id}>
+                  <FileCard
+                    file={file}
+                    viewMode="list"
+                    onRefresh={loadFiles}
+                    onClick={() => handleFileClick(file)}
+                    selected={selectedIds.has(file.id)}
+                    onSelect={handleSelect}
+                    selectionMode={selectionMode}
+                    favorited={favIds.has(file.id)}
+                  />
+                </div>
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
+      </PullToRefresh>
 
       {contextMenu && (
         <ContextMenu x={contextMenu.x} y={contextMenu.y} items={emptyMenuItems} onClose={() => setContextMenu(null)} />

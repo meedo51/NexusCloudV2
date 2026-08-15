@@ -1,4 +1,6 @@
-const token = () => localStorage.getItem('token');
+import { getAccessToken } from '../services/tokenStore';
+
+const token = () => getAccessToken();
 
 export async function fetchImageBlob(fileId: string): Promise<Blob> {
   const res = await fetch(`/api/files/${fileId}/preview`, {

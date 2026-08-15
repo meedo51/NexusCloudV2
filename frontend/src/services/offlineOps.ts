@@ -36,6 +36,7 @@ function baseRecord(partial: Partial<CachedFile>): CachedFile {
     deletedAt: null,
     createdAt: now,
     updatedAt: now,
+    version: 0,
     pending: true,
     dirty: false,
     ...partial,
@@ -69,7 +70,7 @@ export async function rename(id: string, name: string): Promise<void> {
   if (existing) {
     await db.files.update(id, { name, originalName: name, updatedAt: new Date().toISOString(), dirty: true });
   }
-  enqueueMutation({ type: 'file.rename', entityId: id, payload: { name } });
+  enqueueMutation({ type: 'file.rename', entityId: id, payload: { name, clientVersion: existing?.version } });
   syncNow();
 }
 
@@ -78,7 +79,7 @@ export async function move(id: string, folderId: string | null): Promise<void> {
   if (existing) {
     await db.files.update(id, { folderId, updatedAt: new Date().toISOString(), dirty: true });
   }
-  enqueueMutation({ type: 'file.move', entityId: id, payload: { folderId } });
+  enqueueMutation({ type: 'file.move', entityId: id, payload: { folderId, clientVersion: existing?.version } });
   syncNow();
 }
 
@@ -88,7 +89,7 @@ export async function softDelete(id: string): Promise<void> {
   if (existing) {
     await db.files.update(id, { deletedAt, updatedAt: deletedAt, dirty: true });
   }
-  enqueueMutation({ type: 'file.delete', entityId: id, payload: {} });
+  enqueueMutation({ type: 'file.delete', entityId: id, payload: { clientVersion: existing?.version } });
   syncNow();
 }
 
@@ -97,13 +98,14 @@ export async function restore(id: string): Promise<void> {
   if (existing) {
     await db.files.update(id, { deletedAt: null, updatedAt: new Date().toISOString(), dirty: true });
   }
-  enqueueMutation({ type: 'file.restore', entityId: id, payload: {} });
+  enqueueMutation({ type: 'file.restore', entityId: id, payload: { clientVersion: existing?.version } });
   syncNow();
 }
 
 export async function permanentDelete(id: string): Promise<void> {
+  const existing = await db.files.get(id);
   await db.files.delete(id);
-  enqueueMutation({ type: 'file.permanentDelete', entityId: id, payload: {} });
+  enqueueMutation({ type: 'file.permanentDelete', entityId: id, payload: { clientVersion: existing?.version } });
   syncNow();
 }
 
@@ -116,27 +118,35 @@ export async function saveContent(id: string, content: string): Promise<void> {
       dirty: true,
     });
   }
-  enqueueMutation({ type: 'file.saveContent', entityId: id, payload: { content: content || '' } });
+  enqueueMutation({ type: 'file.saveContent', entityId: id, payload: { content: content || '', clientVersion: existing?.version } });
   syncNow();
 }
 
 export async function batchMove(ids: string[], folderId: string | null): Promise<void> {
   const now = new Date().toISOString();
+  const versions: Record<string, number> = {};
   for (const id of ids) {
     const existing = await db.files.get(id);
-    if (existing) await db.files.update(id, { folderId, updatedAt: now, dirty: true });
+    if (existing) {
+      versions[id] = existing.version;
+      await db.files.update(id, { folderId, updatedAt: now, dirty: true });
+    }
   }
-  enqueueMutation({ type: 'file.batchMove', payload: { ids, folderId } });
+  enqueueMutation({ type: 'file.batchMove', payload: { ids, folderId, clientVersions: versions } });
   syncNow();
 }
 
 export async function batchDelete(ids: string[]): Promise<void> {
   const now = new Date().toISOString();
+  const versions: Record<string, number> = {};
   for (const id of ids) {
     const existing = await db.files.get(id);
-    if (existing) await db.files.update(id, { deletedAt: now, updatedAt: now, dirty: true });
+    if (existing) {
+      versions[id] = existing.version;
+      await db.files.update(id, { deletedAt: now, updatedAt: now, dirty: true });
+    }
   }
-  enqueueMutation({ type: 'file.batchDelete', payload: { ids } });
+  enqueueMutation({ type: 'file.batchDelete', payload: { ids, clientVersions: versions } });
   syncNow();
 }
 

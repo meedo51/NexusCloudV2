@@ -29,6 +29,13 @@ export default defineConfig({
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           { src: 'icons/icon-monochrome.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'monochrome' },
         ],
+        screenshots: [
+          { src: 'icons/screenshot-wide.svg', sizes: '1280x720', type: 'image/svg+xml', form_factor: 'wide', label: 'NexusCloud Dashboard' },
+          { src: 'icons/screenshot-narrow.svg', sizes: '390x844', type: 'image/svg+xml', form_factor: 'narrow', label: 'NexusCloud Mobile' },
+        ],
+        protocol_handlers: [
+          { protocol: 'web+nexuscloud', url: '/?protocol-url=%s' },
+        ],
         shortcuts: [
           { name: 'Dashboard', short_name: 'Home', url: '/', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Uploads', short_name: 'Upload', url: '/?action=upload', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
@@ -47,10 +54,11 @@ export default defineConfig({
         },
       },
       workbox: {
+        importScripts: ['sw-custom.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,ttf,otf,eot,webmanifest}'],
         globIgnores: ['**/*.map', 'assets/*.map'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/webdav\//, /^\/s\//],
+        navigateFallbackDenylist: [/^\/(api|uploads|webdav|s)\//],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

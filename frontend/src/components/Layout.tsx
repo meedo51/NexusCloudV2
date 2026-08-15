@@ -9,7 +9,7 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   return (
-    <div className="flex h-screen bg-space overflow-hidden">
+    <div className="flex h-screen bg-space overflow-hidden pt-safe pb-safe">
       <div className="gradient-mesh" />
 
       <AnimatePresence mode="wait">
@@ -31,7 +31,7 @@ export default function Layout() {
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
           sidebarOpen={sidebarOpen}
         />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6 pr-safe pl-safe">
           <Outlet />
         </main>
       </div>

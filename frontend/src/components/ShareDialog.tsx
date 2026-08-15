@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiX, FiLink, FiCopy, FiLock, FiClock, FiEye, FiDownload, FiUpload, FiMaximize2, FiRefreshCw, FiExternalLink, FiCheck } from 'react-icons/fi';
+import { FiX, FiLink, FiCopy, FiLock, FiClock, FiEye, FiDownload, FiUpload, FiMaximize2, FiRefreshCw, FiExternalLink, FiCheck, FiShare } from 'react-icons/fi';
 import { nexusUrlApi } from '../services/api';
 import * as offline from '../services/offlineOps';
 import toast from 'react-hot-toast';
@@ -168,6 +168,15 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                 <button onClick={copyLink} className="p-1.5 rounded-lg hover:bg-white/5 text-cyan" title="Copy link">
                   <FiCopy size={16} />
                 </button>
+                {'share' in navigator && (
+                  <button
+                    onClick={() => navigator.share({ title: fileName, url: displayUrl }).catch(() => {})}
+                    className="p-1.5 rounded-lg hover:bg-white/5 text-cyan"
+                    title="Share via device"
+                  >
+                    <FiShare size={16} />
+                  </button>
+                )}
                 <button onClick={() => setShowQR(true)} className="p-1.5 rounded-lg hover:bg-white/5 text-purple" title="Show QR code">
                   <FiMaximize2 size={16} />
                 </button>

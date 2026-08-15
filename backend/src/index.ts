@@ -9,9 +9,11 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
 import fs from 'fs';
+import cookieParser from 'cookie-parser';
 
 import { prepare, initializeDatabase, logFileDeletion } from './database';
 import authRoutes from './routes/auth';
+import pushRoutes from './routes/push';
 import fileRoutes from './routes/files';
 import shareRoutes from './routes/share';
 import versionRoutes from './routes/versions';
@@ -30,7 +32,10 @@ import { extractText, shouldExtract } from './services/text-extractor';
 const app = express();
 const PORT = parseInt(process.env.PORT || '4000', 10);
 
+app.set('trust proxy', true);
+
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(cookieParser());
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:9000,http://localhost:3000').split(',').map(s => s.trim());
 app.use(cors({
   origin: (origin, cb) => {
@@ -49,6 +54,7 @@ const ENABLE_WEBDAV = process.env.ENABLE_WEBDAV !== 'false';
 const ENABLE_FULLTEXT_SEARCH = process.env.ENABLE_FULLTEXT_SEARCH !== 'false';
 
 app.use('/api/auth', authRoutes);
+app.use('/api/push', pushRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/pdf', pdfRoutes);
@@ -122,6 +128,62 @@ setInterval(async () => {
     }
   } catch (err) { console.error('Version purge error:', err); }
 }, VERSION_PURGE_INTERVAL_MS);
+
+// Schedule: share expiry push notifications (daily)
+const EXPIRY_NOTIFY_INTERVAL_MS = parseInt(process.env.EXPIRY_NOTIFY_INTERVAL_MS || '43200000', 10);
+setInterval(async () => {
+  try {
+    const { sendPush } = await import('./services/push');
+    const expiring = await prepare(`
+      SELECT sl.id, sl.token, sl.expiresAt, f.originalName, f.userId
+      FROM share_links sl
+      JOIN files f ON sl.fileId = f.id
+      WHERE sl.expiresAt BETWEEN NOW() AND NOW() + INTERVAL '24 hours'
+        AND sl.expiryNotifiedAt IS NULL
+      LIMIT 100
+    `).all() as any[];
+    for (const row of expiring) {
+      const hours = Math.max(1, Math.ceil((new Date(row.expiresAt).getTime() - Date.now()) / 3600000));
+      await sendPush(row.userId, 'shareExpiration', {
+        title: 'Share expiring soon',
+        body: `Your share "${row.originalName || row.name}" expires in ${hours} hour(s).`,
+        url: '/shares',
+        tag: 'share-expiry',
+      }).catch(() => {});
+      await prepare('UPDATE share_links SET expiryNotifiedAt = NOW() WHERE id = $?').run(row.id);
+    }
+    if (expiring.length > 0) console.log(`Sent ${expiring.length} share expiry notification(s)`);
+  } catch (err) { console.error('Share expiry notify error:', err); }
+}, EXPIRY_NOTIFY_INTERVAL_MS);
+
+// Schedule: weekly summary push (every 7 days)
+const WEEKLY_SUMMARY_INTERVAL_MS = parseInt(process.env.WEEKLY_SUMMARY_INTERVAL_MS || '604800000', 10);
+setInterval(async () => {
+  try {
+    const { sendPush, getNotificationPreferences } = await import('./services/push');
+    const users = await prepare('SELECT id FROM users').all() as any[];
+    for (const user of users) {
+      const prefs = await getNotificationPreferences(user.id);
+      if (!prefs.enabled || !prefs.weeklySummary) continue;
+      const [filesRow, downloadsRow] = await Promise.all([
+        prepare("SELECT COUNT(*)::bigint as c, COALESCE(SUM(size),0)::bigint as s FROM files WHERE userId = $? AND isFolder = FALSE AND deletedAt IS NULL AND createdAt > NOW() - INTERVAL '7 days'").get(user.id),
+        prepare("SELECT COALESCE(SUM(downloads),0)::bigint as d FROM share_links sl JOIN files f ON sl.fileId = f.id WHERE f.userId = $? AND sl.createdAt > NOW() - INTERVAL '7 days'").get(user.id),
+      ]);
+      const fileCount = Number(filesRow?.c || 0);
+      const storage = Number(filesRow?.s || 0);
+      const downloads = Number(downloadsRow?.d || 0);
+      if (fileCount === 0 && downloads === 0) continue;
+      const size = storage >= 1048576 ? `${(storage / 1048576).toFixed(1)} MB` : `${(storage / 1024).toFixed(1)} KB`;
+      await sendPush(user.id, 'weeklySummary', {
+        title: 'Your NexusCloud weekly summary',
+        body: `${fileCount} file(s) added (${size}), ${downloads} share download(s).`,
+        url: '/',
+        tag: 'weekly-summary',
+      }).catch(() => {});
+    }
+    console.log('Weekly summary notifications sent');
+  } catch (err) { console.error('Weekly summary error:', err); }
+}, WEEKLY_SUMMARY_INTERVAL_MS);
 
 const uploadDir = process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });

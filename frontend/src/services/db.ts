@@ -17,6 +17,17 @@ export interface QueuedMutation {
   error?: string;
 }
 
+export interface ConflictRecord {
+  id: string;
+  type: string;
+  entityId: string;
+  clientId?: string;
+  payload: Record<string, unknown>;
+  serverVersion: number;
+  serverFile?: CachedFile;
+  createdAt: number;
+}
+
 export interface QueuedUpload {
   id: string;
   name: string;
@@ -47,6 +58,7 @@ class NexusCloudDB extends Dexie {
   uploadQueue!: Table<QueuedUpload, string>;
   syncState!: Table<SyncState, string>;
   settings!: Table<{ key: string; value: unknown }, string>;
+  conflicts!: Table<ConflictRecord, string>;
 
   constructor() {
     super('nexuscloud-offline');
@@ -57,6 +69,9 @@ class NexusCloudDB extends Dexie {
       uploadQueue: 'id, createdAt, status',
       syncState: 'key',
       settings: 'key',
+    });
+    this.version(2).stores({
+      conflicts: '++id, entityId, createdAt',
     });
   }
 }
@@ -71,12 +86,11 @@ export function makeClientId(): string {
   });
 }
 
+import { getCurrentUser } from './tokenStore';
+
 export function getLocalUserId(): string | null {
   try {
-    const raw = localStorage.getItem('user');
-    if (!raw) return null;
-    const user = JSON.parse(raw);
-    return user?.id || null;
+    return getCurrentUser()?.id || null;
   } catch {
     return null;
   }

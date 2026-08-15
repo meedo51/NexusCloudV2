@@ -3,9 +3,10 @@ import bcrypt from 'bcryptjs';
 import speakeasy from 'speakeasy';
 import QRCode from 'qrcode';
 import { v4 as uuidv4 } from 'uuid';
+import jwt from 'jsonwebtoken';
 import { prepare, logActivity } from '../database';
-import { generateToken, authenticateToken } from '../middleware/auth';
-import { User, UserPublic } from '../types';
+import { generateToken, authenticateToken, setAuthCookies, clearAuthCookies, csrfProtect, getRefreshTokenCookie } from '../middleware/auth';
+import { User, UserPublic, JwtPayload } from '../types';
 
 const router = Router();
 const ENABLE_2FA = process.env.ENABLE_2FA !== 'false';
@@ -45,6 +46,7 @@ router.post('/register', async (req: Request, res: Response) => {
   await prepare('INSERT INTO users (id, username, email, passwordHash, displayName, createdAt) VALUES ($1, $2, $3, $4, $5, NOW())')
     .run(id, username, email, passwordHash, '');
   const token = generateToken({ userId: id, username, isAdmin: false });
+  setAuthCookies(res, { userId: id, username, isAdmin: false });
   res.status(201).json({
     token,
     user: { id, username, email, displayName: '', storageQuotaBytes: 3221225472, usedStorageBytes: 0, preferredView: 'grid', two_factor_enabled: false, isAdmin: false, createdAt: new Date().toISOString() },
@@ -95,8 +97,35 @@ router.post('/login', async (req: Request, res: Response) => {
   }
 
   const token = generateToken({ userId: user.id, username: user.username, isAdmin: user.isAdmin });
+  setAuthCookies(res, { userId: user.id, username: user.username, isAdmin: user.isAdmin });
   await logActivity({ userId: user.id, action: 'login', ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
   res.json({ token, user: toPublic(user) });
+});
+
+router.post('/refresh', csrfProtect, async (req: Request, res: Response) => {
+  const refreshToken = getRefreshTokenCookie(req);
+  if (!refreshToken) {
+    res.status(401).json({ error: 'No refresh token' });
+    return;
+  }
+  try {
+    const payload = jwt.verify(refreshToken, process.env.JWT_SECRET || 'nexuscloud-dev-secret-change-in-production') as any;
+    if (!payload || payload.type !== 'refresh' || !payload.userId) throw new Error('invalid refresh token');
+    const user = await prepare('SELECT * FROM users WHERE id = $1').get(payload.userId) as User | undefined;
+    if (!user) { res.status(401).json({ error: 'User not found' }); return; }
+    const newPayload: JwtPayload = { userId: user.id, username: user.username, isAdmin: user.isAdmin };
+    const token = generateToken(newPayload);
+    setAuthCookies(res, newPayload);
+    res.json({ token, user: toPublic(user) });
+  } catch {
+    clearAuthCookies(res);
+    res.status(403).json({ error: 'Invalid or expired refresh token' });
+  }
+});
+
+router.post('/logout', async (req: Request, res: Response) => {
+  clearAuthCookies(res);
+  res.json({ message: 'Logged out' });
 });
 
 router.get('/me', authenticateToken, async (req: Request, res: Response) => {
@@ -138,6 +167,7 @@ router.put('/password', authenticateToken, async (req: Request, res: Response) =
   const passwordHash = bcrypt.hashSync(newPassword, 10);
   await prepare('UPDATE users SET passwordHash = $1 WHERE id = $2').run(passwordHash, userId);
   const token = generateToken({ userId: user.id, username: user.username, isAdmin: user.isAdmin });
+  setAuthCookies(res, { userId: user.id, username: user.username, isAdmin: user.isAdmin });
   res.json({ message: 'Password updated successfully', token });
 });
 

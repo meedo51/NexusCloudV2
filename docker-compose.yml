@@ -41,6 +41,14 @@ services:
       - ENABLE_2FA=true
       - ENABLE_WEBDAV=true
       - ENABLE_FULLTEXT_SEARCH=true
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+      - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:admin@s2u.me}
+      - JWT_ACCESS_EXPIRES_IN=${JWT_ACCESS_EXPIRES_IN:-15m}
+      - JWT_REFRESH_EXPIRES_IN=${JWT_REFRESH_EXPIRES_IN:-30d}
+      - COOKIE_SECURE=${COOKIE_SECURE:-true}
+      - EXPIRY_NOTIFY_INTERVAL_MS=${EXPIRY_NOTIFY_INTERVAL_MS:-43200000}
+      - WEEKLY_SUMMARY_INTERVAL_MS=${WEEKLY_SUMMARY_INTERVAL_MS:-604800000}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
       interval: 30s
@@ -74,6 +82,30 @@ services:
     networks:
       - nexuscloud-net
 
+  # Caddy reverse proxy with automatic Let's Encrypt TLS.
+  # NOTE: on the primary host, TLS is already terminated by the system nginx
+  # (see /etc/nginx/cloud.s2u.me.conf), which owns ports 80/443. Uncomment
+  # caddy only when running on a host WITHOUT an existing TLS terminator.
+  #
+  # caddy:
+  #   image: caddy:2
+  #   container_name: nexuscloud-caddy
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   environment:
+  #     - DOMAIN=${DOMAIN:-cloud.s2u.me}
+  #   volumes:
+  #     - ./Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy_data:/data
+  #     - caddy_config:/config
+  #   depends_on:
+  #     - frontend
+  #     - backend
+  #   networks:
+  #     - nexuscloud-net
+
 networks:
   nexuscloud-net:
     driver: bridge
@@ -82,4 +114,8 @@ volumes:
   postgres_data:
     driver: local
   uploads:
+    driver: local
+  caddy_data:
+    driver: local
+  caddy_config:
     driver: local
