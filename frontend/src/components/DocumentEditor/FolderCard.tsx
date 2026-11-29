@@ -19,7 +19,7 @@ export default function FolderCard({ folder, onClick }: FolderCardProps) {
         <p className="text-xs text-white/70 group-hover:text-white transition-colors truncate max-w-full">
           {folder.name}
         </p>
-        <span className="text-[10px] text-white/30">Folder</span>
+        <span className="text-[11px] text-fg-subtle">Folder</span>
       </div>
     </button>
   );

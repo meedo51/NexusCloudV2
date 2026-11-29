@@ -436,12 +436,12 @@ export default function CanvasPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white flex items-center gap-2">
-              NexusCanvas
+              Whiteboard
               <span className="text-xs px-2 py-0.5 rounded-full bg-cyan/10 text-cyan border border-cyan/20">
                 {currentDoc?.name || 'Untitled'}
               </span>
             </h1>
-            <p className="text-xs text-white/40">Infinite collaborative whiteboard</p>
+            <p className="text-xs text-fg-subtle">Infinite collaborative whiteboard</p>
           </div>
         </div>
 
@@ -545,11 +545,11 @@ export default function CanvasPage() {
 
         {/* Zoom & Reset Controls */}
         <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1 p-1.5 glass-strong rounded-2xl border border-white/10 text-xs">
-          <button onClick={() => setZoom(z => Math.max(0.3, z - 0.1))} className="p-2 text-white/50 hover:text-white">
+          <button aria-label="Zoom out" title="Zoom out" onClick={() => setZoom(z => Math.max(0.3, z - 0.1))} className="p-2 text-white/50 hover:text-white">
             <FiZoomOut size={14} />
           </button>
           <span className="font-mono text-white/60 px-1 w-12 text-center">{Math.round(zoom * 100)}%</span>
-          <button onClick={() => setZoom(z => Math.min(2.5, z + 0.1))} className="p-2 text-white/50 hover:text-white">
+          <button aria-label="Zoom in" title="Zoom in" onClick={() => setZoom(z => Math.min(2.5, z + 0.1))} className="p-2 text-white/50 hover:text-white">
             <FiZoomIn size={14} />
           </button>
           <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} className="p-2 text-white/50 hover:text-white" title="Reset View">

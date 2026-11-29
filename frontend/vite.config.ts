@@ -132,6 +132,11 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Keep Vite/Rollup runtime helpers in the shared chunk; otherwise they can land
+          // in a heavy library chunk (e.g. pdfjs) and force it into the first page load.
+          if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers') || id.includes('vite/modulepreload-polyfill')) {
+            return 'vendor';
+          }
           if (id.includes('node_modules')) {
             if (id.includes('prettier')) {
               return 'prettier';

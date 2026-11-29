@@ -20,14 +20,14 @@ export default function WebDAVSettings() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="max-w-3xl mx-auto w-full space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">WebDAV Access</h1>
+        <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">WebDAV Access</h1>
         <p className="text-white/50 mt-1">Mount your NexusCloud as a network drive</p>
       </div>
 
       {!info ? (
-        <button onClick={loadInfo} disabled={loading} className="px-6 py-2.5 bg-cyan text-dark font-medium rounded-xl hover:bg-cyan/90 transition disabled:opacity-50">
+        <button onClick={loadInfo} disabled={loading} className="px-6 py-2.5 bg-cyan text-space font-medium rounded-xl hover:bg-cyan/90 transition disabled:opacity-50">
           {loading ? 'Loading...' : 'Show Connection Info'}
         </button>
       ) : (
@@ -36,15 +36,15 @@ export default function WebDAVSettings() {
             <h2 className="text-lg font-semibold text-white">Connection Details</h2>
             <div className="space-y-2">
               <div>
-                <label className="text-xs text-white/40">Server URL</label>
+                <label className="text-xs text-fg-subtle">Server URL</label>
                 <code className="block text-cyan bg-white/5 px-3 py-2 rounded-lg mt-1 break-all select-all">{info.url}</code>
               </div>
               <div>
-                <label className="text-xs text-white/40">Username</label>
+                <label className="text-xs text-fg-subtle">Username</label>
                 <p className="text-white bg-white/5 px-3 py-2 rounded-lg mt-1">{info.username} (use your email)</p>
               </div>
               <div>
-                <label className="text-xs text-white/40">Password</label>
+                <label className="text-xs text-fg-subtle">Password</label>
                 <p className="text-white/70 bg-white/5 px-3 py-2 rounded-lg mt-1">
                   NexusCloud password (or App-Specific Password if 2FA is enabled)
                 </p>

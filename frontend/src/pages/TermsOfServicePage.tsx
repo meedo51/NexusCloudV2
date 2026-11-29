@@ -191,7 +191,7 @@ export default function TermsOfServicePage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/10 py-8 bg-space/60 text-center text-xs text-white/40">
+      <footer className="border-t border-white/10 py-8 bg-space/60 text-center text-xs text-fg-subtle">
         <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>© {new Date().getFullYear()} NexusCloud. All rights reserved.</p>
           <div className="flex items-center gap-6">

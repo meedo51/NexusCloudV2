@@ -21,7 +21,9 @@ import PullToRefresh from '../components/PullToRefresh';
 import GoogleDriveModal from '../components/GoogleDriveModal';
 import StorageCapacityIndicator from '../components/StorageCapacityIndicator';
 import { useStorageQuota } from '../hooks/useStorageQuota';
-import SearchBar from '../components/SearchBar';
+import NewMenu from '../components/NewMenu';
+import { Page, PageHeader, IconButton, Button } from '../components/ui';
+import { FOCUS_SEARCH_EVENT } from '../components/TopBar';
 import toast from 'react-hot-toast';
 
 export default function Dashboard() {
@@ -303,7 +305,7 @@ export default function Dashboard() {
 
       if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'N') {
@@ -415,7 +417,7 @@ export default function Dashboard() {
   return (
     <div
       ref={containerRef}
-      className="max-w-6xl mx-auto space-y-6 relative select-none"
+      className="relative select-none"
       onContextMenu={onContextMenu}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -433,87 +435,49 @@ export default function Dashboard() {
         />
       )}
 
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          {folderId && (
-            <button
-              onClick={() => navigate(-1)}
-              className="p-2 rounded-xl glass hover:bg-white/5 transition-colors text-cyan"
+      <Page>
+      <PageHeader
+        back={!!folderId}
+        title={
+          <span className="flex items-center gap-2">
+            {folderId ? <Breadcrumbs folderId={folderId} /> : 'My Files'}
+            {pendingCount > 0 && (
+              <span className={`text-xs px-2 py-0.5 rounded-full bg-cyan/15 text-cyan font-medium ${syncing ? 'opacity-70' : ''}`}>
+                {syncing ? 'Syncing…' : `${pendingCount} pending`}
+              </span>
+            )}
+          </span>
+        }
+        actions={
+          <>
+            <IconButton
+              label={selectionMode ? 'Exit selection mode' : 'Select items (Ctrl+A)'}
+              icon={<FiCheckSquare size={18} />}
+              active={selectionMode}
+              onClick={toggleSelectionMode}
+            />
+            <div className="flex rounded-xl border border-line-strong p-0.5" role="group" aria-label="View">
+              <IconButton size="sm" label="Grid view" icon={<FiGrid size={16} />} active={viewMode === 'grid'} onClick={() => setViewMode('grid')} />
+              <IconButton size="sm" label="List view" icon={<FiList size={16} />} active={viewMode === 'list'} onClick={() => setViewMode('list')} />
+            </div>
+            <NewMenu
+              onNewFolder={() => { setShowNewFolderInput(true); setShowNewFileInput(false); setShowUpload(false); }}
+              onNewFile={() => { setShowNewFileInput(true); setShowNewFolderInput(false); setShowUpload(false); }}
+              onUpload={() => { setShowUpload(true); setShowNewFolderInput(false); setShowNewFileInput(false); }}
+              onImportDrive={() => setShowGoogleDrive(true)}
+            />
+            <Button
+              variant="primary"
+              icon={<FiUpload size={16} />}
+              onClick={() => { setShowUpload(!showUpload); setShowNewFolderInput(false); setShowNewFileInput(false); }}
+              title="Upload (Ctrl+U)"
             >
-              <FiArrowLeft size={18} />
-            </button>
-          )}
-          <div>
-            <h2 className="text-2xl font-bold flex items-center gap-2">
-              {folderId ? '' : 'My Files'}
-              {pendingCount > 0 && (
-                <span className={`text-[10px] px-2 py-0.5 rounded-full bg-cyan/15 text-cyan font-medium flex items-center gap-1 ${syncing ? 'opacity-70' : ''}`}>
-                  {syncing ? 'Syncing...' : `${pendingCount} pending`}
-                </span>
-              )}
-            </h2>
-            <Breadcrumbs folderId={folderId} />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={toggleSelectionMode}
-            className={`p-2 rounded-xl transition-colors ${selectionMode ? 'glass text-coral' : 'text-white/40 hover:text-white'}`}
-            title="Toggle selection mode (Ctrl+A)"
-          >
-            <FiCheckSquare size={18} />
-          </button>
-          <button
-            onClick={() => setViewMode('grid')}
-            className={`p-2 rounded-xl transition-colors ${viewMode === 'grid' ? 'glass text-cyan' : 'text-white/40 hover:text-white'}`}
-          >
-            <FiGrid size={18} />
-          </button>
-          <button
-            onClick={() => setViewMode('list')}
-            className={`p-2 rounded-xl transition-colors ${viewMode === 'list' ? 'glass text-cyan' : 'text-white/40 hover:text-white'}`}
-          >
-            <FiList size={18} />
-          </button>
-          <button
-            onClick={() => { setShowNewFolderInput(!showNewFolderInput); setShowNewFileInput(false); setShowUpload(false); }}
-            className="p-2 rounded-xl glass hover:bg-white/5 transition-colors text-cyan"
-            title="New folder (Ctrl+Shift+N)"
-          >
-            <FiFolderPlus size={18} />
-          </button>
-          <button
-            onClick={() => { setShowNewFileInput(!showNewFileInput); setShowNewFolderInput(false); setShowUpload(false); }}
-            className="p-2 rounded-xl glass hover:bg-white/5 transition-colors text-cyan"
-            title="New file (Ctrl+N)"
-          >
-            <FiFilePlus size={18} />
-          </button>
-          <button
-            onClick={() => setShowGoogleDrive(true)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl glass hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/90 hover:text-white transition-all shadow-sm"
-            title="Google Drive Remote Peer (Direct OPFS Stream)"
-          >
-            <svg className="w-3.5 h-3.5" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
-              <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
-              <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/>
-              <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
-              <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.25z" fill="#00832d"/>
-              <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.25z" fill="#2684fc"/>
-              <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
-            </svg>
-            <span className="hidden sm:inline">Google Drive</span>
-          </button>
-          <button
-            onClick={() => { setShowUpload(!showUpload); setShowNewFolderInput(false); setShowNewFileInput(false); }}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space font-semibold text-sm hover:opacity-90 transition-opacity"
-            title="Upload (Ctrl+U)"
-          >
-            Upload
-          </button>
-        </div>
-      </div>
+              <span className="hidden sm:inline">Upload</span>
+              <span className="sm:hidden sr-only">Upload</span>
+            </Button>
+          </>
+        }
+      />
 
       {isStorageWarning && (
         <StorageCapacityIndicator className="mb-2" />
@@ -526,11 +490,11 @@ export default function Dashboard() {
           className="glass rounded-2xl p-3 flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
-            <button onClick={clearSelection} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+            <button aria-label="Close" title="Close" onClick={clearSelection} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
               <FiX size={16} />
             </button>
             <span className="text-sm font-medium">{selectedIds.size} selected</span>
-            <span className="text-xs text-white/30 hidden sm:inline">
+            <span className="text-xs text-fg-subtle hidden sm:inline">
               <FiCopy size={12} className="inline mr-1" />
               Ctrl+C to copy
             </span>
@@ -561,33 +525,21 @@ export default function Dashboard() {
         </motion.div>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <SearchBar
-          inputRef={searchInputRef}
-          value={search}
-          onChange={setSearch}
-          typeFilter={typeFilter}
-          placeholder="Search files & document contents... (Ctrl+F, Enter for all)"
-          className="flex-1"
-          onEnter={(q) => {
-            navigate(`/search?q=${encodeURIComponent(q)}${typeFilter ? `&type=${typeFilter}` : ''}`);
-          }}
-        />
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {fileTypes.map(ft => (
-            <button
-              key={ft.value}
-              onClick={() => setTypeFilter(ft.value)}
-              className={`px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
-                typeFilter === ft.value
-                  ? 'glass text-cyan'
-                  : 'text-white/40 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              {ft.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label="Filter by type">
+        {fileTypes.map(ft => (
+          <button
+            key={ft.value}
+            onClick={() => setTypeFilter(ft.value)}
+            aria-pressed={typeFilter === ft.value}
+            className={`h-9 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-colors border ${
+              typeFilter === ft.value
+                ? 'bg-cyan/15 text-cyan border-cyan/30'
+                : 'text-fg-muted border-line hover:text-white hover:bg-white/5'
+            }`}
+          >
+            {ft.label}
+          </button>
+        ))}
       </div>
 
       <AnimatePresence>
@@ -605,12 +557,12 @@ export default function Dashboard() {
                 onChange={e => setNewFolderName(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && createFolder()}
                 placeholder="Folder name..."
-                className="flex-1 px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/30 outline-none focus:border-cyan/30 transition-colors"
+                className="flex-1 px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
               />
               <button onClick={createFolder} className="px-4 py-2 rounded-xl bg-cyan text-space text-sm font-semibold">
                 Create
               </button>
-              <button onClick={() => setShowNewFolderInput(false)} className="px-3 py-2 rounded-xl text-white/40 hover:text-white text-sm">
+              <button onClick={() => setShowNewFolderInput(false)} className="px-3 py-2 rounded-xl text-fg-subtle hover:text-white text-sm">
                 Cancel
               </button>
             </div>
@@ -633,25 +585,25 @@ export default function Dashboard() {
                 onChange={e => setNewFileName(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && createFile()}
                 placeholder="filename.ext (e.g. notes.md, script.py)"
-                className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/30 outline-none focus:border-cyan/30 transition-colors"
+                className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
               />
               <textarea
                 value={newFileContent}
                 onChange={e => setNewFileContent(e.target.value)}
                 placeholder="File content (optional)..."
                 rows={4}
-                className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/30 outline-none focus:border-cyan/30 transition-colors resize-none font-mono"
+                className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors resize-none font-mono"
               />
               <div className="flex gap-2">
                 <button
                   onClick={() => createFile()}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space text-sm font-semibold"
+                  className="px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space text-sm font-semibold"
                   title="Create"
                   aria-label="Create"
                 >
                   Create
                 </button>
-                <button onClick={() => setShowNewFileInput(false)} className="px-3 py-2 rounded-xl text-white/40 hover:text-white text-sm">
+                <button onClick={() => setShowNewFileInput(false)} className="px-3 py-2 rounded-xl text-fg-subtle hover:text-white text-sm">
                   Cancel
                 </button>
               </div>
@@ -693,11 +645,11 @@ export default function Dashboard() {
             onClick={() => setContextMenu(null)}
             className="glass rounded-2xl p-12 text-center"
           >
-            <FiSearch className="mx-auto mb-3 text-white/20" size={48} />
+            <FiSearch className="mx-auto mb-3 text-fg-subtle" size={48} />
             <p className="text-lg font-medium text-white/60">
               {search || typeFilter ? 'No files match your search' : 'This folder is empty'}
             </p>
-            <p className="text-sm text-white/30 mt-1">
+            <p className="text-sm text-fg-subtle mt-1">
               {search || typeFilter
                 ? 'Try different search terms or filters'
                 : 'Right-click here for options, or use the buttons above'}
@@ -776,7 +728,7 @@ export default function Dashboard() {
               value={batchZipName}
               onChange={e => setBatchZipName(e.target.value)}
               placeholder="Archive name (optional)"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors mb-4"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors mb-4"
             />
             <div className="flex flex-col gap-2">
               <button onClick={handleBatchSaveZip} disabled={isProcessing} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space text-sm font-semibold disabled:opacity-50">
@@ -785,7 +737,7 @@ export default function Dashboard() {
               <button onClick={handleBatchZip} disabled={isProcessing} className="w-full py-2.5 rounded-xl glass hover:bg-white/5 text-sm">
                 Download ZIP
               </button>
-              <button onClick={() => setShowBatchZip(false)} className="w-full py-2 rounded-xl text-white/40 hover:text-white text-xs">
+              <button onClick={() => setShowBatchZip(false)} className="w-full py-2 rounded-xl text-fg-subtle hover:text-white text-xs">
                 Cancel
               </button>
             </div>
@@ -839,6 +791,7 @@ export default function Dashboard() {
         onClose={() => setShowGoogleDrive(false)}
         onImportComplete={loadFiles}
       />
+      </Page>
     </div>
   );
 }

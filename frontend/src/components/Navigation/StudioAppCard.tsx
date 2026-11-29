@@ -32,7 +32,7 @@ export default function StudioAppCard({ name, icon, description, status, color, 
           <div className="p-3 rounded-xl bg-white/10 group-hover:bg-white/20 transition-colors">
             {icon}
           </div>
-          <span className={`px-2 py-1 text-[10px] font-medium rounded-full uppercase tracking-wider ${statusColors[status] || 'bg-white/10 text-white/60'}`}>
+          <span className={`px-2 py-1 text-[11px] font-medium rounded-full uppercase tracking-wider ${statusColors[status] || 'bg-white/10 text-white/60'}`}>
             {status}
           </span>
         </div>

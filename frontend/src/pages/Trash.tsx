@@ -5,6 +5,7 @@ import { FiRefreshCw, FiTrash2, FiClock, FiRotateCcw, FiSearch, FiAlertTriangle 
 import { filesApi } from '../services/api';
 import { FileItem } from '../types';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../components/ui';
 
 function formatSize(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -21,6 +22,7 @@ function formatDate(dateStr: string): string {
 }
 
 export default function Trash() {
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [files, setFiles] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,7 @@ export default function Trash() {
   };
 
   const handlePermanentDelete = async (id: string) => {
-    if (!window.confirm('Permanently delete this item? This cannot be undone.')) return;
+    if (!(await confirm({ title: 'Delete permanently?', message: 'This item will be deleted forever. This cannot be undone.', confirmLabel: 'Delete forever', danger: true }))) return;
     try {
       await filesApi.deletePermanent(id);
       toast.success('Permanently deleted');
@@ -68,7 +70,7 @@ export default function Trash() {
   };
 
   const handlePurgeAll = async () => {
-    if (!window.confirm('Empty the entire trash? This cannot be undone.')) return;
+    if (!(await confirm({ title: 'Empty trash?', message: 'Everything in the trash will be deleted forever. This cannot be undone.', confirmLabel: 'Empty trash', danger: true }))) return;
     setIsProcessing(true);
     try {
       await filesApi.purgeTrash();
@@ -93,15 +95,15 @@ export default function Trash() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto w-full space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-coral/10 flex items-center justify-center">
             <FiTrash2 className="text-coral" size={20} />
           </div>
           <div>
-            <h2 className="text-2xl font-bold">Trash</h2>
-            <p className="text-sm text-white/40">{files.length} item(s)</p>
+            <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">Trash</h1>
+            <p className="text-sm text-fg-subtle">{files.length} item(s)</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -118,19 +120,19 @@ export default function Trash() {
               </button>
             </>
           )}
-          <button onClick={loadTrash} className="p-2 rounded-xl glass hover:bg-white/5 text-cyan">
+          <button aria-label="Refresh" title="Refresh" onClick={loadTrash} className="p-2 rounded-xl glass hover:bg-white/5 text-cyan">
             <FiRefreshCw size={16} />
           </button>
         </div>
       </div>
 
       <div className="relative">
-        <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={16} />
+        <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" size={16} />
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search trash..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+          className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
         />
       </div>
 
@@ -142,9 +144,9 @@ export default function Trash() {
         </div>
       ) : filtered.length === 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass rounded-2xl p-12 text-center">
-          <FiTrash2 className="mx-auto mb-3 text-white/20" size={48} />
+          <FiTrash2 className="mx-auto mb-3 text-fg-subtle" size={48} />
           <p className="text-lg font-medium text-white/60">Trash is empty</p>
-          <p className="text-sm text-white/30 mt-1">Deleted files will appear here</p>
+          <p className="text-sm text-fg-subtle mt-1">Deleted files will appear here</p>
         </motion.div>
       ) : (
         <div className="glass rounded-2xl overflow-hidden divide-y divide-white/5">
@@ -164,7 +166,7 @@ export default function Trash() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{file.originalName}</p>
-                  <p className="text-xs text-white/40">
+                  <p className="text-xs text-fg-subtle">
                     {file.isFolder ? 'Folder' : formatSize(file.size)} &middot; Deleted {file.deletedAt ? formatDate(file.deletedAt) : ''}
                   </p>
                 </div>

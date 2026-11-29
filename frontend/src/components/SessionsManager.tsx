@@ -51,7 +51,7 @@ export function SessionsManager() {
       <div className="flex items-center justify-between mb-3">
         <div>
           <p className="text-white text-sm font-medium">Devices &amp; sessions</p>
-          <p className="text-xs text-white/40 mt-0.5">Where your account is signed in</p>
+          <p className="text-xs text-fg-subtle mt-0.5">Where your account is signed in</p>
         </div>
         {others > 0 && (
           <button onClick={revokeOthers} disabled={busy === 'others'}
@@ -61,7 +61,7 @@ export function SessionsManager() {
         )}
       </div>
       {loading ? (
-        <p className="text-xs text-white/40">Loading…</p>
+        <p className="text-xs text-fg-subtle">Loading…</p>
       ) : (
         <ul className="space-y-2">
           {sessions.map(s => {
@@ -74,9 +74,9 @@ export function SessionsManager() {
                   <div className="min-w-0">
                     <p className="text-sm text-white truncate">
                       {d.label}
-                      {s.current && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-cyan/20 text-cyan">This device</span>}
+                      {s.current && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded bg-cyan/20 text-cyan">This device</span>}
                     </p>
-                    <p className="text-xs text-white/40 truncate">
+                    <p className="text-xs text-fg-subtle truncate">
                       {s.ipAddress ? `${s.ipAddress.replace(/^::ffff:/, '')} · ` : ''}last active {when(s.lastUsedAt)}
                     </p>
                   </div>

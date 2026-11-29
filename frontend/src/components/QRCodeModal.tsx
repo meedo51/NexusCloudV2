@@ -182,10 +182,10 @@ export default function QRCodeModal({ isOpen, onClose, url, title, subtitle, typ
                     </div>
                     <div>
                       <h3 className="text-base font-semibold text-white">Share via QR</h3>
-                      <p className="text-[11px] text-white/40">{type === 'share' ? 'File share link' : 'Upload request link'}</p>
+                      <p className="text-[11px] text-fg-subtle">{type === 'share' ? 'File share link' : 'Upload request link'}</p>
                     </div>
                   </div>
-                  <button onClick={onClose} className="p-1.5 rounded-xl hover:bg-white/5 text-white/30 hover:text-white/60 transition-colors">
+                  <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-xl hover:bg-white/5 text-fg-subtle hover:text-white/60 transition-colors">
                     <FiX size={18} />
                   </button>
                 </div>
@@ -193,7 +193,7 @@ export default function QRCodeModal({ isOpen, onClose, url, title, subtitle, typ
                 {/* Title info */}
                 <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.05]">
                   <p className="text-sm font-medium text-white/80 truncate">{title}</p>
-                  {subtitle && <p className="text-xs text-white/40 mt-0.5 truncate">{subtitle}</p>}
+                  {subtitle && <p className="text-xs text-fg-subtle mt-0.5 truncate">{subtitle}</p>}
                 </div>
 
                 {/* QR Code canvas with artistic frame */}
@@ -263,7 +263,7 @@ export default function QRCodeModal({ isOpen, onClose, url, title, subtitle, typ
 
                 {/* Meta info */}
                 {meta && (
-                  <div className="flex items-center justify-center gap-4 mb-4 text-[11px] text-white/40">
+                  <div className="flex items-center justify-center gap-4 mb-4 text-[11px] text-fg-subtle">
                     {meta.expiresAt && (
                       <span className="flex items-center gap-1">
                         <FiClock size={11} /> Expires {new Date(meta.expiresAt).toLocaleDateString()}

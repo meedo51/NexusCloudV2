@@ -129,7 +129,7 @@ export default function DrawingTool({
     return (
       <button
         onClick={onToggle}
-        className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-violet transition-all"
+        className="p-1.5 rounded-lg hover:bg-white/10 text-fg-subtle hover:text-violet transition-all"
         title="Enable drawing"
       >
         <FiPenTool size={13} />
@@ -141,10 +141,10 @@ export default function DrawingTool({
     <>
       <div className="flex items-center gap-1 bg-violet-500/20 rounded-lg px-1.5 py-0.5">
         <span className="text-violet text-xs font-medium">Draw</span>
-        <button onClick={onClear} className="p-1 rounded hover:bg-white/10 text-white/40 hover:text-red-400" title="Clear page">
+        <button onClick={onClear} className="p-1 rounded hover:bg-white/10 text-fg-subtle hover:text-red-400" title="Clear page">
           <FiTrash2 size={12} />
         </button>
-        <button onClick={onToggle} className="p-1 rounded hover:bg-white/10 text-white/40 hover:text-white/70 text-xs" title="Disable drawing">
+        <button onClick={onToggle} className="p-1 rounded hover:bg-white/10 text-fg-subtle hover:text-white/70 text-xs" title="Disable drawing">
           Off
         </button>
       </div>
@@ -163,7 +163,7 @@ export default function DrawingTool({
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-white/40 w-6">{brushSize}px</span>
+          <span className="text-[11px] text-fg-subtle w-6">{brushSize}px</span>
           <input
             type="range"
             min="1"

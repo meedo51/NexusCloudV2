@@ -153,7 +153,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
         >
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold">Share {isFolder ? 'Folder' : 'File'}</h3>
-            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+            <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
               <FiX size={18} />
             </button>
           </div>
@@ -211,7 +211,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                   >
                     {showOriginal ? 'Show shortened link' : 'Show original link'}
                   </button>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan/10 text-cyan">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-cyan/10 text-cyan">
                     Shortened with s2u.me
                   </span>
                 </div>
@@ -225,7 +225,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
               )}
 
               {shortenEnabled && !isShortened && !shortenError && (
-                <div className="flex items-center gap-2 text-xs text-white/40">
+                <div className="flex items-center gap-2 text-xs text-fg-subtle">
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
@@ -236,7 +236,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                 </div>
               )}
 
-              <div className="flex items-center gap-2 text-xs text-white/40">
+              <div className="flex items-center gap-2 text-xs text-fg-subtle">
                 <FiClock size={12} />
                 <span>{neverExpire ? 'Permanent (Never expires)' : `Expires in ${expiresIn} day(s)`}</span>
                 {password && (
@@ -246,7 +246,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                   </>
                 )}
                 {isFolder && (
-                  <span className="ml-2 px-1.5 py-0.5 rounded bg-cyan/10 text-cyan text-[10px]">
+                  <span className="ml-2 px-1.5 py-0.5 rounded bg-cyan/10 text-cyan text-[11px]">
                     {permissions.find(p => p.value === permission)?.label}
                   </span>
                 )}
@@ -259,7 +259,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
             <div className="space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs text-white/40 flex items-center">
+                  <label className="text-xs text-fg-subtle flex items-center">
                     <FiClock className="inline mr-1" size={12} />
                     Expiration
                   </label>
@@ -295,13 +295,13 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                       placeholder="Expires in (days)"
                       className="w-full px-3 py-2 rounded-xl glass text-sm text-white outline-none"
                     />
-                    <span className="text-[10px] text-white/30 block mt-1">Number of days before link expires automatically</span>
+                    <span className="text-[11px] text-fg-subtle block mt-1">Number of days before link expires automatically</span>
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="text-xs text-white/40 block mb-1.5">
+                <label className="text-xs text-fg-subtle block mb-1.5">
                   <FiLock className="inline mr-1" size={12} />
                   Password (optional)
                 </label>
@@ -310,13 +310,13 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="Leave empty for no password"
-                  className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/20 outline-none"
+                  className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/50 outline-none"
                 />
               </div>
 
               {isFolder && (
                 <div>
-                  <label className="text-xs text-white/40 block mb-1.5">Access Permission</label>
+                  <label className="text-xs text-fg-subtle block mb-1.5">Access Permission</label>
                   <div className="space-y-1.5">
                     {permissions.map(p => (
                       <button
@@ -331,7 +331,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                         <p.icon size={16} />
                         <div className="text-left">
                           <p className="text-sm font-medium">{p.label}</p>
-                          <p className="text-xs text-white/30">{p.desc}</p>
+                          <p className="text-xs text-fg-subtle">{p.desc}</p>
                         </div>
                       </button>
                     ))}
@@ -355,30 +355,30 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                 {showEnterprise && (
                   <div className="mt-3 space-y-3 pt-3 border-t border-white/5">
                     <div>
-                      <label className="text-[11px] text-white/40 block mb-1">Custom Brand Title / Company Name</label>
+                      <label className="text-[11px] text-fg-subtle block mb-1">Custom Brand Title / Company Name</label>
                       <input
                         type="text"
                         placeholder="e.g. Acme Corp Client Portal"
                         value={customTitle}
                         onChange={e => setCustomTitle(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/20 outline-none"
+                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/50 outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-white/40 block mb-1">Brand Logo Image URL</label>
+                      <label className="text-[11px] text-fg-subtle block mb-1">Brand Logo Image URL</label>
                       <input
                         type="text"
                         placeholder="https://example.com/logo.png"
                         value={customLogo}
                         onChange={e => setCustomLogo(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/20 outline-none"
+                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/50 outline-none"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-[11px] text-white/40 block mb-1">Color Theme</label>
+                        <label className="text-[11px] text-fg-subtle block mb-1">Color Theme</label>
                         <select
                           value={customTheme}
                           onChange={e => setCustomTheme(e.target.value)}
@@ -393,7 +393,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                       </div>
 
                       <div>
-                        <label className="text-[11px] text-white/40 block mb-1">Max Downloads (0=unlimited)</label>
+                        <label className="text-[11px] text-fg-subtle block mb-1">Max Downloads (0=unlimited)</label>
                         <input
                           type="number"
                           min={0}
@@ -428,7 +428,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                 />
                 <div className="flex-1">
                   <p className="text-sm font-medium text-white">Shorten with s2u.me</p>
-                  <p className="text-xs text-white/40">Create a shorter share link using NexusURL</p>
+                  <p className="text-xs text-fg-subtle">Create a shorter share link using NexusURL</p>
                 </div>
                 <FiLink className="text-cyan" size={16} />
               </label>

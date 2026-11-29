@@ -160,7 +160,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
             <button
               type="button"
               onClick={handleCopy}
-              className="flex items-center space-x-1.5 px-3.5 py-2 bg-cyan text-dark font-medium rounded-xl hover:bg-cyan/90 transition text-xs flex-shrink-0"
+              className="flex items-center space-x-1.5 px-3.5 py-2 bg-cyan text-space font-medium rounded-xl hover:bg-cyan/90 transition text-xs flex-shrink-0"
             >
               {copied ? <FiCheck size={14} /> : <FiCopy size={14} />}
               <span>{copied ? 'Copied!' : 'Copy'}</span>
@@ -192,7 +192,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
               placeholder="e.g. Ubuntu davfs2, Cyberduck macOS, Windows Network Drive"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="w-full bg-dark/60 border border-white/15 rounded-xl px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-cyan"
+              className="w-full bg-dark/60 border border-white/15 rounded-xl px-3 py-2 text-sm text-white placeholder-white/50 focus:outline-none focus:border-cyan"
             />
           </div>
           <div className="flex justify-end space-x-2 pt-1">
@@ -209,7 +209,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
             <button
               type="submit"
               disabled={submitting || !label.trim()}
-              className="px-4 py-1.5 bg-cyan text-dark font-medium text-xs rounded-xl hover:bg-cyan/90 transition disabled:opacity-50"
+              className="px-4 py-1.5 bg-cyan text-space font-medium text-xs rounded-xl hover:bg-cyan/90 transition disabled:opacity-50"
             >
               {submitting ? 'Generating...' : 'Generate Password'}
             </button>
@@ -220,9 +220,9 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
       {/* Passwords List */}
       <div className="space-y-2">
         {loading ? (
-          <div className="text-center py-6 text-white/40 text-xs">Loading app-specific passwords...</div>
+          <div className="text-center py-6 text-fg-subtle text-xs">Loading app-specific passwords...</div>
         ) : passwords.length === 0 ? (
-          <div className="text-center py-6 border border-white/10 border-dashed rounded-2xl p-6 text-white/40 text-xs">
+          <div className="text-center py-6 border border-white/10 border-dashed rounded-2xl p-6 text-fg-subtle text-xs">
             No app-specific passwords created yet.
           </div>
         ) : (
@@ -236,7 +236,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
                   <FiKey className="text-cyan/80 text-xs flex-shrink-0" />
                   <span className="text-white text-sm font-medium">{asp.label}</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 text-[11px] text-white/40">
+                <div className="flex flex-wrap items-center gap-3 text-[11px] text-fg-subtle">
                   <span className="flex items-center space-x-1">
                     <FiClock size={11} />
                     <span>Created: {formatDate(asp.createdAt)}</span>
@@ -269,7 +269,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmRevokeId(asp.id)}
-                    className="flex items-center space-x-1 text-white/40 hover:text-red-400 p-1.5 rounded-lg hover:bg-red-500/10 transition text-xs"
+                    className="flex items-center space-x-1 text-fg-subtle hover:text-red-400 p-1.5 rounded-lg hover:bg-red-500/10 transition text-xs"
                     title="Revoke access"
                   >
                     <FiTrash2 size={14} />

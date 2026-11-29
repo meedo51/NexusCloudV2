@@ -25,3 +25,7 @@ backups/
 
 # Local operator notes (live-environment details)
 *.local.md
+
+# Lighthouse CI local reports
+.lighthouseci/
+.lighthouseci-reports/

@@ -8,6 +8,10 @@ import SyncEngine from './components/SyncEngine';
 import App from './App';
 import './index.css'
 import './styles/documentEditor.css';
+import { installDialogA11y } from './services/dialogA11y';
+
+// Keyboard + screen-reader support for every dialog (Escape, focus trap, roles).
+installDialogA11y();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

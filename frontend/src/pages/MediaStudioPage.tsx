@@ -295,14 +295,14 @@ export default function MediaStudioPage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto w-full space-y-6">
       {/* Header & Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan via-purple-400 to-pink-500 bg-clip-text text-transparent">
-            NexusMedia Studio
+          <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">
+            Media
           </h1>
-          <p className="text-white/40 text-sm mt-1">Audio waveform player, video theater, and canvas image editor</p>
+          <p className="text-sm text-fg-muted mt-1">Play audio and video, and edit images.</p>
         </div>
 
         <div className="flex items-center gap-2 p-1.5 glass rounded-2xl border border-white/10">
@@ -345,7 +345,7 @@ export default function MediaStudioPage() {
                 <span className="text-xs font-mono uppercase tracking-widest text-cyan px-2.5 py-1 rounded-full bg-cyan/10 border border-cyan/30">
                   Hi-Fi Audio
                 </span>
-                <span className="text-xs text-white/40 font-mono">
+                <span className="text-xs text-fg-subtle font-mono">
                   {audioFiles.length > 0 ? `${currentTrackIndex + 1} / ${audioFiles.length}` : '0 / 0'}
                 </span>
               </div>
@@ -357,7 +357,7 @@ export default function MediaStudioPage() {
                 <h2 className="text-xl font-bold text-white truncate max-w-md mx-auto">
                   {currentAudio?.originalName || 'No track selected'}
                 </h2>
-                <p className="text-sm text-white/40 mt-1">
+                <p className="text-sm text-fg-subtle mt-1">
                   {currentAudio ? `${(currentAudio.size / 1048576).toFixed(2)} MB • ${currentAudio.mimeType}` : 'Select an audio file'}
                 </p>
               </div>
@@ -381,7 +381,7 @@ export default function MediaStudioPage() {
                   })}
                 </div>
 
-                <div className="flex items-center justify-between text-xs font-mono text-white/40">
+                <div className="flex items-center justify-between text-xs font-mono text-fg-subtle">
                   <span>{formatTime(currentTime)}</span>
                   <span>{formatTime(duration)}</span>
                 </div>
@@ -404,22 +404,22 @@ export default function MediaStudioPage() {
               {/* Controls Bar */}
               <div className="flex items-center justify-between pt-2">
                 <div className="flex items-center gap-3">
-                  <button
+                  <button aria-label="Shuffle" title="Shuffle"
                     onClick={() => setIsShuffle(!isShuffle)}
-                    className={`p-2.5 rounded-xl transition-all ${isShuffle ? 'bg-cyan/20 text-cyan' : 'text-white/40 hover:text-white'}`}
+                    className={`p-2.5 rounded-xl transition-all ${isShuffle ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'}`}
                   >
                     <FiShuffle size={18} />
                   </button>
-                  <button
+                  <button aria-label="Repeat" title="Repeat"
                     onClick={() => setIsLoop(!isLoop)}
-                    className={`p-2.5 rounded-xl transition-all ${isLoop ? 'bg-cyan/20 text-cyan' : 'text-white/40 hover:text-white'}`}
+                    className={`p-2.5 rounded-xl transition-all ${isLoop ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'}`}
                   >
                     <FiRepeat size={18} />
                   </button>
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <button onClick={playPrev} className="p-3 rounded-2xl glass hover:bg-white/10 text-white/70 hover:text-white transition-colors">
+                  <button aria-label="Previous track" title="Previous track" onClick={playPrev} className="p-3 rounded-2xl glass hover:bg-white/10 text-white/70 hover:text-white transition-colors">
                     <FiSkipBack size={20} />
                   </button>
                   <button
@@ -428,13 +428,13 @@ export default function MediaStudioPage() {
                   >
                     {isPlaying ? <FiPause size={24} /> : <FiPlay size={24} className="translate-x-0.5" />}
                   </button>
-                  <button onClick={playNext} className="p-3 rounded-2xl glass hover:bg-white/10 text-white/70 hover:text-white transition-colors">
+                  <button aria-label="Next track" title="Next track" onClick={playNext} className="p-3 rounded-2xl glass hover:bg-white/10 text-white/70 hover:text-white transition-colors">
                     <FiSkipForward size={20} />
                   </button>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button onClick={() => setIsMuted(!isMuted)} className="text-white/40 hover:text-white">
+                  <button onClick={() => setIsMuted(!isMuted)} className="text-fg-subtle hover:text-white">
                     {isMuted ? <FiVolumeX size={18} /> : <FiVolume2 size={18} />}
                   </button>
                   <input
@@ -502,10 +502,10 @@ export default function MediaStudioPage() {
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-xs font-mono text-white/30 w-4">{idx + 1}</span>
+                      <span className="text-xs font-mono text-fg-subtle w-4">{idx + 1}</span>
                       <div className="truncate">
                         <p className="text-xs font-medium truncate">{file.originalName}</p>
-                        <p className="text-[10px] text-white/40">{(file.size / 1048576).toFixed(1)} MB</p>
+                        <p className="text-[11px] text-fg-subtle">{(file.size / 1048576).toFixed(1)} MB</p>
                       </div>
                     </div>
                     {isSelected && isPlaying && (
@@ -519,7 +519,7 @@ export default function MediaStudioPage() {
                 );
               })}
               {audioFiles.length === 0 && (
-                <div className="text-center py-12 text-white/30 text-xs">
+                <div className="text-center py-12 text-fg-subtle text-xs">
                   No audio files in drive. Upload MP3/WAV/FLAC to start playing.
                 </div>
               )}
@@ -546,7 +546,7 @@ export default function MediaStudioPage() {
                   className="w-full h-full object-contain"
                 />
               ) : (
-                <div className="text-center text-white/40">
+                <div className="text-center text-fg-subtle">
                   <FiVideo size={48} className="mx-auto mb-2 opacity-30" />
                   <p className="text-sm">Select a video file to watch</p>
                 </div>
@@ -556,7 +556,7 @@ export default function MediaStudioPage() {
             {/* Video Controls & Speeds */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-white/40">Speed:</span>
+                <span className="text-xs text-fg-subtle">Speed:</span>
                 {[0.5, 0.75, 1, 1.25, 1.5, 2].map(speed => (
                   <button
                     key={speed}
@@ -565,7 +565,7 @@ export default function MediaStudioPage() {
                       if (videoRef.current) videoRef.current.playbackRate = speed;
                     }}
                     className={`px-2 py-1 rounded-lg text-xs font-mono transition-colors ${
-                      playbackSpeed === speed ? 'bg-purple-500/30 text-purple-300 border border-purple-500/40' : 'glass text-white/40 hover:text-white'
+                      playbackSpeed === speed ? 'bg-purple-500/30 text-purple-300 border border-purple-500/40' : 'glass text-fg-subtle hover:text-white'
                     }`}
                   >
                     {speed}x
@@ -608,7 +608,7 @@ export default function MediaStudioPage() {
                   }`}
                 >
                   <span className="truncate">{v.originalName}</span>
-                  <span className="text-[10px] text-white/30">{(v.size / 1048576).toFixed(1)} MB</span>
+                  <span className="text-[11px] text-fg-subtle">{(v.size / 1048576).toFixed(1)} MB</span>
                 </div>
               ))}
             </div>
@@ -634,7 +634,7 @@ export default function MediaStudioPage() {
                     <span className="font-mono text-cyan mr-2 font-semibold">[{formatTime(b.timestamp)}]</span>
                     <span className="text-white/80 truncate">{b.label}</span>
                   </div>
-                  <button
+                  <button aria-label="Delete" title="Delete"
                     onClick={() => deleteVideoBookmark(b.id)}
                     className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-300 transition-opacity"
                   >
@@ -643,7 +643,7 @@ export default function MediaStudioPage() {
                 </div>
               ))}
               {videoBookmarks.length === 0 && (
-                <div className="text-center py-6 text-white/30 text-xs">
+                <div className="text-center py-6 text-fg-subtle text-xs">
                   No timestamp markers saved yet.
                 </div>
               )}
@@ -662,7 +662,7 @@ export default function MediaStudioPage() {
               className="max-w-full max-h-[480px] object-contain rounded-2xl shadow-2xl border border-white/10"
             />
             {imageFiles.length === 0 && (
-              <div className="text-center text-white/40">
+              <div className="text-center text-fg-subtle">
                 <FiImage size={48} className="mx-auto mb-2 opacity-30" />
                 <p className="text-sm">No image files available in drive.</p>
               </div>
@@ -677,7 +677,7 @@ export default function MediaStudioPage() {
               </h3>
               <button
                 onClick={resetImageFilters}
-                className="text-xs px-2.5 py-1 rounded-lg glass text-white/40 hover:text-white transition-colors"
+                className="text-xs px-2.5 py-1 rounded-lg glass text-fg-subtle hover:text-white transition-colors"
               >
                 Reset
               </button>
@@ -685,7 +685,7 @@ export default function MediaStudioPage() {
 
             {/* Select Image */}
             <div className="space-y-1">
-              <label className="text-xs text-white/40">Select Image:</label>
+              <label className="text-xs text-fg-subtle">Select Image:</label>
               <select
                 value={selectedImage?.id || ''}
                 onChange={e => {
@@ -767,7 +767,7 @@ export default function MediaStudioPage() {
 
             {/* Transformations */}
             <div className="space-y-2 pt-2 border-t border-white/5">
-              <label className="text-xs text-white/40">Transform:</label>
+              <label className="text-xs text-fg-subtle">Transform:</label>
               <div className="grid grid-cols-3 gap-2">
                 <button
                   onClick={() => setRotation(r => (r + 90) % 360)}
@@ -792,7 +792,7 @@ export default function MediaStudioPage() {
 
             {/* Watermark Overlay */}
             <div className="space-y-1 pt-2 border-t border-white/5">
-              <label className="text-xs text-white/40">Watermark Text:</label>
+              <label className="text-xs text-fg-subtle">Watermark Text:</label>
               <input
                 type="text"
                 placeholder="e.g. © NexusCloud 2026"
@@ -823,7 +823,7 @@ export default function MediaStudioPage() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-white">Create Media Playlist</h3>
-              <button onClick={() => setShowNewPlaylist(false)} className="text-white/40 hover:text-white">
+              <button aria-label="Close" title="Close" onClick={() => setShowNewPlaylist(false)} className="text-fg-subtle hover:text-white">
                 <FiX size={18} />
               </button>
             </div>
@@ -851,7 +851,7 @@ export default function MediaStudioPage() {
               </button>
               <button
                 onClick={handleCreatePlaylist}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-blue-500 text-black font-semibold text-xs shadow-md hover:scale-105 transition-all"
+                className="px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-xs shadow-md transition-all"
               >
                 Create
               </button>

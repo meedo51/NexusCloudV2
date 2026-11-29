@@ -50,22 +50,22 @@ export default function TwoFactorSetupPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="max-w-3xl mx-auto w-full space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Two-Factor Authentication</h1>
+        <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">Two-Factor Authentication</h1>
         <p className="text-white/50 mt-1">Add an extra layer of security to your account</p>
       </div>
 
       {step === 'initial' && (
         <div className="glass p-6 rounded-2xl space-y-4">
           <p className="text-white/70">Protect your account with TOTP-based two-factor authentication. You'll need an authenticator app like Google Authenticator or Authy.</p>
-          <button onClick={startSetup} disabled={loading} className="px-6 py-2.5 bg-cyan text-dark font-medium rounded-xl hover:bg-cyan/90 transition disabled:opacity-50">
+          <button onClick={startSetup} disabled={loading} className="px-6 py-2.5 bg-cyan text-space font-medium rounded-xl hover:bg-cyan/90 transition disabled:opacity-50">
             {loading ? 'Setting up...' : 'Enable 2FA'}
           </button>
           <div className="mt-4">
-            <p className="text-sm text-white/30 mb-2">To disable 2FA, enter your password:</p>
+            <p className="text-sm text-fg-subtle mb-2">To disable 2FA, enter your password:</p>
             <div className="flex gap-2">
-              <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password" className="flex-1 px-4 py-2 rounded-xl glass text-white placeholder-white/30 outline-none focus:border-cyan/30" />
+              <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password" className="flex-1 px-4 py-2 rounded-xl glass text-white placeholder-white/50 outline-none focus:border-cyan/30" />
               <button onClick={disable2FA} disabled={loading} className="px-4 py-2 bg-red/80 text-white rounded-xl hover:bg-red transition disabled:opacity-50">Disable</button>
             </div>
           </div>
@@ -84,8 +84,8 @@ export default function TwoFactorSetupPage() {
             <code className="text-cyan text-sm break-all select-all">{setup.secret}</code>
           </div>
           <div className="flex gap-2">
-            <input type="text" value={verifyCode} onChange={e => setVerifyCode(e.target.value)} placeholder="6-digit code" maxLength={6} className="flex-1 px-4 py-2 rounded-xl glass text-white placeholder-white/30 outline-none focus:border-cyan/30 text-center text-lg tracking-widest" />
-            <button onClick={verifySetup} disabled={loading || verifyCode.length !== 6} className="px-6 py-2.5 bg-cyan text-dark font-medium rounded-xl hover:bg-cyan/90 transition disabled:opacity-50">
+            <input type="text" value={verifyCode} onChange={e => setVerifyCode(e.target.value)} placeholder="6-digit code" maxLength={6} className="flex-1 px-4 py-2 rounded-xl glass text-white placeholder-white/50 outline-none focus:border-cyan/30 text-center text-lg tracking-widest" />
+            <button onClick={verifySetup} disabled={loading || verifyCode.length !== 6} className="px-6 py-2.5 bg-cyan text-space font-medium rounded-xl hover:bg-cyan/90 transition disabled:opacity-50">
               {loading ? 'Verifying...' : 'Verify'}
             </button>
           </div>

@@ -524,9 +524,9 @@ export default function EditorPage() {
                     setFileName(e.target.value);
                   }}
                   placeholder="filename.ext"
-                  className="bg-white/5 rounded-lg px-3 py-1.5 text-sm font-medium outline-none border border-cyan/30 w-64 text-white placeholder-white/20"
+                  className="bg-white/5 rounded-lg px-3 py-1.5 text-sm font-medium outline-none border border-cyan/30 w-64 text-white placeholder-white/50"
                 />
-                <span className="text-xs text-white/30">{lang === 'plaintext' ? 'Plain Text' : lang}</span>
+                <span className="text-xs text-fg-subtle">{lang === 'plaintext' ? 'Plain Text' : lang}</span>
               </div>
               <div className="flex-1 min-h-0 rounded-2xl overflow-hidden border border-white/5">
                 <Editor
@@ -618,18 +618,18 @@ export default function EditorPage() {
                 <div className="h-56 border-t border-white/10 glass-strong p-3 flex flex-col font-mono text-xs">
                   <div className="flex items-center justify-between pb-2 border-b border-white/5">
                     <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
-                      💻 NexusCode Terminal & REPL Sandbox
+                      Console
                     </span>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => setConsoleOutput([])}
-                        className="text-white/40 hover:text-white text-[10px]"
+                        className="text-fg-subtle hover:text-white text-[11px]"
                       >
                         Clear
                       </button>
                       <button
                         onClick={() => setShowConsole(false)}
-                        className="text-white/40 hover:text-white"
+                        className="text-fg-subtle hover:text-white"
                       >
                         ✕
                       </button>
@@ -649,9 +649,9 @@ export default function EditorPage() {
                       placeholder="Type JS expression or command (e.g. console.log(Date.now()))..."
                       value={replInput}
                       onChange={e => setReplInput(e.target.value)}
-                      className="flex-1 bg-transparent text-white font-mono text-xs outline-none placeholder-white/20"
+                      className="flex-1 bg-transparent text-white font-mono text-xs outline-none placeholder-white/50"
                     />
-                    <button type="submit" className="px-2.5 py-0.5 rounded bg-cyan/20 hover:bg-cyan/30 text-cyan text-[10px] font-semibold transition-colors">
+                    <button type="submit" className="px-2.5 py-0.5 rounded bg-cyan/20 hover:bg-cyan/30 text-cyan text-[11px] font-semibold transition-colors">
                       Run
                     </button>
                   </form>
@@ -665,7 +665,7 @@ export default function EditorPage() {
                     <span className="text-cyan font-semibold text-xs flex items-center gap-1.5">
                       🌐 Live Webpage Preview ({fileName})
                     </span>
-                    <button onClick={() => setShowLivePreview(false)} className="text-white/40 hover:text-white text-xs">
+                    <button onClick={() => setShowLivePreview(false)} className="text-fg-subtle hover:text-white text-xs">
                       ✕ Close Preview
                     </button>
                   </div>
@@ -700,7 +700,7 @@ export default function EditorPage() {
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 ± Visual Diff Inspector ({fileName})
               </h3>
-              <button onClick={handleCloseDiff} className="text-white/40 hover:text-white">
+              <button onClick={handleCloseDiff} className="text-fg-subtle hover:text-white">
                 ✕
               </button>
             </div>

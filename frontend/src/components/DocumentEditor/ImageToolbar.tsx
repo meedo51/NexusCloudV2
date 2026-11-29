@@ -75,7 +75,7 @@ export default function ImageToolbar({ editor }: ImageToolbarProps) {
           className={`px-2 py-1 rounded-lg text-xs transition-all ${
             currentAttrs.width === p.width
               ? 'bg-[var(--editor-active-bg)] text-[var(--editor-active)]'
-              : 'text-white/40 hover:text-white hover:bg-white/10'
+              : 'text-fg-subtle hover:text-white hover:bg-white/10'
           }`}
           title={`${p.label} (${p.width})`}
         >

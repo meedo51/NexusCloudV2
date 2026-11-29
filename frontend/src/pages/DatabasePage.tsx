@@ -227,14 +227,14 @@ export default function DatabasePage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto w-full space-y-6">
       {/* Header & Mode Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-violet-400 via-cyan-400 to-emerald-400 bg-clip-text text-transparent">
-            NexusDB Data Studio
+          <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">
+            Data
           </h1>
-          <p className="text-white/40 text-sm mt-1">Interactive data grid, in-browser SQL engine, and dynamic chart builder</p>
+          <p className="text-sm text-fg-muted mt-1">Explore CSV and JSON files, run queries and build charts.</p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -308,7 +308,7 @@ export default function DatabasePage() {
         <div className="glass-strong rounded-3xl p-5 border border-cyan/20 space-y-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative w-full sm:w-72">
-              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" size={14} />
+              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" size={14} />
               <input
                 type="text"
                 placeholder="Search records..."
@@ -317,7 +317,7 @@ export default function DatabasePage() {
                 className="w-full pl-9 pr-3 py-2 rounded-xl glass border border-white/10 text-xs text-white focus:outline-none focus:border-cyan"
               />
             </div>
-            <div className="text-xs text-white/40 font-mono flex items-center gap-2">
+            <div className="text-xs text-fg-subtle font-mono flex items-center gap-2">
               {isProcessing && (
                 <span className="flex items-center gap-1.5 text-cyan animate-pulse">
                   <span className="w-1.5 h-1.5 rounded-full bg-cyan animate-ping" />
@@ -339,7 +339,7 @@ export default function DatabasePage() {
             <>
               <div className="overflow-x-auto rounded-2xl border border-white/5 custom-scrollbar">
                 <table className="w-full text-left text-xs text-white/80">
-                  <thead className="bg-white/5 text-white/40 font-mono uppercase tracking-wider text-[10px]">
+                  <thead className="bg-white/5 text-fg-subtle font-mono uppercase tracking-wider text-[11px]">
                     <tr>
                       <th className="p-3 w-12 text-center">#</th>
                       {columns.map(col => (
@@ -366,7 +366,7 @@ export default function DatabasePage() {
                       const actualIdx = (currentPage - 1) * pageSize + rIdx;
                       return (
                         <tr key={rIdx} className="hover:bg-white/5 transition-colors">
-                          <td className="p-3 text-center text-white/30">{actualIdx + 1}</td>
+                          <td className="p-3 text-center text-fg-subtle">{actualIdx + 1}</td>
                           {columns.map(col => {
                             const isEditing = editingCell?.rowIdx === actualIdx && editingCell?.col === col;
                             return (
@@ -388,10 +388,10 @@ export default function DatabasePage() {
                                       onKeyDown={e => e.key === 'Enter' && handleCellSave(actualIdx, col)}
                                       className="px-2 py-1 rounded bg-black/60 border border-cyan text-xs text-white focus:outline-none w-full"
                                     />
-                                    <button onClick={() => handleCellSave(actualIdx, col)} className="p-1 text-cyan">
+                                    <button aria-label="Confirm" title="Confirm" onClick={() => handleCellSave(actualIdx, col)} className="p-1 text-cyan">
                                       <FiCheck size={14} />
                                     </button>
-                                    <button onClick={() => setEditingCell(null)} className="p-1 text-red-400">
+                                    <button aria-label="Close" title="Close" onClick={() => setEditingCell(null)} className="p-1 text-red-400">
                                       <FiX size={14} />
                                     </button>
                                   </div>
@@ -414,7 +414,7 @@ export default function DatabasePage() {
               </div>
 
               {/* Pagination */}
-              <div className="flex items-center justify-between text-xs text-white/40 pt-2">
+              <div className="flex items-center justify-between text-xs text-fg-subtle pt-2">
                 <div>Page {currentPage} of {totalPages}</div>
                 <div className="flex items-center gap-1">
                   <button
@@ -445,7 +445,7 @@ export default function DatabasePage() {
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <FiPlay className="text-violet-400" /> In-Browser SQL Runner
             </h3>
-            <span className="text-xs text-white/40 font-mono">Table: `table` ({rows.length} records)</span>
+            <span className="text-xs text-fg-subtle font-mono">Table: `table` ({rows.length} records)</span>
           </div>
 
           <div className="relative">
@@ -457,7 +457,7 @@ export default function DatabasePage() {
             />
             <button
               onClick={runSQLQuery}
-              className="absolute right-3 bottom-3 px-4 py-2 rounded-xl bg-gradient-to-r from-violet-500 to-cyan-500 text-black font-bold text-xs shadow-lg shadow-violet-500/20 hover:scale-105 transition-all flex items-center gap-2"
+              className="absolute right-3 bottom-3 px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-bold text-xs transition-all flex items-center gap-2"
             >
               <FiPlay size={14} /> Execute Query
             </button>
@@ -465,10 +465,10 @@ export default function DatabasePage() {
 
           {sqlResults && (
             <div className="space-y-2 pt-4 border-t border-white/5">
-              <h4 className="text-xs font-mono text-white/40 uppercase tracking-wider">Results ({sqlResults.length})</h4>
+              <h4 className="text-xs font-mono text-fg-subtle uppercase tracking-wider">Results ({sqlResults.length})</h4>
               <div className="overflow-x-auto rounded-2xl border border-white/5 bg-black/40">
                 <table className="w-full text-left text-xs text-white/80 font-mono">
-                  <thead className="bg-white/5 text-white/40 text-[10px]">
+                  <thead className="bg-white/5 text-fg-subtle text-[11px]">
                     <tr>
                       {sqlResults.length > 0 && Object.keys(sqlResults[0]).map(k => (
                         <th key={k} className="p-3">{k}</th>
@@ -498,19 +498,19 @@ export default function DatabasePage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setChartType('bar')}
-                className={`p-2 rounded-xl text-xs font-medium flex items-center gap-1.5 ${chartType === 'bar' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'glass text-white/40'}`}
+                className={`p-2 rounded-xl text-xs font-medium flex items-center gap-1.5 ${chartType === 'bar' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'glass text-fg-subtle'}`}
               >
                 <FiBarChart2 size={15} /> Bar
               </button>
               <button
                 onClick={() => setChartType('line')}
-                className={`p-2 rounded-xl text-xs font-medium flex items-center gap-1.5 ${chartType === 'line' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'glass text-white/40'}`}
+                className={`p-2 rounded-xl text-xs font-medium flex items-center gap-1.5 ${chartType === 'line' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'glass text-fg-subtle'}`}
               >
                 <FiTrendingUp size={15} /> Line
               </button>
               <button
                 onClick={() => setChartType('pie')}
-                className={`p-2 rounded-xl text-xs font-medium flex items-center gap-1.5 ${chartType === 'pie' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'glass text-white/40'}`}
+                className={`p-2 rounded-xl text-xs font-medium flex items-center gap-1.5 ${chartType === 'pie' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'glass text-fg-subtle'}`}
               >
                 <FiPieChart size={15} /> Pie
               </button>
@@ -518,7 +518,7 @@ export default function DatabasePage() {
 
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-white/40">Category (X):</span>
+                <span className="text-xs text-fg-subtle">Category (X):</span>
                 <select
                   value={xAxisCol}
                   onChange={e => setXAxisCol(e.target.value)}
@@ -529,7 +529,7 @@ export default function DatabasePage() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-white/40">Metric (Y):</span>
+                <span className="text-xs text-fg-subtle">Metric (Y):</span>
                 <select
                   value={metricCol}
                   onChange={e => setMetricCol(e.target.value)}

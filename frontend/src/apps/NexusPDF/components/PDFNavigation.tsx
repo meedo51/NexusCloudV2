@@ -13,7 +13,7 @@ export default function PDFNavigation({
 }: PDFNavigationProps) {
   return (
     <div className="flex items-center gap-2">
-      <button
+      <button aria-label="Previous" title="Previous"
         onClick={onPrev}
         disabled={currentPage <= 1}
         className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 disabled:opacity-20 transition-all"
@@ -33,10 +33,10 @@ export default function PDFNavigation({
           }}
           className="w-12 text-center bg-white/10 rounded-lg px-1.5 py-1 text-xs text-white outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
-        <span className="text-white/30 text-xs">/ {numPages}</span>
+        <span className="text-fg-subtle text-xs">/ {numPages}</span>
       </div>
 
-      <button
+      <button aria-label="Next" title="Next"
         onClick={onNext}
         disabled={currentPage >= numPages}
         className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 disabled:opacity-20 transition-all"

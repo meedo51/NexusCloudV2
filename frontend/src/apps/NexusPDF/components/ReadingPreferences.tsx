@@ -29,7 +29,7 @@ export default function ReadingPreferences({
             className={`p-1.5 rounded-md transition-all ${
               readingMode === m.key
                 ? 'bg-cyan/20 text-cyan'
-                : 'text-white/40 hover:text-white/70'
+                : 'text-fg-subtle hover:text-white/70'
             }`}
             title={m.label}
           >
@@ -41,7 +41,7 @@ export default function ReadingPreferences({
       <div className="flex items-center gap-1 bg-white/5 rounded-lg px-1.5 py-0.5">
         <button
           onClick={() => onZoomChange(Math.max(0.5, +(zoom - 0.25).toFixed(2)))}
-          className="p-1 text-white/40 hover:text-white/70"
+          className="p-1 text-fg-subtle hover:text-white/70"
           title="Zoom out"
         >
           <FiZoomOut size={14} />
@@ -49,7 +49,7 @@ export default function ReadingPreferences({
         <span className="text-xs text-white/60 w-10 text-center">{Math.round(zoom * 100)}%</span>
         <button
           onClick={() => onZoomChange(Math.min(3, +(zoom + 0.25).toFixed(2)))}
-          className="p-1 text-white/40 hover:text-white/70"
+          className="p-1 text-fg-subtle hover:text-white/70"
           title="Zoom in"
         >
           <FiZoomIn size={14} />

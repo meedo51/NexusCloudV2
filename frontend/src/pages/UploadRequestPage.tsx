@@ -64,13 +64,13 @@ export default function UploadRequestPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto w-full space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">Upload Requests</h1>
-          <p className="text-white/50 mt-1">Let others upload files to your folders</p>
+          <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">Upload requests</h1>
+          <p className="text-sm text-fg-muted mt-1">Let others upload files to your folders.</p>
         </div>
-        <button onClick={() => setShowCreate(!showCreate)} className="px-4 py-2 bg-cyan text-dark rounded-xl hover:bg-cyan/90 transition">
+        <button onClick={() => setShowCreate(!showCreate)} className="px-4 py-2 bg-cyan text-space rounded-xl hover:bg-cyan/90 transition">
           {showCreate ? 'Cancel' : 'New Request'}
         </button>
       </div>
@@ -83,27 +83,27 @@ export default function UploadRequestPage() {
           </select>
           <div className="flex gap-4">
             <div className="flex-1">
-              <label className="text-xs text-white/40 block mb-1">Expires in (hours)</label>
+              <label className="text-xs text-fg-subtle block mb-1">Expires in (hours)</label>
               <input type="number" value={expiresIn} onChange={e => setExpiresIn(Number(e.target.value))} min={1} className="w-full px-3 py-2 rounded-xl glass text-white outline-none focus:border-cyan/30" />
             </div>
             <div className="flex-1">
-              <label className="text-xs text-white/40 block mb-1">Max file size (MB)</label>
+              <label className="text-xs text-fg-subtle block mb-1">Max file size (MB)</label>
               <input type="number" value={maxSize} onChange={e => setMaxSize(Number(e.target.value))} min={1} className="w-full px-3 py-2 rounded-xl glass text-white outline-none focus:border-cyan/30" />
             </div>
           </div>
           <div>
-            <label className="text-xs text-white/40 block mb-1">Allowed types (comma-separated, leave empty for all)</label>
-            <input type="text" value={allowedTypes} onChange={e => setAllowedTypes(e.target.value)} placeholder="image/*, application/pdf" className="w-full px-4 py-2.5 rounded-xl glass text-white placeholder-white/30 outline-none focus:border-cyan/30" />
+            <label className="text-xs text-fg-subtle block mb-1">Allowed types (comma-separated, leave empty for all)</label>
+            <input type="text" value={allowedTypes} onChange={e => setAllowedTypes(e.target.value)} placeholder="image/*, application/pdf" className="w-full px-4 py-2.5 rounded-xl glass text-white placeholder-white/50 outline-none focus:border-cyan/30" />
           </div>
-          <button onClick={createRequest} className="px-6 py-2.5 bg-cyan text-dark rounded-xl hover:bg-cyan/90 transition">Create Request</button>
+          <button onClick={createRequest} className="px-6 py-2.5 bg-cyan text-space rounded-xl hover:bg-cyan/90 transition">Create Request</button>
         </div>
       )}
 
-      {loading ? <div className="text-center py-12 text-white/30">Loading...</div> : (
+      {loading ? <div className="text-center py-12 text-fg-subtle">Loading...</div> : (
         <div className="space-y-3">
           {requests.length === 0 ? (
             <div className="glass p-12 rounded-2xl text-center">
-              <p className="text-white/40">No upload requests yet</p>
+              <p className="text-fg-subtle">No upload requests yet</p>
             </div>
           ) : (
             requests.map(req => (
@@ -112,7 +112,7 @@ export default function UploadRequestPage() {
                   <p className="text-white text-sm">
                     <code className="text-cyan">{req.token.substring(0, 12)}...</code>
                   </p>
-                  <p className="text-xs text-white/40 mt-1">
+                  <p className="text-xs text-fg-subtle mt-1">
                     Folder: {req.folderId} · Expires: {new Date(req.expiresAt).toLocaleDateString()}
                     {req.maxSizeBytes && ` · Max: ${(req.maxSizeBytes / 1024 / 1024).toFixed(0)}MB`}
                   </p>
@@ -123,7 +123,7 @@ export default function UploadRequestPage() {
                       const url = `${window.location.origin}/request/${req.token}`;
                       setQrTarget({ url, title: `Upload Request`, token: req.token });
                     }}
-                    className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-purple transition-colors"
+                    className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-purple transition-colors"
                     title="Show QR code"
                   >
                     <FiMaximize2 size={16} />

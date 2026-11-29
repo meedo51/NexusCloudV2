@@ -14,7 +14,6 @@ import { filesApi } from '../services/api';
 import toast from 'react-hot-toast';
 import useFileActions from '../hooks/useFileActions';
 import useTranscodeProgress from '../hooks/useTranscodeProgress';
-import { getAccessToken } from '../services/tokenStore';
 import ContextMenu, { MenuItem } from './ContextMenu';
 import ShareDialog from './ShareDialog';
 import FilePreview from './FilePreview';
@@ -233,19 +232,24 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
                 style={{ width: `${Math.max(5, transcodePercent)}%` }}
               />
             </div>
-            <span className="text-[9px] text-white/40 mt-1 flex items-center gap-1">
+            <span className="text-[11px] text-fg-subtle mt-1 flex items-center gap-1">
               <FiFilm size={9} /> H.264 FastStart WebSafe
             </span>
           </div>
         )}
         {isImage && file.path && !imgError ? (
           <img
-            src={`/api/files/${file.id}/raw`}
+            // Small server-made thumbnail; falls back to the full image, then the offline copy.
+            src={`/api/thumbnail/${file.id}?size=small`}
             alt=""
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover"
             onError={(e) => {
               const target = e.currentTarget;
-              if (!target.src.includes('/_opfs_stream/')) {
+              if (target.src.includes('/api/thumbnail/')) {
+                target.src = `/api/files/${file.id}/raw`;
+              } else if (!target.src.includes('/_opfs_stream/')) {
                 target.src = `/_opfs_stream/${file.id}`;
               } else {
                 setImgError(true);
@@ -254,7 +258,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
           />
         ) : isVideo && (file.thumbnailPath || transcodeStatus === 'ready') && !imgError ? (
           <img
-            src={`/api/thumbnail/${file.id}${getAccessToken() ? `?token=${encodeURIComponent(getAccessToken()!)}` : ''}`}
+            src={`/api/thumbnail/${file.id}`}
             alt=""
             className="w-full h-full object-cover"
             onError={() => setImgError(true)}
@@ -265,16 +269,16 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
           <FileIcon filename={file.originalName || file.name} mime={file.mimeType} size="xl" />
         )}
 
-        <button
+        <button aria-label="Favorite" title="Favorite"
           onClick={handleToggleFavorite}
           className="absolute top-2 left-2 z-10 p-1.5 rounded-lg bg-space/60 hover:bg-space/80 transition-colors"
         >
-          <FiStar size={14} className={isFav ? 'text-yellow fill-yellow' : 'text-white/40'} />
+          <FiStar size={14} className={isFav ? 'text-yellow fill-yellow' : 'text-fg-subtle'} />
         </button>
 
         {selectionMode && (
           <div className="absolute top-2 right-2 z-10" onClick={e => e.stopPropagation()}>
-            {selected ? <FiCheckSquare size={20} className="text-cyan" /> : <FiSquare size={20} className="text-white/40" />}
+            {selected ? <FiCheckSquare size={20} className="text-cyan" /> : <FiSquare size={20} className="text-fg-subtle" />}
           </div>
         )}
 
@@ -327,10 +331,10 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
             {file.originalName || file.name}
           </p>
         )}
-        <p className="text-xs text-white/40 mt-1">
+        <p className="text-xs text-fg-subtle mt-1">
           {file.isFolder ? 'Folder' : formatSize(file.size)}
         </p>
-        <p className="text-xs text-white/30 flex items-center gap-1">
+        <p className="text-xs text-fg-subtle flex items-center gap-1">
           {formatDate(file.createdAt)}
           {syncPending && (
             <span className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded-full bg-cyan/15 text-cyan/90">
@@ -358,18 +362,19 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
         >
           {selectionMode && (
             <div onClick={e => e.stopPropagation()} className="flex-shrink-0">
-              {selected ? <FiCheckSquare size={18} className="text-cyan" /> : <FiSquare size={18} className="text-white/30" />}
+              {selected ? <FiCheckSquare size={18} className="text-cyan" /> : <FiSquare size={18} className="text-fg-subtle" />}
             </div>
           )}
-          <button onClick={handleToggleFavorite} className="p-1 flex-shrink-0">
-            <FiStar size={14} className={isFav ? 'text-yellow fill-yellow' : 'text-white/20 hover:text-white/40'} />
+          <button aria-label="Favorite" title="Favorite" onClick={handleToggleFavorite} className="p-1 flex-shrink-0">
+            <FiStar size={14} className={isFav ? 'text-yellow fill-yellow' : 'text-fg-subtle hover:text-fg-subtle'} />
           </button>
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0
             ${file.isFolder ? 'bg-cyan/10' : isImage ? 'bg-coral/10' : 'bg-white/5'}`}>
             {isImage && file.path ? (
-              <img src={`/api/files/${file.id}/raw`} alt="" className="w-full h-full object-cover rounded-xl" />
+              <img src={`/api/thumbnail/${file.id}?size=small`} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover rounded-xl"
+                onError={(e) => { const t = e.currentTarget; if (t.src.includes('/api/thumbnail/')) t.src = `/api/files/${file.id}/raw`; }} />
             ) : isVideo && (file.thumbnailPath || transcodeStatus === 'ready') ? (
-              <img src={`/api/thumbnail/${file.id}${getAccessToken() ? `?token=${encodeURIComponent(getAccessToken()!)}` : ''}`} alt="" className="w-full h-full object-cover rounded-xl" />
+              <img src={`/api/thumbnail/${file.id}`} alt="" className="w-full h-full object-cover rounded-xl" />
             ) : file.isFolder ? (
               <FolderIcon size="md" color="code" />
             ) : (
@@ -390,10 +395,10 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
             ) : (
               <p className="text-sm font-medium truncate">{file.originalName || file.name}</p>
             )}
-            <p className="text-xs text-white/40 mt-0.5 flex items-center gap-1.5 flex-wrap">
+            <p className="text-xs text-fg-subtle mt-0.5 flex items-center gap-1.5 flex-wrap">
               {file.isFolder ? 'Folder' : formatSize(file.size)} &middot; {formatDate(file.createdAt)}
               {isTranscoding && (
-                <span className="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-cyan/15 text-cyan border border-cyan/30 text-[10px]">
+                <span className="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-cyan/15 text-cyan border border-cyan/30 text-[11px]">
                   <FiFilm size={10} className="animate-spin" />
                   <span>{transcodeStatus === 'pending' ? 'Queued' : `${transcodePercent}%`}</span>
                   <div className="w-14 bg-white/20 rounded-full h-1 overflow-hidden inline-block">
@@ -411,38 +416,38 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
           {!selectionMode && (
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
               {file.isFolder ? (
-                <button onClick={handleDownloadZip} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Download as ZIP">
+                <button onClick={handleDownloadZip} className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Download as ZIP">
                   <FiArchive size={16} />
                 </button>
               ) : (
                 <>
                   {isDocument && (
-                    <button onClick={() => navigate(`/document-editor/${file.id}`)} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Open in Document Editor">
+                    <button onClick={() => navigate(`/document-editor/${file.id}`)} className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Open in Document Editor">
                       <FiEdit3 size={16} />
                     </button>
                   )}
                   {isEditable && !isDocument && (
-                    <button onClick={() => navigate(`/editor/${file.id}`)} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Open in Editor">
+                    <button onClick={() => navigate(`/editor/${file.id}`)} className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Open in Editor">
                       <FiCode size={16} />
                     </button>
                   )}
-                  <button onClick={handleDownloadFile} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Download">
+                  <button onClick={handleDownloadFile} className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Download">
                     <FiDownload size={16} />
                   </button>
                 </>
               )}
               {!file.isFolder && (
-                <button onClick={() => setShowShare(true)} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Share">
+                <button onClick={() => setShowShare(true)} className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Share">
                   <FiShare2 size={16} />
                 </button>
               )}
-              <button onClick={() => { setShowMove(true); }} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Move">
+              <button onClick={() => { setShowMove(true); }} className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Move">
                 <FiMove size={16} />
               </button>
-              <button onClick={() => { setIsRenaming(true); setNewName(file.originalName || file.name); }} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Rename">
+              <button onClick={() => { setIsRenaming(true); setNewName(file.originalName || file.name); }} className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Rename">
                 <FiEdit2 size={16} />
               </button>
-              <button onClick={handleDelete} disabled={isDeleting} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-coral transition-colors" title="Delete">
+              <button onClick={handleDelete} disabled={isDeleting} className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-coral transition-colors" title="Delete">
                 <FiTrash2 size={16} />
               </button>
             </div>

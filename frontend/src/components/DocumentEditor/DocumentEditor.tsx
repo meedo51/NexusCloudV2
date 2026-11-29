@@ -382,12 +382,12 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
       <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
         <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg" style={{ minHeight: 36 }}>
           {isSaving && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`flex items-center gap-1.5 text-xs ${whitePage ? 'text-gray-400' : 'text-white/40'}`}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`flex items-center gap-1.5 text-xs ${whitePage ? 'text-gray-400' : 'text-fg-subtle'}`}>
               <FiClock size={11} className="animate-pulse" />
               Saving...
             </motion.div>
           )}
-          <span className={`text-xs ${whitePage ? 'text-gray-400' : 'text-white/30'} opacity-60`}>
+          <span className={`text-xs ${whitePage ? 'text-gray-400' : 'text-fg-subtle'} opacity-60`}>
             v{document.version || 1}
           </span>
         </div>
@@ -395,7 +395,7 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
           whileHover={{ scale: 1.05 }}
           onClick={() => setShowCopilot(true)}
           className="glass rounded-2xl px-3 py-2 text-sm flex items-center gap-1.5 border border-cyan/30 text-cyan bg-cyan/10 hover:bg-cyan/20 transition-all font-medium shadow-sm"
-          title="NexusDocs AI Copilot"
+          title="AI writing assistant"
         >
           <FiZap size={14} className="text-cyan animate-pulse" />
           <span className="hidden sm:inline">AI Copilot</span>

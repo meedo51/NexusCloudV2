@@ -40,7 +40,7 @@ function DetailRow({ icon, label, value }: DetailRowProps) {
   return (
     <div className="flex items-center gap-3 py-2.5 px-3 rounded-xl glass">
       <span className="text-cyan/60 w-4 h-4 flex items-center justify-center flex-shrink-0">{icon}</span>
-      <span className="text-xs text-white/40 w-20 flex-shrink-0">{label}</span>
+      <span className="text-xs text-fg-subtle w-20 flex-shrink-0">{label}</span>
       <span className="text-sm text-white/80 truncate">{value}</span>
     </div>
   );
@@ -76,7 +76,7 @@ export default function DetailsDialog({ fileId, onClose, rootMode }: DetailsDial
         >
           <div className="flex items-center justify-between mb-5">
             <h3 className="text-lg font-semibold">{title}</h3>
-            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+            <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
               <FiX size={18} />
             </button>
           </div>
@@ -95,7 +95,7 @@ export default function DetailsDialog({ fileId, onClose, rootMode }: DetailsDial
                 </div>
                 <div className="min-w-0">
                   <p className="font-medium truncate">{file.originalName || file.name}</p>
-                  <p className="text-xs text-white/40">{file.isFolder ? 'Folder' : file.mimeType}</p>
+                  <p className="text-xs text-fg-subtle">{file.isFolder ? 'Folder' : file.mimeType}</p>
                 </div>
               </div>
 
@@ -119,14 +119,14 @@ export default function DetailsDialog({ fileId, onClose, rootMode }: DetailsDial
                 </div>
                 <div className="min-w-0">
                   <p className="font-medium">My Files</p>
-                  <p className="text-xs text-white/40">Root directory</p>
+                  <p className="text-xs text-fg-subtle">Root directory</p>
                 </div>
               </div>
               <DetailRow icon={<FiTag size={14} />} label="Name" value="My Files" />
               <DetailRow icon={<FiType size={14} />} label="Type" value="Root folder" />
             </div>
           ) : (
-            <p className="text-white/40 text-center py-8">Failed to load details</p>
+            <p className="text-fg-subtle text-center py-8">Failed to load details</p>
           )}
         </motion.div>
       </motion.div>

@@ -75,7 +75,7 @@ const FolderIcon = memo(function FolderIcon({
       </svg>
       {count !== undefined && (
         <span
-          className="absolute -top-1 -right-1 text-[9px] font-bold leading-none px-1 rounded-full"
+          className="absolute -top-1 -right-1 text-[11px] font-bold leading-none px-1 rounded-full"
           style={{ backgroundColor: stroke, color: '#0B0F19' }}
         >
           {count > 99 ? '99+' : count}

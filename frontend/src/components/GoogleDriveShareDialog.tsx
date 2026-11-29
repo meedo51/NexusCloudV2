@@ -138,10 +138,10 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
                 <h3 className="font-bold text-base text-white truncate">
                   Share "{file.name}"
                 </h3>
-                <p className="text-xs text-white/40">Manage Google Drive access & permissions</p>
+                <p className="text-xs text-fg-subtle">Manage Google Drive access & permissions</p>
               </div>
             </div>
-            <button
+            <button aria-label="Close" title="Close"
               onClick={onClose}
               className="p-2 rounded-xl glass hover:bg-white/10 text-white/50 hover:text-white transition-colors"
             >
@@ -157,14 +157,14 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
               </label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <FiMail className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={14} />
+                  <FiMail className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" size={14} />
                   <input
                     type="email"
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="Enter email address..."
                     required
-                    className="w-full pl-9 pr-3 py-2 rounded-xl glass text-xs text-white placeholder-white/20 outline-none focus:border-cyan/40"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
                   />
                 </div>
                 <select
@@ -194,7 +194,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
                 <div className="flex items-center gap-3">
                   <div
                     className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm ${
-                      anyonePermission ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5 text-white/40'
+                      anyonePermission ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5 text-fg-subtle'
                     }`}
                   >
                     {anyonePermission ? <FiGlobe size={16} /> : <FiLock size={16} />}
@@ -203,7 +203,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
                     <p className="text-xs font-medium text-white">
                       {anyonePermission ? 'Anyone with the link' : 'Restricted'}
                     </p>
-                    <p className="text-[10px] text-white/40">
+                    <p className="text-[11px] text-fg-subtle">
                       {anyonePermission
                         ? `Anyone on the internet with the link can ${anyonePermission.role}`
                         : 'Only people with access can open with the link'}
@@ -261,7 +261,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
                       {perm.photoLink ? (
                         <img src={perm.photoLink} alt="" className="w-6 h-6 rounded-full" />
                       ) : (
-                        <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-[10px] text-white/60">
+                        <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-[11px] text-white/60">
                           <FiUser size={12} />
                         </div>
                       )}
@@ -270,19 +270,19 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
                           {perm.displayName || perm.emailAddress || (perm.type === 'anyone' ? 'Anyone with the link' : 'User')}
                         </p>
                         {perm.emailAddress && (
-                          <p className="text-[10px] text-white/40 truncate">{perm.emailAddress}</p>
+                          <p className="text-[11px] text-fg-subtle truncate">{perm.emailAddress}</p>
                         )}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/5 text-white/60 capitalize font-medium">
+                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/5 text-white/60 capitalize font-medium">
                         {perm.role}
                       </span>
                       {perm.role !== 'owner' && (
                         <button
                           onClick={() => handleRemovePermission(perm.id)}
-                          className="p-1.5 rounded-lg hover:bg-red-500/20 text-white/30 hover:text-red-400 transition-colors"
+                          className="p-1.5 rounded-lg hover:bg-red-500/20 text-fg-subtle hover:text-red-400 transition-colors"
                           title="Remove Access"
                         >
                           <FiTrash2 size={12} />

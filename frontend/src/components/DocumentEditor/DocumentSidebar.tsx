@@ -102,7 +102,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                     className={`p-2 rounded-lg text-sm transition-all ${
                       activeTab === tab.id
                         ? 'bg-cyan/15 text-cyan'
-                        : 'text-white/40 hover:text-white hover:bg-white/5'
+                        : 'text-fg-subtle hover:text-white hover:bg-white/5'
                     }`}
                     title={tab.label}
                   >
@@ -110,7 +110,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                   </button>
                 ))}
               </div>
-              <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+              <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
                 <FiX size={15} />
               </button>
             </div>
@@ -119,11 +119,11 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
             <div className="flex-1 overflow-y-auto custom-scrollbar">
               {activeTab === 'outline' && (
                 <div className="p-3 space-y-0.5">
-                  <p className="text-xs font-medium text-white/30 uppercase tracking-wider px-2 pb-2">
+                  <p className="text-xs font-medium text-fg-subtle uppercase tracking-wider px-2 pb-2">
                     Headings
                   </p>
                   {headings.length === 0 ? (
-                    <p className="text-xs text-white/20 px-2 py-4 text-center">
+                    <p className="text-xs text-fg-subtle px-2 py-4 text-center">
                       No headings found
                     </p>
                   ) : (
@@ -138,7 +138,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                         }`}
                         style={{ paddingLeft: `${12 + (h.level - 1) * 16}px` }}
                       >
-                        <span className="text-[10px] text-white/20 font-mono shrink-0">
+                        <span className="text-[11px] text-fg-subtle font-mono shrink-0">
                           H{h.level}
                         </span>
                         <span className="truncate">{h.text || 'Untitled'}</span>
@@ -150,7 +150,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
 
               {activeTab === 'properties' && (
                 <div className="p-4 space-y-4">
-                  <p className="text-xs font-medium text-white/30 uppercase tracking-wider">
+                  <p className="text-xs font-medium text-fg-subtle uppercase tracking-wider">
                     Document Info
                   </p>
                   <PropertyRow label="Name" value={document.name} />
@@ -171,7 +171,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                 <div className="p-4 space-y-5">
                   {/* Headings */}
                   <div>
-                    <p className="text-xs font-medium text-white/30 uppercase tracking-wider mb-3">
+                    <p className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-3">
                       Headings
                     </p>
                     <div className="space-y-1">
@@ -185,7 +185,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                               : 'text-white/50 hover:text-white hover:bg-white/5 border-l-2 border-transparent'
                           }`}
                         >
-                          <span className="font-mono text-[10px] text-white/20 mr-2">H{level}</span>
+                          <span className="font-mono text-[11px] text-fg-subtle mr-2">H{level}</span>
                           <span style={{ fontSize: `${1.4 - level * 0.12}em`, fontWeight: level <= 2 ? 700 : 600 }}>
                             Heading {level}
                           </span>
@@ -196,7 +196,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
 
                   {/* Colors */}
                   <div>
-                    <p className="text-xs font-medium text-white/30 uppercase tracking-wider mb-3">
+                    <p className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-3">
                       Text Color
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -219,7 +219,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                       ))}
                       <button
                         onClick={() => editor?.chain().focus().unsetColor().run()}
-                        className="p-2 rounded-lg border border-white/10 hover:border-white/30 transition-all text-[10px] text-white/40"
+                        className="p-2 rounded-lg border border-white/10 hover:border-white/30 transition-all text-[11px] text-fg-subtle"
                         title="Reset color"
                       >
                         <div className="w-6 h-6 rounded-md bg-transparent border border-dashed border-white/20 flex items-center justify-center">
@@ -231,7 +231,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
 
                   {/* Highlight */}
                   <div>
-                    <p className="text-xs font-medium text-white/30 uppercase tracking-wider mb-3">
+                    <p className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-3">
                       Highlight
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -253,7 +253,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                       ))}
                       <button
                         onClick={() => editor?.chain().focus().toggleHighlight().run()}
-                        className="p-2 rounded-lg border border-white/10 hover:border-white/30 transition-all text-[10px] text-white/40"
+                        className="p-2 rounded-lg border border-white/10 hover:border-white/30 transition-all text-[11px] text-fg-subtle"
                         title="Remove highlight"
                       >
                         <div className="w-6 h-6 rounded-md bg-transparent border border-dashed border-white/20 flex items-center justify-center">
@@ -265,7 +265,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
 
                   {/* Alignment */}
                   <div>
-                    <p className="text-xs font-medium text-white/30 uppercase tracking-wider mb-3">
+                    <p className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-3">
                       Alignment
                     </p>
                     <div className="flex gap-1">
@@ -280,7 +280,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                           className={`p-2 rounded-lg text-sm transition-all ${
                             editor?.isActive({ textAlign: a.align })
                               ? 'bg-cyan/15 text-cyan'
-                              : 'text-white/40 hover:text-white hover:bg-white/5'
+                              : 'text-fg-subtle hover:text-white hover:bg-white/5'
                           }`}
                         >
                           <a.icon size={16} />
@@ -301,7 +301,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
 function PropertyRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-2 py-1">
-      <span className="text-xs text-white/30 shrink-0">{label}</span>
+      <span className="text-xs text-fg-subtle shrink-0">{label}</span>
       <span className="text-xs text-white/70 text-right truncate">{value}</span>
     </div>
   );

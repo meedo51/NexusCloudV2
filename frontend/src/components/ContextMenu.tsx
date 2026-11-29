@@ -62,7 +62,7 @@ export default function ContextMenu({ x, y, items, onClose }: ContextMenuProps) 
               onClick={() => { if (!item.disabled) { item.onClick(); onClose(); } }}
               disabled={item.disabled}
               className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm transition-all ${
-                item.disabled ? 'text-white/25 cursor-not-allowed' : 'hover:bg-white/5 ' + (item.danger ? 'text-coral hover:text-coral' : 'text-white/80 hover:text-white')
+                item.disabled ? 'text-fg-subtle cursor-not-allowed' : 'hover:bg-white/5 ' + (item.danger ? 'text-coral hover:text-coral' : 'text-white/80 hover:text-white')
               }`}
             >
               <span className="w-4 h-4 flex items-center justify-center flex-shrink-0">
@@ -70,7 +70,7 @@ export default function ContextMenu({ x, y, items, onClose }: ContextMenuProps) 
               </span>
               <span className="flex-1 text-left">{item.label}</span>
               {item.shortcut && (
-                <span className="text-[10px] text-white/20 font-mono">{item.shortcut}</span>
+                <span className="text-[11px] text-fg-subtle font-mono">{item.shortcut}</span>
               )}
             </button>
           </div>

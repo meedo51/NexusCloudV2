@@ -138,10 +138,10 @@ export default function ContextMenu({ items, position, onClose }: ContextMenuPro
             {item.icon && <span className="w-4 h-4 shrink-0 opacity-60">{item.icon}</span>}
             <span className="flex-1 text-left">{item.label}</span>
             {item.shortcut && (
-              <span className="text-[10px] text-white/30 font-mono">{item.shortcut}</span>
+              <span className="text-[11px] text-fg-subtle font-mono">{item.shortcut}</span>
             )}
             {item.subItems && (
-              <svg className="w-3 h-3 text-white/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-3 h-3 text-fg-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
             )}

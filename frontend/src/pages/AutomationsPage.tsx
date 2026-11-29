@@ -110,14 +110,14 @@ export default function AutomationsPage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto w-full space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan via-blue-400 to-indigo-400 bg-clip-text text-transparent flex items-center gap-2">
-            <FiZap /> NexusFlow Automations
+          <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">
+            <FiZap /> Automations
           </h1>
-          <p className="text-white/40 text-sm mt-1">Rule-based event triggers, OCR background pipelines, and webhook dispatches</p>
+          <p className="text-sm text-fg-muted mt-1">Run actions automatically when files change.</p>
         </div>
 
         <button
@@ -152,12 +152,12 @@ export default function AutomationsPage() {
                 <button
                   onClick={() => toggleRule(rule)}
                   className={`text-xs px-2.5 py-1 rounded-xl transition-colors ${
-                    rule.enabled ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-white/40'
+                    rule.enabled ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-fg-subtle'
                   }`}
                 >
                   {rule.enabled ? 'Active' : 'Paused'}
                 </button>
-                <button
+                <button aria-label="Delete" title="Delete"
                   onClick={() => handleDeleteRule(rule.id)}
                   className="p-1.5 rounded-lg text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 transition-opacity"
                 >
@@ -175,13 +175,13 @@ export default function AutomationsPage() {
               <span className="text-cyan px-2 py-0.5 rounded bg-cyan/10">
                 ⚡ {TRIGGER_LABELS[rule.triggerType] || rule.triggerType}
               </span>
-              <FiArrowRight className="text-white/30" />
+              <FiArrowRight className="text-fg-subtle" />
               <span className="text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/10">
                 ▶ {(rule.actions?.[0]?.type && ACTION_LABELS[rule.actions[0].type]) || 'Process'}
               </span>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-white/30 font-mono pt-1">
+            <div className="flex items-center justify-between text-[11px] text-fg-subtle font-mono pt-1">
               <span>Runs: {rule.runCount || 0}</span>
               <span>{rule.lastRunAt ? `Last run ${new Date(rule.lastRunAt).toLocaleTimeString()}` : 'Never executed'}</span>
             </div>
@@ -190,7 +190,7 @@ export default function AutomationsPage() {
       </div>
 
       {rules.length === 0 && (
-        <div className="text-center py-12 text-white/30 text-sm glass rounded-3xl">
+        <div className="text-center py-12 text-fg-subtle text-sm glass rounded-3xl">
           No automation rules created yet. Click "New Automation Rule" to automate OCR or webhook flows.
         </div>
       )}
@@ -203,7 +203,7 @@ export default function AutomationsPage() {
 
         <div className="overflow-x-auto rounded-2xl border border-white/5 bg-black/40">
           <table className="w-full text-left text-xs font-mono text-white/80">
-            <thead className="bg-white/5 text-white/40 text-[10px]">
+            <thead className="bg-white/5 text-fg-subtle text-[11px]">
               <tr>
                 <th className="p-3">Status</th>
                 <th className="p-3">Rule Name</th>
@@ -223,12 +223,12 @@ export default function AutomationsPage() {
                   <td className="p-3 text-white font-medium">{log.ruleName || 'Automation Rule'}</td>
                   <td className="p-3 text-cyan">{log.triggerType || 'file_upload'}</td>
                   <td className="p-3 text-white/60 truncate max-w-xs">{JSON.stringify(log.details)}</td>
-                  <td className="p-3 text-white/40">{new Date(log.executedAt).toLocaleString()}</td>
+                  <td className="p-3 text-fg-subtle">{new Date(log.executedAt).toLocaleString()}</td>
                 </tr>
               ))}
               {logs.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="p-4 text-center text-white/30">
+                  <td colSpan={5} className="p-4 text-center text-fg-subtle">
                     No execution logs yet.
                   </td>
                 </tr>
@@ -248,7 +248,7 @@ export default function AutomationsPage() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-white">Create Automation Rule</h3>
-              <button onClick={() => setShowNewRule(false)} className="text-white/40 hover:text-white">
+              <button aria-label="Close" title="Close" onClick={() => setShowNewRule(false)} className="text-fg-subtle hover:text-white">
                 <FiX size={18} />
               </button>
             </div>
@@ -268,7 +268,7 @@ export default function AutomationsPage() {
                 className="w-full p-3 rounded-2xl glass border border-white/10 text-xs text-white focus:outline-none focus:border-cyan"
               />
               <div>
-                <label className="text-[10px] text-white/40 uppercase">When this happens (Trigger):</label>
+                <label className="text-[11px] text-fg-subtle uppercase">When this happens (Trigger):</label>
                 <select
                   value={triggerType}
                   onChange={e => setTriggerType(e.target.value)}
@@ -281,7 +281,7 @@ export default function AutomationsPage() {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] text-white/40 uppercase">Then do this (Action):</label>
+                <label className="text-[11px] text-fg-subtle uppercase">Then do this (Action):</label>
                 <select
                   value={selectedAction}
                   onChange={e => setSelectedAction(e.target.value)}
@@ -312,7 +312,7 @@ export default function AutomationsPage() {
               </button>
               <button
                 onClick={handleCreateRule}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-blue-500 text-black font-semibold text-xs shadow-md"
+                className="px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-xs shadow-md"
               >
                 Save Rule
               </button>

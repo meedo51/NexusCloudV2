@@ -193,11 +193,11 @@ export default function DocumentsListPage() {
   };
 
   return (
-    <div className="p-6" onClick={closeCtxMenu}>
+    <div className="max-w-6xl mx-auto w-full space-y-6" onClick={closeCtxMenu}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-semibold bg-gradient-to-r from-cyan to-blue-400 bg-clip-text text-transparent">NexusDocs</h1>
-          <p className="text-white/40 text-sm mt-1">Create and edit rich text documents</p>
+          <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">Documents</h1>
+          <p className="text-sm text-fg-muted mt-1">Write and edit rich-text documents.</p>
         </div>
         <motion.button
           whileHover={{ scale: 1.02 }}
@@ -221,8 +221,8 @@ export default function DocumentsListPage() {
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan/10 to-transparent border border-cyan/10 flex items-center justify-center mx-auto mb-4">
             <FiFileText size={24} className="text-cyan/40" />
           </div>
-          <p className="text-white/40 text-sm">No documents yet</p>
-          <p className="text-white/20 text-xs mt-1">Create your first document to get started</p>
+          <p className="text-fg-subtle text-sm">No documents yet</p>
+          <p className="text-fg-subtle text-xs mt-1">Create your first document to get started</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -242,7 +242,7 @@ export default function DocumentsListPage() {
                 </div>
               </div>
               <h3 className="text-white text-sm font-medium truncate mb-1">{doc.name}</h3>
-              <div className="flex items-center gap-3 text-xs text-white/30">
+              <div className="flex items-center gap-3 text-xs text-fg-subtle">
                 <span className="flex items-center gap-1">
                   <FiClock size={11} />
                   {formatDate(doc.updatedAt)}

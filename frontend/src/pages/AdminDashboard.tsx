@@ -79,7 +79,7 @@ function Pagination({ page, total, limit, onChange }: PaginationProps) {
 
   return (
     <div className="flex items-center justify-center gap-2 pt-4">
-      <button
+      <button aria-label="Previous" title="Previous"
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
         className="p-2 rounded-xl glass hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed text-white/60"
@@ -88,10 +88,10 @@ function Pagination({ page, total, limit, onChange }: PaginationProps) {
       </button>
       {start > 1 && (
         <>
-          <button onClick={() => onChange(1)} className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white glass hover:bg-white/5">
+          <button onClick={() => onChange(1)} className="px-3 py-1.5 rounded-xl text-sm text-fg-subtle hover:text-white glass hover:bg-white/5">
             1
           </button>
-          {start > 2 && <span className="text-white/20 px-1">...</span>}
+          {start > 2 && <span className="text-fg-subtle px-1">...</span>}
         </>
       )}
       {pages.map(p => (
@@ -101,7 +101,7 @@ function Pagination({ page, total, limit, onChange }: PaginationProps) {
           className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
             p === page
               ? 'bg-cyan/20 text-cyan'
-              : 'text-white/40 hover:text-white glass hover:bg-white/5'
+              : 'text-fg-subtle hover:text-white glass hover:bg-white/5'
           }`}
         >
           {p}
@@ -109,13 +109,13 @@ function Pagination({ page, total, limit, onChange }: PaginationProps) {
       ))}
       {end < totalPages && (
         <>
-          {end < totalPages - 1 && <span className="text-white/20 px-1">...</span>}
-          <button onClick={() => onChange(totalPages)} className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white glass hover:bg-white/5">
+          {end < totalPages - 1 && <span className="text-fg-subtle px-1">...</span>}
+          <button onClick={() => onChange(totalPages)} className="px-3 py-1.5 rounded-xl text-sm text-fg-subtle hover:text-white glass hover:bg-white/5">
             {totalPages}
           </button>
         </>
       )}
-      <button
+      <button aria-label="Next" title="Next"
         onClick={() => onChange(page + 1)}
         disabled={page >= totalPages}
         className="p-2 rounded-xl glass hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed text-white/60"
@@ -548,7 +548,7 @@ export default function AdminDashboard() {
         <FiAlertCircle className="mx-auto mb-4 text-amber-400" size={48} />
         <h2 className="text-2xl font-bold text-white mb-2">Two-factor authentication required</h2>
         <p className="text-white/50 mb-6">Administrator access requires 2FA on your account.</p>
-        <Link to="/2fa" className="inline-block px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-purple-500 text-white text-sm font-semibold">
+        <Link to="/2fa" className="inline-block px-5 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space text-sm font-semibold">
           Set up two-factor authentication
         </Link>
       </div>
@@ -560,7 +560,7 @@ export default function AdminDashboard() {
       <div className="max-w-4xl mx-auto py-20 text-center">
         <FiAlertCircle className="mx-auto mb-4 text-coral" size={48} />
         <h2 className="text-2xl font-bold text-white mb-2">Access Denied</h2>
-        <p className="text-white/40">You do not have administrator access.</p>
+        <p className="text-fg-subtle">You do not have administrator access.</p>
       </div>
     );
   }
@@ -596,7 +596,7 @@ export default function AdminDashboard() {
                     className="glass-card rounded-2xl p-5 hover:bg-white/[0.04] transition-colors"
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-sm text-white/40">{card.label}</span>
+                      <span className="text-sm text-fg-subtle">{card.label}</span>
                       <card.icon className={card.color} size={20} />
                     </div>
                     <div className="text-2xl font-bold text-white">{card.value}</div>
@@ -609,7 +609,7 @@ export default function AdminDashboard() {
               <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">
                 <h3 className="text-lg font-semibold text-white mb-4">Storage by Type</h3>
                 {pieData.length === 0 ? (
-                  <div className="h-64 flex items-center justify-center text-white/30">No data</div>
+                  <div className="h-64 flex items-center justify-center text-fg-subtle">No data</div>
                 ) : (
                   <ResponsiveContainer width="100%" height={280}>
                     <PieChart>
@@ -639,7 +639,7 @@ export default function AdminDashboard() {
               <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">
                 <h3 className="text-lg font-semibold text-white mb-4">Top Users</h3>
                 {!stats || stats.topUsers.length === 0 ? (
-                  <div className="h-64 flex items-center justify-center text-white/30">No data</div>
+                  <div className="h-64 flex items-center justify-center text-fg-subtle">No data</div>
                 ) : (
                   <ResponsiveContainer width="100%" height={280}>
                     <BarChart data={stats.topUsers.map(u => ({ name: u.username, storage: u.usedStorageBytes }))}>
@@ -660,7 +660,7 @@ export default function AdminDashboard() {
             <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">
               <h3 className="text-lg font-semibold text-white mb-4">Storage Growth (30 days)</h3>
               {!stats || stats.storageGrowth.length === 0 ? (
-                <div className="h-64 flex items-center justify-center text-white/30">No data</div>
+                <div className="h-64 flex items-center justify-center text-fg-subtle">No data</div>
               ) : (
                 <ResponsiveContainer width="100%" height={280}>
                   <AreaChart data={stats.storageGrowth}>
@@ -691,18 +691,18 @@ export default function AdminDashboard() {
             <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
               <div className="flex items-center gap-3 flex-1">
                 <div className="relative flex-1 max-w-xs">
-                  <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={16} />
+                  <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" size={16} />
                   <input
                     value={usersSearch}
                     onChange={e => { setUsersSearch(e.target.value); setUsersPage(1); }}
                     placeholder="Search users..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   />
                 </div>
                 <button
                   onClick={() => { setUsersAdminFilter(!usersAdminFilter); setUsersPage(1); }}
                   className={`px-3 py-2 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${
-                    usersAdminFilter ? 'glass text-cyan' : 'text-white/40 hover:text-white hover:bg-white/5'
+                    usersAdminFilter ? 'glass text-cyan' : 'text-fg-subtle hover:text-white hover:bg-white/5'
                   }`}
                 >
                   {usersAdminFilter ? <FiUserCheck size={14} /> : <FiUserX size={14} />}
@@ -713,12 +713,12 @@ export default function AdminDashboard() {
                     setUsersSortBy('createdAt');
                     setUsersSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
                   }}
-                  className="px-3 py-2 rounded-xl text-xs font-medium text-white/40 hover:text-white hover:bg-white/5 transition-all flex items-center gap-1"
+                  className="px-3 py-2 rounded-xl text-xs font-medium text-fg-subtle hover:text-white hover:bg-white/5 transition-all flex items-center gap-1"
                 >
                   Date {usersSortOrder === 'asc' ? <FiArrowUp size={14} /> : <FiArrowDown size={14} />}
                 </button>
               </div>
-              <button onClick={openCreateUser} className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space font-semibold text-sm flex items-center gap-1.5">
+              <button onClick={openCreateUser} className="px-4 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-sm flex items-center gap-1.5">
                 <FiPlus size={16} />
                 Add User
               </button>
@@ -738,9 +738,9 @@ export default function AdminDashboard() {
               </div>
             ) : users.length === 0 ? (
               <div className="glass-card rounded-2xl p-12 text-center">
-                <FiUsers className="mx-auto mb-3 text-white/20" size={48} />
+                <FiUsers className="mx-auto mb-3 text-fg-subtle" size={48} />
                 <p className="text-lg font-medium text-white/60">No users found</p>
-                <p className="text-sm text-white/30 mt-1">
+                <p className="text-sm text-fg-subtle mt-1">
                   {usersSearch ? 'Try a different search term' : 'Click "Add User" to create one'}
                 </p>
               </div>
@@ -749,7 +749,7 @@ export default function AdminDashboard() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/5 text-white/40 text-xs uppercase tracking-wider">
+                      <tr className="border-b border-white/5 text-fg-subtle text-xs uppercase tracking-wider">
                         <th className="text-left p-4 font-medium">Username</th>
                         <th className="text-left p-4 font-medium">Email</th>
                         <th className="text-left p-4 font-medium">Display Name</th>
@@ -767,7 +767,7 @@ export default function AdminDashboard() {
                           <td className="p-4 text-white/60">{user.displayName || '—'}</td>
                           <td className="p-4">
                             <span className={`px-2 py-0.5 rounded-lg text-xs font-medium ${
-                              user.isAdmin ? 'bg-cyan/10 text-cyan' : 'bg-white/5 text-white/40'
+                              user.isAdmin ? 'bg-cyan/10 text-cyan' : 'bg-white/5 text-fg-subtle'
                             }`}>
                               {user.isAdmin ? 'Admin' : 'User'}
                             </span>
@@ -775,19 +775,19 @@ export default function AdminDashboard() {
                           <td className="p-4 text-white/60 text-xs">
                             {formatBytes(user.usedStorageBytes)} / {formatBytes(user.storageQuotaBytes)}
                           </td>
-                          <td className="p-4 text-white/40 text-xs">{formatDate(user.createdAt)}</td>
+                          <td className="p-4 text-fg-subtle text-xs">{formatDate(user.createdAt)}</td>
                           <td className="p-4 text-right">
                             <div className="flex items-center justify-end gap-1">
                               <button
                                 onClick={() => openEditUser(user)}
-                                className="p-2 rounded-xl hover:bg-white/5 text-white/40 hover:text-cyan transition-colors"
+                                className="p-2 rounded-xl hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors"
                                 title="Edit user"
                               >
                                 <FiEdit2 size={14} />
                               </button>
                               <button
                                 onClick={() => setDeleteConfirm({ type: 'user', id: user.id, name: user.username })}
-                                className="p-2 rounded-xl hover:bg-white/5 text-white/40 hover:text-coral transition-colors"
+                                className="p-2 rounded-xl hover:bg-white/5 text-fg-subtle hover:text-coral transition-colors"
                                 title="Delete user"
                               >
                                 <FiTrash2 size={14} />
@@ -810,12 +810,12 @@ export default function AdminDashboard() {
           <motion.div key="files" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
-                <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={16} />
+                <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" size={16} />
                 <input
                   value={filesSearch}
                   onChange={e => { setFilesSearch(e.target.value); setFilesPage(1); }}
                   placeholder="Search files..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                 />
               </div>
               <div className="flex gap-2">
@@ -830,7 +830,7 @@ export default function AdminDashboard() {
                     className={`px-3 py-2 rounded-xl text-xs font-medium transition-all ${
                       filesTypeFilter === opt.value
                         ? 'glass text-cyan'
-                        : 'text-white/40 hover:text-white hover:bg-white/5'
+                        : 'text-fg-subtle hover:text-white hover:bg-white/5'
                     }`}
                   >
                     {opt.label}
@@ -863,9 +863,9 @@ export default function AdminDashboard() {
               </div>
             ) : files.length === 0 ? (
               <div className="glass-card rounded-2xl p-12 text-center">
-                <FiFile className="mx-auto mb-3 text-white/20" size={48} />
+                <FiFile className="mx-auto mb-3 text-fg-subtle" size={48} />
                 <p className="text-lg font-medium text-white/60">No files found</p>
-                <p className="text-sm text-white/30 mt-1">
+                <p className="text-sm text-fg-subtle mt-1">
                   {filesSearch ? 'Try a different search term' : 'No files in the system yet'}
                 </p>
               </div>
@@ -874,7 +874,7 @@ export default function AdminDashboard() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/5 text-white/40 text-xs uppercase tracking-wider">
+                      <tr className="border-b border-white/5 text-fg-subtle text-xs uppercase tracking-wider">
                         <th className="text-left p-4 font-medium">Name</th>
                         <th className="text-left p-4 font-medium">Type</th>
                         <th className="text-left p-4 font-medium">Size</th>
@@ -894,12 +894,12 @@ export default function AdminDashboard() {
                                 <span className="truncate">{file.originalName || file.name}</span>
                               </div>
                             </td>
-                            <td className="p-4 text-white/40 text-xs">
+                            <td className="p-4 text-fg-subtle text-xs">
                               {file.isFolder ? 'Folder' : (file.mimeType || 'Unknown')}
                             </td>
                             <td className="p-4 text-white/60 text-xs">{file.isFolder ? '—' : formatBytes(file.size)}</td>
                             <td className="p-4 text-white/60 text-xs">{owner?.username || file.userId.slice(0, 8)}</td>
-                            <td className="p-4 text-white/40 text-xs">{formatDate(file.createdAt)}</td>
+                            <td className="p-4 text-fg-subtle text-xs">{formatDate(file.createdAt)}</td>
                             <td className="p-4 text-right">
                               <div className="flex items-center justify-end gap-1">
                                 <button
@@ -907,14 +907,14 @@ export default function AdminDashboard() {
                                     setTransferFile(file);
                                     setTransferUserId('');
                                   }}
-                                  className="p-2 rounded-xl hover:bg-white/5 text-white/40 hover:text-cyan transition-colors"
+                                  className="p-2 rounded-xl hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors"
                                   title="Transfer ownership"
                                 >
                                   <FiUsers size={14} />
                                 </button>
                                 <button
                                   onClick={() => setDeleteConfirm({ type: 'file', id: file.id, name: file.originalName || file.name })}
-                                  className="p-2 rounded-xl hover:bg-white/5 text-white/40 hover:text-coral transition-colors"
+                                  className="p-2 rounded-xl hover:bg-white/5 text-fg-subtle hover:text-coral transition-colors"
                                   title="Delete file"
                                 >
                                   <FiTrash2 size={14} />
@@ -937,12 +937,12 @@ export default function AdminDashboard() {
         return (
           <motion.div key="documents" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
             <div className="relative max-w-xs">
-              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={16} />
+              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" size={16} />
               <input
                 value={documentsSearch}
                 onChange={e => { setDocumentsSearch(e.target.value); setDocumentsPage(1); }}
                 placeholder="Search documents..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
               />
             </div>
 
@@ -960,9 +960,9 @@ export default function AdminDashboard() {
               </div>
             ) : documents.length === 0 ? (
               <div className="glass-card rounded-2xl p-12 text-center">
-                <FiFileText className="mx-auto mb-3 text-white/20" size={48} />
+                <FiFileText className="mx-auto mb-3 text-fg-subtle" size={48} />
                 <p className="text-lg font-medium text-white/60">No documents found</p>
-                <p className="text-sm text-white/30 mt-1">
+                <p className="text-sm text-fg-subtle mt-1">
                   {documentsSearch ? 'Try a different search term' : 'No documents in the system yet'}
                 </p>
               </div>
@@ -971,7 +971,7 @@ export default function AdminDashboard() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/5 text-white/40 text-xs uppercase tracking-wider">
+                      <tr className="border-b border-white/5 text-fg-subtle text-xs uppercase tracking-wider">
                         <th className="text-left p-4 font-medium">Name</th>
                         <th className="text-left p-4 font-medium">Owner</th>
                         <th className="text-left p-4 font-medium">Word Count</th>
@@ -990,14 +990,14 @@ export default function AdminDashboard() {
                           </td>
                           <td className="p-4 text-white/60 text-xs">{(doc.wordCount ?? 0).toLocaleString()}</td>
                           <td className="p-4">
-                            <span className="px-2 py-0.5 rounded-lg bg-white/5 text-white/40 text-xs">{doc.version ?? 1}</span>
+                            <span className="px-2 py-0.5 rounded-lg bg-white/5 text-fg-subtle text-xs">{doc.version ?? 1}</span>
                           </td>
-                          <td className="p-4 text-white/40 text-xs">{formatDate(doc.createdAt)}</td>
-                          <td className="p-4 text-white/40 text-xs">{formatDate(doc.updatedAt)}</td>
+                          <td className="p-4 text-fg-subtle text-xs">{formatDate(doc.createdAt)}</td>
+                          <td className="p-4 text-fg-subtle text-xs">{formatDate(doc.updatedAt)}</td>
                           <td className="p-4 text-right">
                             <button
                               onClick={() => setDeleteConfirm({ type: 'document', id: doc.id, name: doc.name })}
-                              className="p-2 rounded-xl hover:bg-white/5 text-white/40 hover:text-coral transition-colors"
+                              className="p-2 rounded-xl hover:bg-white/5 text-fg-subtle hover:text-coral transition-colors"
                               title="Delete document"
                             >
                               <FiTrash2 size={14} />
@@ -1043,7 +1043,7 @@ export default function AdminDashboard() {
                       <input
                         value={settings.CORS_ORIGIN}
                         onChange={e => setSettings({ ...settings, CORS_ORIGIN: e.target.value })}
-                        className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                        className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                       />
                     </div>
                     <div>
@@ -1052,7 +1052,7 @@ export default function AdminDashboard() {
                         type="number"
                         value={settings.MAX_FILE_SIZE}
                         onChange={e => setSettings({ ...settings, MAX_FILE_SIZE: e.target.value })}
-                        className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                        className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                       />
                     </div>
                     <div>
@@ -1061,7 +1061,7 @@ export default function AdminDashboard() {
                         type="number"
                         value={settings.MAX_FILE_VERSIONS}
                         onChange={e => setSettings({ ...settings, MAX_FILE_VERSIONS: e.target.value })}
-                        className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                        className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                       />
                     </div>
                   </div>
@@ -1099,15 +1099,15 @@ export default function AdminDashboard() {
                   <h3 className="text-lg font-semibold text-white">System Info</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="glass rounded-xl p-4">
-                      <div className="text-xs text-white/40 mb-1">Node Version</div>
+                      <div className="text-xs text-fg-subtle mb-1">Node Version</div>
                       <div className="text-sm text-white font-medium">{settings.nodeVersion || '—'}</div>
                     </div>
                     <div className="glass rounded-xl p-4">
-                      <div className="text-xs text-white/40 mb-1">Platform</div>
+                      <div className="text-xs text-fg-subtle mb-1">Platform</div>
                       <div className="text-sm text-white font-medium">{settings.platform || '—'}</div>
                     </div>
                     <div className="glass rounded-xl p-4">
-                      <div className="text-xs text-white/40 mb-1">Uptime</div>
+                      <div className="text-xs text-fg-subtle mb-1">Uptime</div>
                       <div className="text-sm text-white font-medium">{formatUptime(settings.uptime || 0)}</div>
                     </div>
                   </div>
@@ -1116,7 +1116,7 @@ export default function AdminDashboard() {
                 <button
                   onClick={handleSaveSettings}
                   disabled={settingsSaving}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space font-semibold text-sm flex items-center gap-2 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-sm flex items-center gap-2 disabled:opacity-50"
                 >
                   <FiSave size={16} />
                   {settingsSaving ? 'Saving...' : 'Save Settings'}
@@ -1131,7 +1131,7 @@ export default function AdminDashboard() {
           <motion.div key="security" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
               <div>
-                <label className="block text-xs text-white/40 mb-1">Action</label>
+                <label className="block text-xs text-fg-subtle mb-1">Action</label>
                 <select
                   value={logAction}
                   onChange={e => { setLogAction(e.target.value); setLogsPage(1); }}
@@ -1144,16 +1144,16 @@ export default function AdminDashboard() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-white/40 mb-1">User</label>
+                <label className="block text-xs text-fg-subtle mb-1">User</label>
                 <input
                   value={logUserSearch}
                   onChange={e => { setLogUserSearch(e.target.value); setLogsPage(1); }}
                   placeholder="Username or email..."
-                  className="px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                  className="px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs text-white/40 mb-1">Start Date</label>
+                <label className="block text-xs text-fg-subtle mb-1">Start Date</label>
                 <input
                   type="date"
                   value={logStartDate}
@@ -1162,7 +1162,7 @@ export default function AdminDashboard() {
                 />
               </div>
               <div>
-                <label className="block text-xs text-white/40 mb-1">End Date</label>
+                <label className="block text-xs text-fg-subtle mb-1">End Date</label>
                 <input
                   type="date"
                   value={logEndDate}
@@ -1183,16 +1183,16 @@ export default function AdminDashboard() {
               </div>
             ) : logs.length === 0 ? (
               <div className="glass-card rounded-2xl p-12 text-center">
-                <FiActivity className="mx-auto mb-3 text-white/20" size={48} />
+                <FiActivity className="mx-auto mb-3 text-fg-subtle" size={48} />
                 <p className="text-lg font-medium text-white/60">No log entries found</p>
-                <p className="text-sm text-white/30 mt-1">Try adjusting your filters</p>
+                <p className="text-sm text-fg-subtle mt-1">Try adjusting your filters</p>
               </div>
             ) : (
               <div className="glass-card rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/5 text-white/40 text-xs uppercase tracking-wider">
+                      <tr className="border-b border-white/5 text-fg-subtle text-xs uppercase tracking-wider">
                         <th className="text-left p-4 font-medium">Action</th>
                         <th className="text-left p-4 font-medium">User</th>
                         <th className="text-left p-4 font-medium">Item</th>
@@ -1210,8 +1210,8 @@ export default function AdminDashboard() {
                           </td>
                           <td className="p-4 text-white/60 text-xs">{log.userId || '—'}</td>
                           <td className="p-4 text-white text-xs truncate max-w-[200px]">{log.itemName || '—'}</td>
-                          <td className="p-4 text-white/40 text-xs font-mono">{log.ipAddress || '—'}</td>
-                          <td className="p-4 text-white/40 text-xs">{formatDateTime(log.createdAt)}</td>
+                          <td className="p-4 text-fg-subtle text-xs font-mono">{log.ipAddress || '—'}</td>
+                          <td className="p-4 text-fg-subtle text-xs">{formatDateTime(log.createdAt)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1251,7 +1251,7 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <motion.div whileHover={{ y: -2 }} className="glass-card rounded-2xl p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm text-white/40 flex items-center gap-2">
+                    <span className="text-sm text-fg-subtle flex items-center gap-2">
                       <FiDatabase className="text-cyan" size={16} />
                       Database
                     </span>
@@ -1264,18 +1264,18 @@ export default function AdminDashboard() {
                   <div className="text-lg font-bold text-white mb-1">
                     {health.database.connected ? 'Connected' : 'Disconnected'}
                   </div>
-                  <div className="text-xs text-white/40">
+                  <div className="text-xs text-fg-subtle">
                     Latency: {health.database.latencyMs.toFixed(1)}ms
                   </div>
                 </motion.div>
 
                 <motion.div whileHover={{ y: -2 }} className="glass-card rounded-2xl p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm text-white/40 flex items-center gap-2">
+                    <span className="text-sm text-fg-subtle flex items-center gap-2">
                       <FiHardDrive className="text-purple" size={16} />
                       Disk
                     </span>
-                    <FiServer className="text-white/20" size={16} />
+                    <FiServer className="text-fg-subtle" size={16} />
                   </div>
                   <div className="text-lg font-bold text-white mb-2">
                     {formatBytes(health.disk.free)} free
@@ -1288,30 +1288,30 @@ export default function AdminDashboard() {
                       style={{ width: `${health.disk.usedPercent}%` }}
                     />
                   </div>
-                  <div className="text-xs text-white/40">
+                  <div className="text-xs text-fg-subtle">
                     {formatBytes(health.disk.total - health.disk.free)} used of {formatBytes(health.disk.total)} ({health.disk.usedPercent.toFixed(1)}%)
                   </div>
                 </motion.div>
 
                 <motion.div whileHover={{ y: -2 }} className="glass-card rounded-2xl p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm text-white/40 flex items-center gap-2">
+                    <span className="text-sm text-fg-subtle flex items-center gap-2">
                       <FiMonitor className="text-pink" size={16} />
                       Memory
                     </span>
-                    <FiServer className="text-white/20" size={16} />
+                    <FiServer className="text-fg-subtle" size={16} />
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-white/40">RSS</span>
+                      <span className="text-fg-subtle">RSS</span>
                       <span className="text-white font-medium">{formatBytes(health.memory.rss)}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-white/40">Heap</span>
+                      <span className="text-fg-subtle">Heap</span>
                       <span className="text-white font-medium">{formatBytes(health.memory.heapUsed)} / {formatBytes(health.memory.heapTotal)}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-white/40">External</span>
+                      <span className="text-fg-subtle">External</span>
                       <span className="text-white font-medium">{formatBytes(health.memory.external)}</span>
                     </div>
                   </div>
@@ -1319,16 +1319,16 @@ export default function AdminDashboard() {
 
                 <motion.div whileHover={{ y: -2 }} className="glass-card rounded-2xl p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm text-white/40 flex items-center gap-2">
+                    <span className="text-sm text-fg-subtle flex items-center gap-2">
                       <FiCpu className="text-yellow" size={16} />
                       CPU
                     </span>
-                    <FiServer className="text-white/20" size={16} />
+                    <FiServer className="text-fg-subtle" size={16} />
                   </div>
                   <div className="space-y-2">
                     {health.cpu.loadAvg.map((load, idx) => (
                       <div key={idx} className="flex items-center justify-between text-xs">
-                        <span className="text-white/40">Load ({(idx + 1) * 1}m)</span>
+                        <span className="text-fg-subtle">Load ({(idx + 1) * 1}m)</span>
                         <span className="text-white font-medium">{load.toFixed(2)}</span>
                       </div>
                     ))}
@@ -1337,21 +1337,21 @@ export default function AdminDashboard() {
 
                 <motion.div whileHover={{ y: -2 }} className="glass-card rounded-2xl p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm text-white/40 flex items-center gap-2">
+                    <span className="text-sm text-fg-subtle flex items-center gap-2">
                       <FiClock className="text-green" size={16} />
                       Uptime
                     </span>
-                    <FiServer className="text-white/20" size={16} />
+                    <FiServer className="text-fg-subtle" size={16} />
                   </div>
                   <div className="text-lg font-bold text-white mb-1">{formatUptime(health.uptime)}</div>
-                  <div className="text-xs text-white/40">System running since last restart</div>
+                  <div className="text-xs text-fg-subtle">System running since last restart</div>
                 </motion.div>
               </div>
             ) : (
               <div className="glass-card rounded-2xl p-12 text-center">
-                <FiServer className="mx-auto mb-3 text-white/20" size={48} />
+                <FiServer className="mx-auto mb-3 text-fg-subtle" size={48} />
                 <p className="text-lg font-medium text-white/60">Health data unavailable</p>
-                <p className="text-sm text-white/30 mt-1">The health endpoint may not be reachable</p>
+                <p className="text-sm text-fg-subtle mt-1">The health endpoint may not be reachable</p>
               </div>
             )}
           </motion.div>
@@ -1363,10 +1363,10 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto w-full space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gradient">Admin Dashboard</h1>
-        <p className="text-sm text-white/40 mt-1">Manage users, files, and system settings</p>
+        <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">Admin Dashboard</h1>
+        <p className="text-sm text-fg-subtle mt-1">Manage users, files, and system settings</p>
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -1377,7 +1377,7 @@ export default function AdminDashboard() {
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
               activeTab === tab.id
                 ? 'glass text-cyan'
-                : 'text-white/40 hover:text-white hover:bg-white/5'
+                : 'text-fg-subtle hover:text-white hover:bg-white/5'
             }`}
           >
             <tab.icon size={16} />
@@ -1410,7 +1410,7 @@ export default function AdminDashboard() {
                 <h3 className="text-lg font-semibold text-white">
                   {editingUser ? 'Edit User' : 'Create User'}
                 </h3>
-                <button onClick={closeUserModal} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+                <button aria-label="Close" title="Close" onClick={closeUserModal} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
                   <FiX size={18} />
                 </button>
               </div>
@@ -1420,7 +1420,7 @@ export default function AdminDashboard() {
                   <input
                     value={userForm.username}
                     onChange={e => setUserForm({ ...userForm, username: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   />
                 </div>
                 <div>
@@ -1429,7 +1429,7 @@ export default function AdminDashboard() {
                     type="email"
                     value={userForm.email}
                     onChange={e => setUserForm({ ...userForm, email: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   />
                 </div>
                 <div>
@@ -1437,19 +1437,19 @@ export default function AdminDashboard() {
                   <input
                     value={userForm.displayName}
                     onChange={e => setUserForm({ ...userForm, displayName: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   />
                 </div>
                 <div>
                   <label className="block text-sm text-white/60 mb-1">
-                    Password {editingUser && <span className="text-white/30 font-normal">(leave blank to keep current)</span>}
+                    Password {editingUser && <span className="text-fg-subtle font-normal">(leave blank to keep current)</span>}
                     {!editingUser && '*'}
                   </label>
                   <input
                     type="password"
                     value={userForm.password}
                     onChange={e => setUserForm({ ...userForm, password: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   />
                 </div>
                 <div>
@@ -1458,9 +1458,9 @@ export default function AdminDashboard() {
                     type="number"
                     value={userForm.storageQuotaBytes}
                     onChange={e => setUserForm({ ...userForm, storageQuotaBytes: Number(e.target.value) })}
-                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   />
-                  <p className="text-xs text-white/30 mt-1">{formatBytes(userForm.storageQuotaBytes)}</p>
+                  <p className="text-xs text-fg-subtle mt-1">{formatBytes(userForm.storageQuotaBytes)}</p>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-white/80">Administrator</span>

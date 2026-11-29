@@ -60,18 +60,18 @@ export default function ImageCard({ file, onClick }: ImageCardProps) {
       )}
       {!loading && !error && !imgUrl && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <FiImage size={24} className="text-white/20" />
+          <FiImage size={24} className="text-fg-subtle" />
         </div>
       )}
       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-end p-2">
         <div className="w-full opacity-0 group-hover:opacity-100 transition-opacity">
-          <span className="text-white text-[10px] bg-black/60 px-2 py-0.5 rounded-lg">
+          <span className="text-white text-[11px] bg-black/60 px-2 py-0.5 rounded-lg">
             Insert
           </span>
         </div>
       </div>
       <div className="absolute bottom-1 left-1 right-1">
-        <p className="text-[10px] text-white/40 truncate px-1">
+        <p className="text-[11px] text-fg-subtle truncate px-1">
           {file.originalName || file.name}
         </p>
       </div>

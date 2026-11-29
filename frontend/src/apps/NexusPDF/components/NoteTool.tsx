@@ -19,7 +19,7 @@ export default function NoteTool({
     <>
       <button
         onClick={onOpen}
-        className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-emerald transition-all"
+        className="p-1.5 rounded-lg hover:bg-white/10 text-fg-subtle hover:text-emerald transition-all"
         title="Add note"
       >
         <FiPlus size={14} />
@@ -43,13 +43,13 @@ export default function NoteTool({
             >
               <div className="flex items-center gap-2 mb-4">
                 <h3 className="text-white font-semibold">Add Note</h3>
-                <span className="text-white/30 text-xs ml-auto">Page {currentPage}</span>
+                <span className="text-fg-subtle text-xs ml-auto">Page {currentPage}</span>
               </div>
               <textarea
                 value={noteContent}
                 onChange={e => onContentChange(e.target.value)}
                 placeholder="Write your note here..."
-                className="w-full h-28 rounded-xl bg-white/5 border border-white/10 p-3 text-sm text-white placeholder-white/30 outline-none focus:border-purple-500/40 resize-none"
+                className="w-full h-28 rounded-xl bg-white/5 border border-white/10 p-3 text-sm text-white placeholder-white/50 outline-none focus:border-purple-500/40 resize-none"
                 autoFocus
               />
               <div className="flex justify-end gap-2 mt-4">
@@ -61,7 +61,7 @@ export default function NoteTool({
                 </button>
                 <button
                   onClick={onAdd}
-                  className="px-4 py-2 rounded-lg text-sm bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-medium hover:opacity-90 transition-all"
+                  className="px-4 py-2 rounded-lg text-sm bg-cyan hover:bg-cyan/85 text-space font-medium hover:opacity-90 transition-all"
                 >
                   Add Note
                 </button>

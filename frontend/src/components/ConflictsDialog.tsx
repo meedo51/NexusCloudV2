@@ -56,7 +56,7 @@ export default function ConflictsDialog({ open, onClose }: ConflictsDialogProps)
                 <FiAlertTriangle size={18} />
                 <h3 className="text-lg font-semibold text-white">Sync conflicts</h3>
               </div>
-              <button onClick={onClose} className="text-white/40 hover:text-white transition">
+              <button aria-label="Close" title="Close" onClick={onClose} className="text-fg-subtle hover:text-white transition">
                 <FiX size={20} />
               </button>
             </div>
@@ -73,7 +73,7 @@ export default function ConflictsDialog({ open, onClose }: ConflictsDialogProps)
                     <div key={c.id} className="p-3 rounded-xl bg-white/5 border border-white/5">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-sm font-medium text-white">{c.serverFile?.originalName || c.serverFile?.name || c.entityId}</span>
-                        <span className="text-[10px] uppercase tracking-wide text-white/40">{formatType(c.type)}</span>
+                        <span className="text-[11px] uppercase tracking-wide text-fg-subtle">{formatType(c.type)}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -96,7 +96,7 @@ export default function ConflictsDialog({ open, onClose }: ConflictsDialogProps)
                 </div>
                 <button
                   onClick={handleDismissAll}
-                  className="text-xs text-white/40 hover:text-white underline"
+                  className="text-xs text-fg-subtle hover:text-white underline"
                 >
                   Dismiss all (keep server versions)
                 </button>

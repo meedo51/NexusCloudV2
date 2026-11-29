@@ -41,7 +41,7 @@ const FileIcon = memo(function FileIcon({
       <IconComp size={px} color={color} />
       {showLabel && config.iconChar && px >= 40 && (
         <span
-          className="absolute bottom-0.5 right-0.5 text-[8px] font-bold leading-none px-0.5 rounded"
+          className="absolute bottom-0.5 right-0.5 text-[11px] font-bold leading-none px-0.5 rounded"
           style={{ backgroundColor: `${color}33`, color }}
         >
           {config.iconChar}

@@ -286,16 +286,16 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                 <h2 className="font-bold text-lg text-white flex items-center gap-2">
                   Google Drive Remote Peer
                   {isConnected ? (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-normal">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-normal">
                       <FiCheckCircle size={10} /> Connected
                     </span>
                   ) : (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/50 border border-white/10 font-normal">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-white/50 border border-white/10 font-normal">
                       Not Connected
                     </span>
                   )}
                 </h2>
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-fg-subtle">
                   Zero-RAM direct OPFS streaming synchronization
                 </p>
               </div>
@@ -311,7 +311,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                   <FiLogOut size={16} />
                 </button>
               )}
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={onClose}
                 className="p-2 rounded-xl glass hover:bg-white/10 text-white/50 hover:text-white transition-colors"
               >
@@ -412,14 +412,14 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                 <div className="flex-1 flex flex-col overflow-hidden p-6 space-y-4">
                   {/* Search Bar */}
                   <div className="relative">
-                    <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" size={15} />
+                    <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-subtle" size={15} />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && loadDriveFiles(searchQuery)}
                       placeholder="Search Google Drive files... (Press Enter)"
-                      className="w-full pl-10 pr-4 py-2 rounded-2xl glass text-xs text-white placeholder-white/20 outline-none focus:border-cyan/40"
+                      className="w-full pl-10 pr-4 py-2 rounded-2xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
                     />
                   </div>
 
@@ -455,12 +455,12 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                   {/* Drive Files List */}
                   <div className="flex-1 overflow-y-auto space-y-1.5 custom-scrollbar pr-1">
                     {isLoading && driveFiles.length === 0 ? (
-                      <div className="py-12 flex flex-col items-center justify-center text-white/30 text-xs gap-2">
+                      <div className="py-12 flex flex-col items-center justify-center text-fg-subtle text-xs gap-2">
                         <FiRefreshCw className="animate-spin text-cyan" size={20} />
                         Loading Google Drive files...
                       </div>
                     ) : !apiError && driveFiles.length === 0 ? (
-                      <div className="py-12 text-center text-white/30 text-xs">
+                      <div className="py-12 text-center text-fg-subtle text-xs">
                         No files found in Google Drive.
                       </div>
                     ) : (
@@ -477,7 +477,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                               </div>
                               <div className="overflow-hidden">
                                 <p className="text-xs font-medium text-white/90 truncate">{file.name}</p>
-                                <p className="text-[10px] text-white/40">
+                                <p className="text-[11px] text-fg-subtle">
                                   {formatSize(file.size)} • {file.modifiedTime ? new Date(file.modifiedTime).toLocaleDateString() : ''}
                                 </p>
                               </div>
@@ -489,7 +489,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                                   href={file.webViewLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="p-2 rounded-xl glass hover:bg-white/10 text-white/40 hover:text-white transition-colors"
+                                  className="p-2 rounded-xl glass hover:bg-white/10 text-fg-subtle hover:text-white transition-colors"
                                   title="View on Google Drive"
                                 >
                                   <FiExternalLink size={13} />
@@ -521,7 +521,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                 <div className="flex-1 flex flex-col overflow-hidden p-6 space-y-4">
                   <div className="flex-1 overflow-y-auto space-y-1.5 custom-scrollbar pr-1">
                     {localFiles.length === 0 ? (
-                      <div className="py-12 text-center text-white/30 text-xs">
+                      <div className="py-12 text-center text-fg-subtle text-xs">
                         No local files in drive. Upload or create files to export.
                       </div>
                     ) : (
@@ -538,7 +538,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                               </div>
                               <div className="overflow-hidden">
                                 <p className="text-xs font-medium text-white/90 truncate">{file.originalName || file.name}</p>
-                                <p className="text-[10px] text-white/40">{formatSize(file.size)}</p>
+                                <p className="text-[11px] text-fg-subtle">{formatSize(file.size)}</p>
                               </div>
                             </div>
 

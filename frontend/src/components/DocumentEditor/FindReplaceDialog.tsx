@@ -144,13 +144,13 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
                 <button
                   onClick={() => setShowReplace(!showReplace)}
                   className={`p-1.5 rounded-lg text-xs transition-all ${
-                    showReplace ? 'text-cyan bg-cyan/10' : 'text-white/40 hover:text-white hover:bg-white/5'
+                    showReplace ? 'text-cyan bg-cyan/10' : 'text-fg-subtle hover:text-white hover:bg-white/5'
                   }`}
                   title="Toggle replace"
                 >
                   <FiEdit3 size={13} />
                 </button>
-                <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+                <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
                   <FiX size={14} />
                 </button>
               </div>
@@ -169,10 +169,10 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
                       if (e.key === 'Escape') onClose();
                     }}
                     placeholder="Find..."
-                    className="w-full px-3 py-1.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none border border-white/5 focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-1.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none border border-white/5 focus:border-cyan/30 transition-colors"
                   />
                   {search && (
-                    <button onClick={clearSearch} className="absolute right-2 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60">
+                    <button aria-label="Close" title="Close" onClick={clearSearch} className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-white/60">
                       <FiX size={13} />
                     </button>
                   )}
@@ -181,7 +181,7 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
                   <button
                     onClick={() => navigateMatch('prev')}
                     disabled={results.length === 0}
-                    className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/5 disabled:opacity-20 disabled:cursor-not-allowed"
+                    className="p-1.5 rounded-lg text-fg-subtle hover:text-white hover:bg-white/5 disabled:opacity-20 disabled:cursor-not-allowed"
                     title="Previous match (Shift+Enter)"
                   >
                     <FiChevronUp size={15} />
@@ -189,7 +189,7 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
                   <button
                     onClick={() => navigateMatch('next')}
                     disabled={results.length === 0}
-                    className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/5 disabled:opacity-20 disabled:cursor-not-allowed"
+                    className="p-1.5 rounded-lg text-fg-subtle hover:text-white hover:bg-white/5 disabled:opacity-20 disabled:cursor-not-allowed"
                     title="Next match (Enter)"
                   >
                     <FiChevronDown size={15} />
@@ -200,7 +200,7 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
               <button
                 onClick={() => setCaseSensitive(!caseSensitive)}
                 className={`text-xs px-2 py-1 rounded-lg transition-all ${
-                  caseSensitive ? 'bg-cyan/10 text-cyan' : 'text-white/30 hover:text-white/60 hover:bg-white/5'
+                  caseSensitive ? 'bg-cyan/10 text-cyan' : 'text-fg-subtle hover:text-white/60 hover:bg-white/5'
                 }`}
               >
                 Aa
@@ -217,7 +217,7 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
                     value={replace}
                     onChange={e => setReplace(e.target.value)}
                     placeholder="Replace with..."
-                    className="w-full px-3 py-1.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none border border-white/5 focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-1.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none border border-white/5 focus:border-cyan/30 transition-colors"
                   />
                   <div className="flex gap-2">
                     <button

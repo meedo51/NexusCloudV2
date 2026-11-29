@@ -165,18 +165,18 @@ export default function SearchResults() {
   ];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto w-full space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">
             <span>Search Results</span>
             {!navigator.onLine && (
               <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1 font-normal">
                 <FiWifiOff size={11} /> Offline
               </span>
             )}
-          </h2>
-          <p className="text-sm text-white/40 mt-1">
+          </h1>
+          <p className="text-sm text-fg-muted mt-1">
             {query ? `Results for "${query}"` : 'Enter a search term'}
             {results.length > 0 && ` — ${results.length} result(s)`}
             {isScanningContent && (
@@ -214,7 +214,7 @@ export default function SearchResults() {
             className={`px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
               typeFilter === ft.value
                 ? 'glass text-cyan'
-                : 'text-white/40 hover:text-white hover:bg-white/5'
+                : 'text-fg-subtle hover:text-white hover:bg-white/5'
             }`}
           >
             {ft.label}
@@ -230,9 +230,9 @@ export default function SearchResults() {
         </div>
       ) : results.length === 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass rounded-2xl p-12 text-center">
-          <FiSearch className="mx-auto mb-3 text-white/20" size={48} />
+          <FiSearch className="mx-auto mb-3 text-fg-subtle" size={48} />
           <p className="text-lg font-medium text-white/60">No results found</p>
-          <p className="text-sm text-white/30 mt-1">Try a different search term or check spelling</p>
+          <p className="text-sm text-fg-subtle mt-1">Try a different search term or check spelling</p>
         </motion.div>
       ) : (
         <div className="glass rounded-2xl overflow-hidden divide-y divide-white/5">
@@ -280,16 +280,16 @@ export default function SearchResults() {
                           {highlightText(file.originalName, query)}
                         </p>
                         {file.snippet && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan/10 text-cyan border border-cyan/20 whitespace-nowrap font-medium flex items-center gap-1">
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-cyan/10 text-cyan border border-cyan/20 whitespace-nowrap font-medium flex items-center gap-1">
                             <FiFileText size={10} />
                             Document Match
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 text-xs text-white/40 mt-0.5 flex-wrap">
+                      <div className="flex items-center gap-2 text-xs text-fg-subtle mt-0.5 flex-wrap">
                         {file.parentPath && file.parentPath.length > 0 && (
-                          <span className="flex items-center gap-1 text-white/30">
+                          <span className="flex items-center gap-1 text-fg-subtle">
                             {file.parentPath.map((p, idx) => (
                               <span key={p.id} className="flex items-center gap-1">
                                 {idx > 0 && <FiChevronRight size={10} />}

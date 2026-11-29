@@ -126,10 +126,10 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
                 <h3 className="font-bold text-base text-white truncate">
                   Move "{item.name}"
                 </h3>
-                <p className="text-xs text-white/40">Select destination folder</p>
+                <p className="text-xs text-fg-subtle">Select destination folder</p>
               </div>
             </div>
-            <button
+            <button aria-label="Close" title="Close"
               onClick={onClose}
               className="p-2 rounded-xl glass hover:bg-white/10 text-white/50 hover:text-white transition-colors"
             >
@@ -141,7 +141,7 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
           <div className="px-6 py-3 border-b border-white/5 bg-white/[0.02] flex items-center gap-1.5 overflow-x-auto custom-scrollbar text-xs">
             {breadcrumbs.map((crumb, idx) => (
               <React.Fragment key={crumb.id}>
-                {idx > 0 && <FiChevronRight size={12} className="text-white/30 shrink-0" />}
+                {idx > 0 && <FiChevronRight size={12} className="text-fg-subtle shrink-0" />}
                 <button
                   onClick={() => handleBreadcrumbClick(idx)}
                   className={`hover:text-cyan transition-colors truncate max-w-[120px] ${
@@ -157,12 +157,12 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
           {/* Folder List */}
           <div className="p-4 flex-1 max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
             {loading ? (
-              <div className="py-12 flex flex-col items-center justify-center text-white/30 text-xs gap-2">
+              <div className="py-12 flex flex-col items-center justify-center text-fg-subtle text-xs gap-2">
                 <FiRefreshCw className="animate-spin text-cyan" size={18} />
                 Loading folders...
               </div>
             ) : folders.length === 0 ? (
-              <div className="py-10 text-center text-white/30 text-xs">
+              <div className="py-10 text-center text-fg-subtle text-xs">
                 No subfolders in this directory.
               </div>
             ) : (
@@ -176,7 +176,7 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
                     <FiFolder className="text-cyan group-hover:scale-110 transition-transform" size={16} />
                     <span className="text-xs font-medium text-white/90 truncate">{folder.name}</span>
                   </div>
-                  <FiChevronRight size={14} className="text-white/30 group-hover:text-white transition-colors" />
+                  <FiChevronRight size={14} className="text-fg-subtle group-hover:text-white transition-colors" />
                 </div>
               ))
             )}
@@ -191,7 +191,7 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder="New folder name..."
                 autoFocus
-                className="flex-1 px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/20 outline-none focus:border-cyan/40"
+                className="flex-1 px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
               />
               <button
                 type="submit"
@@ -200,10 +200,10 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
               >
                 Create
               </button>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={() => setShowNewFolder(false)}
-                className="p-1.5 rounded-xl glass text-white/40 hover:text-white"
+                className="p-1.5 rounded-xl glass text-fg-subtle hover:text-white"
               >
                 <FiX size={14} />
               </button>

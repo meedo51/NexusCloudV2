@@ -59,11 +59,11 @@ export default function AICopilotModal({
               <FiZap size={16} />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-white">NexusDocs AI Copilot</h3>
-              <p className="text-[10px] text-white/40">Writing assistant, summarizer, translator, and outline generator</p>
+              <h3 className="font-bold text-sm text-white">AI writing assistant</h3>
+              <p className="text-[11px] text-fg-subtle">Writing assistant, summarizer, translator, and outline generator</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-white/40 hover:text-white">
+          <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg text-fg-subtle hover:text-white">
             <FiX size={18} />
           </button>
         </div>
@@ -154,7 +154,7 @@ export default function AICopilotModal({
         {/* Text Areas */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 min-h-[160px]">
           <div className="flex flex-col space-y-1">
-            <label className="text-[10px] text-white/40 uppercase">Input Text:</label>
+            <label className="text-[11px] text-fg-subtle uppercase">Input Text:</label>
             <textarea
               rows={6}
               value={promptText}
@@ -165,10 +165,10 @@ export default function AICopilotModal({
           </div>
 
           <div className="flex flex-col space-y-1">
-            <label className="text-[10px] text-white/40 uppercase">AI Output:</label>
+            <label className="text-[11px] text-fg-subtle uppercase">AI Output:</label>
             <div className="w-full flex-1 p-3 rounded-2xl bg-black/40 border border-cyan/20 text-xs text-cyan font-mono overflow-y-auto custom-scrollbar whitespace-pre-wrap">
               {loading ? (
-                <div className="flex items-center gap-2 text-white/40 animate-pulse py-8 justify-center">
+                <div className="flex items-center gap-2 text-fg-subtle animate-pulse py-8 justify-center">
                   <FiZap className="animate-spin" /> Synthesizing with AI Copilot...
                 </div>
               ) : (
@@ -183,7 +183,7 @@ export default function AICopilotModal({
           <button
             onClick={() => handleRunCopilot(selectedAction)}
             disabled={loading || !promptText.trim()}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-blue-500 text-black font-semibold text-xs shadow-md disabled:opacity-30"
+            className="px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-xs shadow-md disabled:opacity-30"
           >
             {loading ? 'Processing...' : 'Run Action'}
           </button>

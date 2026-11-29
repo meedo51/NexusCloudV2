@@ -51,7 +51,7 @@ export default function DocumentFileEditor() {
             <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}
               className="w-6 h-6 border-2 border-cyan border-t-transparent rounded-full" />
           </div>
-          <p className="text-white/40 text-sm">Opening document...</p>
+          <p className="text-fg-subtle text-sm">Opening document...</p>
         </motion.div>
       </div>
     );

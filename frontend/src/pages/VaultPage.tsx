@@ -187,14 +187,14 @@ export default function VaultPage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto w-full space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 bg-clip-text text-transparent flex items-center gap-2">
-            <FiShield /> NexusVault
+          <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">
+            <FiShield /> Vault
           </h1>
-          <p className="text-white/40 text-sm mt-1">Zero-Knowledge client-side encrypted storage (AES-GCM-256 + PBKDF2)</p>
+          <p className="text-sm text-fg-muted mt-1">Keep secrets safe with end-to-end encryption. Only you can unlock them.</p>
         </div>
 
         <button
@@ -216,7 +216,7 @@ export default function VaultPage() {
             <h2 className="text-xl font-bold text-white">
               {activeVault?.name || 'Encrypted Vault'}
             </h2>
-            <p className="text-xs text-white/40 mt-1">
+            <p className="text-xs text-fg-subtle mt-1">
               Enter your master passphrase. Encryption and decryption occur strictly on your device.
             </p>
           </div>
@@ -292,7 +292,7 @@ export default function VaultPage() {
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => setVisibleMap(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
-                        className="p-1.5 rounded-lg glass text-white/40 hover:text-white"
+                        className="p-1.5 rounded-lg glass text-fg-subtle hover:text-white"
                         title={isVisible ? 'Hide' : 'Reveal'}
                       >
                         {isVisible ? <FiEyeOff size={14} /> : <FiEye size={14} />}
@@ -304,7 +304,7 @@ export default function VaultPage() {
                             toast.success('Copied secret to clipboard');
                           }
                         }}
-                        className="p-1.5 rounded-lg glass text-white/40 hover:text-cyan"
+                        className="p-1.5 rounded-lg glass text-fg-subtle hover:text-cyan"
                         title="Copy"
                       >
                         <FiCopy size={14} />
@@ -323,7 +323,7 @@ export default function VaultPage() {
                     {isVisible ? dec?.data || 'Empty' : '••••••••••••••••••••••••'}
                   </div>
 
-                  <div className="text-[10px] text-white/30 font-mono">
+                  <div className="text-[11px] text-fg-subtle font-mono">
                     Added {new Date(item.createdAt).toLocaleDateString()}
                   </div>
                 </div>
@@ -332,7 +332,7 @@ export default function VaultPage() {
           </div>
 
           {items.length === 0 && (
-            <div className="text-center py-12 text-white/30 text-sm glass rounded-3xl">
+            <div className="text-center py-12 text-fg-subtle text-sm glass rounded-3xl">
               No secrets stored in this vault yet. Click "Add Secret" to protect notes or passwords.
             </div>
           )}
@@ -349,7 +349,7 @@ export default function VaultPage() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-white">Add Encrypted Secret</h3>
-              <button onClick={() => setShowAddItem(false)} className="text-white/40 hover:text-white">
+              <button aria-label="Close" title="Close" onClick={() => setShowAddItem(false)} className="text-fg-subtle hover:text-white">
                 <FiX size={18} />
               </button>
             </div>
@@ -378,7 +378,7 @@ export default function VaultPage() {
               </button>
               <button
                 onClick={handleAddItem}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 text-black font-semibold text-xs shadow-md"
+                className="px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-xs shadow-md"
               >
                 Encrypt & Save
               </button>
@@ -397,7 +397,7 @@ export default function VaultPage() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-white">Create Encrypted Vault</h3>
-              <button onClick={() => setShowNewVault(false)} className="text-white/40 hover:text-white">
+              <button aria-label="Close" title="Close" onClick={() => setShowNewVault(false)} className="text-fg-subtle hover:text-white">
                 <FiX size={18} />
               </button>
             </div>
@@ -426,7 +426,7 @@ export default function VaultPage() {
               </button>
               <button
                 onClick={handleCreateVault}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 text-black font-semibold text-xs shadow-md"
+                className="px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-xs shadow-md"
               >
                 Create Vault
               </button>

@@ -29,14 +29,14 @@ export default function TemplateGallery({ templates, onSelect, onClose }: Templa
             <FiFileText size={16} className="text-cyan" />
             New Document
           </h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+          <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
             <FiX size={16} />
           </button>
         </div>
 
         {categories.map(category => (
           <div key={category} className="mb-6">
-            <h4 className="text-xs font-medium text-white/30 uppercase tracking-wider mb-3 px-1">{category}</h4>
+            <h4 className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-3 px-1">{category}</h4>
             <div className="grid grid-cols-2 gap-2">
               {templates.filter(t => t.category === category).map(template => (
                 <motion.button

@@ -45,7 +45,7 @@ export default function EditorToolbar({
 }: EditorToolbarProps) {
   return (
     <div className="flex items-center gap-2 px-3 py-2 glass rounded-2xl mb-3 flex-shrink-0">
-      <button onClick={onBack} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors">
+      <button aria-label="Previous" title="Previous" onClick={onBack} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors">
         <FiChevronLeft size={16} />
       </button>
 
@@ -57,7 +57,7 @@ export default function EditorToolbar({
         {isDirty && (
           <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-coral text-xs font-bold">*</motion.span>
         )}
-        <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${FILE_TYPE_COLORS[fileType] || 'bg-white/5 text-white/40'}`}>
+        <span className={`text-[11px] px-1.5 py-0.5 rounded-md font-medium ${FILE_TYPE_COLORS[fileType] || 'bg-white/5 text-fg-subtle'}`}>
           {fileTypeBadge}
         </span>
       </div>
@@ -92,33 +92,33 @@ export default function EditorToolbar({
         <div className="w-px h-5 bg-white/10 mx-1" />
 
         <button onClick={onSave} disabled={isSaving}
-          className={`p-1.5 rounded-lg hover:bg-white/5 transition-colors ${isDirty ? 'text-cyan' : 'text-white/40'}`} title="Save (Ctrl+S)">
+          className={`p-1.5 rounded-lg hover:bg-white/5 transition-colors ${isDirty ? 'text-cyan' : 'text-fg-subtle'}`} title="Save (Ctrl+S)">
           <FiSave size={14} />
         </button>
-        <button onClick={onUndo} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Undo (Ctrl+Z)">
+        <button onClick={onUndo} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Undo (Ctrl+Z)">
           <FiRotateCcw size={14} />
         </button>
-        <button onClick={onRedo} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Redo (Ctrl+Y)">
+        <button onClick={onRedo} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Redo (Ctrl+Y)">
           <FiRotateCw size={14} />
         </button>
 
         <div className="w-px h-5 bg-white/10 mx-1" />
 
-        <button onClick={() => onFontSizeChange(Math.max(10, fontSize - 1))} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors text-xs" title="Decrease font size">
+        <button onClick={() => onFontSizeChange(Math.max(10, fontSize - 1))} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors text-xs" title="Decrease font size">
           <FiType size={14} className="scale-75" />
         </button>
-        <span className="text-xs text-white/30 w-6 text-center">{fontSize}</span>
-        <button onClick={() => onFontSizeChange(Math.min(28, fontSize + 1))} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors text-xs" title="Increase font size">
+        <span className="text-xs text-fg-subtle w-6 text-center">{fontSize}</span>
+        <button onClick={() => onFontSizeChange(Math.min(28, fontSize + 1))} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors text-xs" title="Increase font size">
           <FiType size={16} />
         </button>
 
         <div className="w-px h-5 bg-white/10 mx-1" />
 
         <button onClick={onWordWrapToggle}
-          className={`p-1.5 rounded-lg hover:bg-white/5 transition-colors ${wordWrap ? 'text-cyan' : 'text-white/40'}`} title="Toggle word wrap">
-          <span className="text-[10px] font-bold leading-none">W</span>
+          className={`p-1.5 rounded-lg hover:bg-white/5 transition-colors ${wordWrap ? 'text-cyan' : 'text-fg-subtle'}`} title="Toggle word wrap">
+          <span className="text-[11px] font-bold leading-none">W</span>
         </button>
-        <button onClick={onFullscreenToggle} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Toggle fullscreen">
+        <button onClick={onFullscreenToggle} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors" title="Toggle fullscreen">
           {isFullscreen ? <FiMinimize2 size={14} /> : <FiMaximize2 size={14} />}
         </button>
       </div>

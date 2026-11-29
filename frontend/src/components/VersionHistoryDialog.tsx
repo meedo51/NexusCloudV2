@@ -42,20 +42,20 @@ export default function VersionHistoryDialog({ fileId, fileName, isOpen, onClose
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-white">Version History: {fileName}</h2>
-              <button onClick={onClose} className="text-white/40 hover:text-white">✕</button>
+              <button onClick={onClose} className="text-fg-subtle hover:text-white">✕</button>
             </div>
 
             {loading ? (
-              <div className="text-center py-8 text-white/30">Loading...</div>
+              <div className="text-center py-8 text-fg-subtle">Loading...</div>
             ) : versions.length === 0 ? (
-              <div className="text-center py-8 text-white/30">No previous versions</div>
+              <div className="text-center py-8 text-fg-subtle">No previous versions</div>
             ) : (
               <div className="space-y-2">
                 {versions.map(v => (
                   <div key={v.id} className="glass p-3 rounded-xl flex items-center justify-between">
                     <div>
                       <p className="text-white text-sm">Version {v.versionNumber}</p>
-                      <p className="text-xs text-white/40">
+                      <p className="text-xs text-fg-subtle">
                         {v.size ? `${(v.size / 1024).toFixed(1)} KB` : '0 B'} · {new Date(v.createdAt).toLocaleString()}
                       </p>
                     </div>

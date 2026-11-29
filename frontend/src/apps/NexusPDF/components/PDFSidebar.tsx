@@ -65,7 +65,7 @@ export default function PDFSidebar({
           <button
             onClick={() => setTab('notes')}
             className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-              tab === 'notes' ? 'bg-purple-500/20 text-purple-400' : 'text-white/40 hover:text-white/60'
+              tab === 'notes' ? 'bg-purple-500/20 text-purple-400' : 'text-fg-subtle hover:text-white/60'
             }`}
           >
             <FiFileText size={12} className="inline mr-1" />
@@ -74,14 +74,14 @@ export default function PDFSidebar({
           <button
             onClick={() => setTab('thumbnails')}
             className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-              tab === 'thumbnails' ? 'bg-cyan-500/20 text-cyan-400' : 'text-white/40 hover:text-white/60'
+              tab === 'thumbnails' ? 'bg-cyan-500/20 text-cyan-400' : 'text-fg-subtle hover:text-white/60'
             }`}
           >
             <FiSidebar size={12} className="inline mr-1" />
             Pages
           </button>
         </div>
-        <button onClick={onClose} className="p-0.5 rounded hover:bg-white/10 text-white/30">
+        <button aria-label="Close" title="Close" onClick={onClose} className="p-0.5 rounded hover:bg-white/10 text-fg-subtle">
           <FiX size={13} />
         </button>
       </div>
@@ -90,7 +90,7 @@ export default function PDFSidebar({
         {tab === 'notes' && (
           <div className="p-3 space-y-2">
             {notes.length === 0 && (
-              <div className="text-center text-white/30 py-8">
+              <div className="text-center text-fg-subtle py-8">
                 <FiFileText size={24} className="mx-auto mb-2 opacity-40" />
                 <p className="text-xs">No notes on this page</p>
               </div>
@@ -102,16 +102,16 @@ export default function PDFSidebar({
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm text-white/80 flex-1 leading-relaxed">{note.content}</p>
-                  <button
+                  <button aria-label="Delete" title="Delete"
                     onClick={() => onNoteDelete(note.id)}
-                    className="shrink-0 p-1 rounded hover:bg-white/10 text-white/20 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
+                    className="shrink-0 p-1 rounded hover:bg-white/10 text-fg-subtle hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
                   >
                     <FiTrash2 size={11} />
                   </button>
                 </div>
                 <div className="flex items-center gap-1 mt-1.5">
-                  <FiClock size={10} className="text-white/20" />
-                  <span className="text-[10px] text-white/25">
+                  <FiClock size={10} className="text-fg-subtle" />
+                  <span className="text-[11px] text-fg-subtle">
                     {note.createdAt ? new Date(note.createdAt).toLocaleString() : ''}
                   </span>
                 </div>
@@ -123,7 +123,7 @@ export default function PDFSidebar({
         {tab === 'thumbnails' && (
           <div className="space-y-1.5 p-2">
             {thumbnails.length === 0 && (
-              <div className="text-center text-white/30 py-8">
+              <div className="text-center text-fg-subtle py-8">
                 <span className="text-xs">Loading pages...</span>
               </div>
             )}
@@ -141,11 +141,11 @@ export default function PDFSidebar({
                   <img src={thumb} alt={`Page ${i + 1}`} className="w-full" />
                 ) : (
                   <div className="w-full aspect-[3/4] bg-white/5 flex items-center justify-center">
-                    <span className="text-white/20 text-xs">{i + 1}</span>
+                    <span className="text-fg-subtle text-xs">{i + 1}</span>
                   </div>
                 )}
-                <div className={`text-[10px] text-center py-0.5 ${
-                  currentPage === i + 1 ? 'bg-cyan/20 text-cyan' : 'bg-white/5 text-white/40'
+                <div className={`text-[11px] text-center py-0.5 ${
+                  currentPage === i + 1 ? 'bg-cyan/20 text-cyan' : 'bg-white/5 text-fg-subtle'
                 }`}>
                   {i + 1}
                 </div>

@@ -3,6 +3,19 @@
 @tailwind utilities;
 
 @layer base {
+  /* Visible keyboard focus everywhere (mouse clicks don't show it). Overrides outline-none. */
+  :focus-visible {
+    outline: 2px solid #00F0FF !important;
+    outline-offset: 2px !important;
+    border-radius: 0.5rem;
+  }
+  input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline-offset: 0 !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+
   * {
     scrollbar-width: thin;
     scrollbar-color: rgba(0, 240, 255, 0.2) transparent;

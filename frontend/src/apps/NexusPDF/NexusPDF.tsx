@@ -268,27 +268,27 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
       {/* Top bar */}
       <div className={`flex items-center justify-between px-3 py-1.5 border-b ${borderMap[prefs.readingMode]} bg-black/40 backdrop-blur-xl z-20 shrink-0`}>
         <div className="flex items-center gap-2">
-          <button
+          <button aria-label="Previous" title="Previous"
             onClick={onBack || (() => navigate('/pdf'))}
             className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 transition-all"
           >
             <FiChevronLeft size={16} />
           </button>
           <span className="text-white/70 text-sm font-medium">
-            {viewer.currentPage} <span className="text-white/30">/ {viewer.numPages}</span>
+            {viewer.currentPage} <span className="text-fg-subtle">/ {viewer.numPages}</span>
           </span>
           <div className="hidden sm:flex items-center gap-1.5 ml-2">
             <div className="w-20 h-1 bg-white/10 rounded-full overflow-hidden">
               <div className="h-full bg-gradient-to-r from-cyan to-blue-500 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
             </div>
-            <span className="text-white/30 text-xs">{progressPct}%</span>
+            <span className="text-fg-subtle text-xs">{progressPct}%</span>
           </div>
         </div>
 
         <div className="flex items-center gap-1">
           <button
             onClick={() => setShowSidebar(!showSidebar)}
-            className={`p-1.5 rounded-lg transition-all ${showSidebar ? 'bg-cyan/20 text-cyan' : 'hover:bg-white/10 text-white/40'}`}
+            className={`p-1.5 rounded-lg transition-all ${showSidebar ? 'bg-cyan/20 text-cyan' : 'hover:bg-white/10 text-fg-subtle'}`}
             title="Toggle sidebar"
           >
             <FiSidebar size={13} />
@@ -311,7 +311,7 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
                 key={m.key}
                 onClick={() => updatePrefs({ readingMode: m.key })}
                 className={`p-1.5 rounded-md transition-all ${
-                  prefs.readingMode === m.key ? 'bg-cyan/20 text-cyan' : 'text-white/40 hover:text-white/70'
+                  prefs.readingMode === m.key ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white/70'
                 }`}
                 title={m.label}
               >
@@ -350,7 +350,7 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
             <button
               onClick={() => setIsDrawing(!isDrawing)}
               className={`p-1.5 rounded-lg transition-all ${
-                isDrawing ? 'bg-violet-500/20 text-violet ring-1 ring-violet/30' : 'hover:bg-white/10 text-white/40'
+                isDrawing ? 'bg-violet-500/20 text-violet ring-1 ring-violet/30' : 'hover:bg-white/10 text-fg-subtle'
               }`}
               title={isDrawing ? 'Disable drawing' : 'Enable drawing'}
             >
@@ -359,7 +359,7 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
             {isDrawing && (
               <button
                 onClick={clearPageDrawings}
-                className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-red-400 transition-all"
+                className="p-1.5 rounded-lg hover:bg-white/10 text-fg-subtle hover:text-red-400 transition-all"
                 title="Clear page drawings"
               >
                 <FiTrash2 size={12} />
@@ -371,7 +371,7 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
 
           <button
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 transition-all"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-fg-subtle transition-all"
             title="Fullscreen"
           >
             <FiMaximize2 size={13} />
@@ -432,7 +432,7 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] text-white/40 w-6">{brushSize}px</span>
+            <span className="text-[11px] text-fg-subtle w-6">{brushSize}px</span>
             <input
               type="range"
               min="1"
@@ -470,7 +470,7 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
           onPageChange={viewer.goToPage}
         />
         {viewer.zoom > 1 && !isDrawing && (
-          <span className="text-xs text-white/30 hidden sm:block">Ctrl+Scroll to zoom · Scroll to pan</span>
+          <span className="text-xs text-fg-subtle hidden sm:block">Ctrl+Scroll to zoom · Scroll to pan</span>
         )}
         <button
           onClick={viewer.resetZoom}

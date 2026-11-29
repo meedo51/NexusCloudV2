@@ -272,7 +272,7 @@ export default function SearchBar({
       <div className="relative w-full">
         <FiSearch
           className={`absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${
-            loadingLocal || loadingRemote ? 'text-cyan animate-pulse' : 'text-white/30'
+            loadingLocal || loadingRemote ? 'text-cyan animate-pulse' : 'text-fg-subtle'
           }`}
           size={16}
         />
@@ -285,13 +285,13 @@ export default function SearchBar({
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="w-full pl-10 pr-9 py-2.5 rounded-xl glass text-sm text-white placeholder-white/30 outline-none focus:border-cyan/40 transition-colors"
+          className="w-full pl-10 pr-9 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/40 transition-colors"
         />
         {rawQuery && (
-          <button
+          <button aria-label="Close" title="Close"
             type="button"
             onClick={clearInput}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/70 p-1 rounded-md transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-white/70 p-1 rounded-md transition-colors"
           >
             <FiX size={14} />
           </button>
@@ -310,7 +310,7 @@ export default function SearchBar({
               className="absolute left-0 right-0 top-full mt-2 z-50 glass-strong border border-white/10 rounded-2xl shadow-2xl backdrop-blur-xl overflow-hidden max-h-[460px] flex flex-col"
             >
               {/* Header Info */}
-              <div className="px-4 py-2 border-b border-white/5 flex items-center justify-between text-[11px] text-white/40">
+              <div className="px-4 py-2 border-b border-white/5 flex items-center justify-between text-[11px] text-fg-subtle">
                 <span className="flex items-center gap-2">
                   <span>Results for "{rawQuery.trim()}"</span>
                   {loadingRemote && (
@@ -328,13 +328,13 @@ export default function SearchBar({
               {/* Items List */}
               <div className="overflow-y-auto divide-y divide-white/5 flex-1 p-1">
                 {results.length === 0 ? (
-                  <div className="p-8 text-center text-white/40 text-sm">
+                  <div className="p-8 text-center text-fg-subtle text-sm">
                     {loadingLocal || loadingRemote ? (
                       <p className="animate-pulse">Searching local and deep file indexes...</p>
                     ) : (
                       <div>
                         <p>No matching files or documents</p>
-                        <p className="text-xs text-white/20 mt-1">Press Enter to search full database</p>
+                        <p className="text-xs text-fg-subtle mt-1">Press Enter to search full database</p>
                       </div>
                     )}
                   </div>
@@ -367,7 +367,7 @@ export default function SearchBar({
                               {item.originalName || item.name}
                             </p>
                             {item.snippet && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan/10 text-cyan border border-cyan/20 whitespace-nowrap">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-cyan/10 text-cyan border border-cyan/20 whitespace-nowrap">
                                 In Document
                               </span>
                             )}
@@ -380,7 +380,7 @@ export default function SearchBar({
                               dangerouslySetInnerHTML={{ __html: item.snippet }}
                             />
                           ) : (
-                            <p className="text-[11px] text-white/30 truncate mt-0.5">
+                            <p className="text-[11px] text-fg-subtle truncate mt-0.5">
                               {item.isFolder ? 'Folder' : `${(item.size / 1024).toFixed(1)} KB`}
                               {item.parentPath && item.parentPath.length > 0 && (
                                 <span> • in {item.parentPath[item.parentPath.length - 1].name}</span>
@@ -395,10 +395,10 @@ export default function SearchBar({
               </div>
 
               {/* Footer hint */}
-              <div className="px-4 py-2 border-t border-white/5 bg-white/[0.02] flex items-center justify-between text-[11px] text-white/30">
+              <div className="px-4 py-2 border-t border-white/5 bg-white/[0.02] flex items-center justify-between text-[11px] text-fg-subtle">
                 <span className="flex items-center gap-1.5">
-                  <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[10px]">↑↓</kbd> to navigate
-                  <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[10px] ml-1">Esc</kbd> to close
+                  <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[11px]">↑↓</kbd> to navigate
+                  <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[11px] ml-1">Esc</kbd> to close
                 </span>
                 <button
                   type="button"

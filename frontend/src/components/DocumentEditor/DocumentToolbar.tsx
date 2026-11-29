@@ -216,7 +216,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
       >
         <FiMenu size={16} />
         <span className="text-xs">Formatting tools</span>
-        <div className="ml-auto flex items-center gap-1.5 text-white/30">
+        <div className="ml-auto flex items-center gap-1.5 text-fg-subtle">
           {headingLevel && <span className="text-xs">H{headingLevel}</span>}
           <span className="text-xs">{cleanFontName(currentFont)}, {currentSize}</span>
         </div>

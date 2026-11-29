@@ -55,36 +55,36 @@ export default function Register() {
             <span className="text-gradient">NexusCloud</span>
           </h1>
           <p className="text-cyan text-xs font-semibold uppercase tracking-wider mb-2">Local-First Cloud Workspace</p>
-          <p className="text-white/40 text-xs">Create your sovereign storage & Google Drive sync account</p>
+          <p className="text-fg-subtle text-xs">Create your sovereign storage & Google Drive sync account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-xs text-white/40 block mb-1.5">Username</label>
+            <label className="text-xs text-fg-subtle block mb-1.5">Username</label>
             <input
               value={username}
               onChange={e => setUsername(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
               placeholder="Choose a username"
             />
           </div>
           <div>
-            <label className="text-xs text-white/40 block mb-1.5">Email</label>
+            <label className="text-xs text-fg-subtle block mb-1.5">Email</label>
             <input
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
               placeholder="your@email.com"
             />
           </div>
           <div>
-            <label className="text-xs text-white/40 block mb-1.5">Password</label>
+            <label className="text-xs text-fg-subtle block mb-1.5">Password</label>
             <input
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
               placeholder="At least 8 characters"
             />
           </div>
@@ -98,12 +98,12 @@ export default function Register() {
           </button>
         </form>
 
-        <p className="text-center text-sm text-white/40 mt-6">
+        <p className="text-center text-sm text-fg-subtle mt-6">
           Already have an account?{' '}
           <Link to="/login" className="text-cyan hover:underline">Sign in</Link>
         </p>
 
-        <div className="flex items-center justify-center gap-4 mt-6 text-xs text-white/30">
+        <div className="flex items-center justify-center gap-4 mt-6 text-xs text-fg-subtle">
           <Link to="/privacy" className="hover:text-white/60 transition-colors">Privacy Policy</Link>
           <span>•</span>
           <Link to="/terms" className="hover:text-white/60 transition-colors">Terms of Service</Link>

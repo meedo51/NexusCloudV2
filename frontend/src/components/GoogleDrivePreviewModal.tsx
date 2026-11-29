@@ -149,7 +149,7 @@ export default function GoogleDrivePreviewModal({
               </div>
               <div className="overflow-hidden">
                 <h3 className="font-bold text-sm text-white truncate">{item.name}</h3>
-                <p className="text-[10px] text-white/40">{item.mimeType}</p>
+                <p className="text-[11px] text-fg-subtle">{item.mimeType}</p>
               </div>
             </div>
 
@@ -198,7 +198,7 @@ export default function GoogleDrivePreviewModal({
                 </a>
               )}
 
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={onClose}
                 className="p-2 rounded-xl glass hover:bg-white/10 text-white/60 hover:text-white transition-colors"
               >
@@ -210,7 +210,7 @@ export default function GoogleDrivePreviewModal({
           {/* Content Body */}
           <div className="flex-1 overflow-hidden bg-black/40 relative flex items-center justify-center">
             {loading ? (
-              <div className="flex flex-col items-center justify-center text-white/30 text-xs gap-2">
+              <div className="flex flex-col items-center justify-center text-fg-subtle text-xs gap-2">
                 <FiRefreshCw className="animate-spin text-cyan" size={24} />
                 Loading preview...
               </div>
@@ -221,7 +221,7 @@ export default function GoogleDrivePreviewModal({
                 </div>
                 <div className="space-y-1">
                   <h4 className="font-semibold text-white text-base">{item.name}</h4>
-                  <p className="text-xs text-white/40 max-w-sm">
+                  <p className="text-xs text-fg-subtle max-w-sm">
                     This is a native Google Document. You can collaborate and edit directly on Google Docs.
                   </p>
                 </div>
@@ -278,7 +278,7 @@ export default function GoogleDrivePreviewModal({
               <iframe src={mediaBlobUrl} className="w-full h-full border-0" title={item.name} />
             ) : (
               <div className="flex flex-col items-center justify-center text-center p-8 space-y-4">
-                <p className="text-xs text-white/40">No in-app preview available for this format.</p>
+                <p className="text-xs text-fg-subtle">No in-app preview available for this format.</p>
                 {item.webViewLink && (
                   <a
                     href={item.webViewLink}

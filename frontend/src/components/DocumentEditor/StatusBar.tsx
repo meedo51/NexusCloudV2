@@ -23,7 +23,7 @@ export default function StatusBar({ editor, version, whitePage, collabStatus = '
       animate={{ opacity: 1, y: 0 }}
       className={`fixed bottom-0 left-0 right-0 px-4 py-1.5 flex items-center justify-between text-xs border-t ${
         isDark
-          ? 'glass-strong border-white/5 text-white/40'
+          ? 'glass-strong border-white/5 text-fg-subtle'
           : 'bg-gray-100 border-gray-200 text-gray-500'
       }`}
     >
@@ -66,7 +66,7 @@ export default function StatusBar({ editor, version, whitePage, collabStatus = '
             {connectedUsers} active
           </span>
         )}
-        <span className={isDark ? 'text-white/30' : 'text-gray-400'}>v{version || 1}</span>
+        <span className={isDark ? 'text-fg-subtle' : 'text-gray-400'}>v{version || 1}</span>
       </div>
     </motion.div>
   );

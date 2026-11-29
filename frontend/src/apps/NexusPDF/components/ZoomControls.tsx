@@ -36,7 +36,7 @@ export default function ZoomControls({ zoom, onZoomIn, onZoomOut, onReset }: Zoo
       {zoom !== 1 && (
         <button
           onClick={onReset}
-          className="p-1.5 rounded-md hover:bg-white/10 text-white/40 transition-all"
+          className="p-1.5 rounded-md hover:bg-white/10 text-fg-subtle transition-all"
           title="Fit page"
         >
           <FiMaximize2 size={12} />

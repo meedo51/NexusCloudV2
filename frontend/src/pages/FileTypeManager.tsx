@@ -18,7 +18,7 @@ const categoryMeta: Record<string, { label: string; icon: any; color: string }> 
   audio: { label: 'Audio', icon: FiMusic, color: 'text-yellow' },
   archive: { label: 'Archives', icon: FiArchive, color: 'text-orange' },
   data: { label: 'Data', icon: FiLayers, color: 'text-blue' },
-  other: { label: 'Other', icon: FiType, color: 'text-white/40' },
+  other: { label: 'Other', icon: FiType, color: 'text-fg-subtle' },
 };
 
 const presetOptions = [
@@ -216,7 +216,7 @@ export default function FileTypeManager() {
         ].map(stat => (
           <div key={stat.label} className="glass-card rounded-2xl p-4 hover:bg-white/[0.04] transition-colors">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-white/40">{stat.label}</span>
+              <span className="text-xs text-fg-subtle">{stat.label}</span>
               <stat.icon size={16} className={stat.color} />
             </div>
             <div className="text-xl font-bold text-white">{stat.value}</div>
@@ -246,12 +246,12 @@ export default function FileTypeManager() {
       {/* Search & Filters */}
       <motion.div variants={itemVariants} className="flex flex-wrap gap-3 items-center">
         <div className="relative flex-1 min-w-[200px] max-w-xs">
-          <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={15} />
+          <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" size={15} />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search extensions..."
-            className="w-full pl-9 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
           />
         </div>
         <select
@@ -275,14 +275,14 @@ export default function FileTypeManager() {
         </select>
         <button
           onClick={() => setShowCustomModal(true)}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space text-sm font-semibold hover:shadow-lg hover:shadow-cyan/20 transition-all"
+          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space text-sm font-semibold hover:shadow-lg hover:shadow-cyan/20 transition-all"
         >
           <FiPlus size={15} />
           Add Custom
         </button>
         <button
           onClick={loadTypes}
-          className="p-2.5 rounded-xl glass hover:bg-white/5 text-white/40 hover:text-cyan transition-colors"
+          className="p-2.5 rounded-xl glass hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors"
           title="Refresh"
         >
           <FiRefreshCw size={15} className={loading ? 'animate-spin' : ''} />
@@ -307,7 +307,7 @@ export default function FileTypeManager() {
         <motion.div variants={containerVariants} className="space-y-3">
           {categoryKeys.map(cat => {
             const items = grouped[cat] || [];
-            const meta = categoryMeta[cat] || { label: cat, icon: FiFile, color: 'text-white/40' };
+            const meta = categoryMeta[cat] || { label: cat, icon: FiFile, color: 'text-fg-subtle' };
             const catEnabled = items.filter(t => t.enabled).length;
             if (items.length === 0) return null;
             return (
@@ -320,8 +320,8 @@ export default function FileTypeManager() {
                   <div className="flex items-center gap-3">
                     <meta.icon size={18} className={meta.color} />
                     <span className="text-sm font-semibold text-white">{meta.label}</span>
-                    <span className="text-xs text-white/30">{items.length} types</span>
-                    <span className={`text-xs font-medium ${catEnabled === items.length ? 'text-green' : catEnabled > 0 ? 'text-yellow' : 'text-white/20'}`}>
+                    <span className="text-xs text-fg-subtle">{items.length} types</span>
+                    <span className={`text-xs font-medium ${catEnabled === items.length ? 'text-green' : catEnabled > 0 ? 'text-yellow' : 'text-fg-subtle'}`}>
                       {catEnabled}/{items.length} enabled
                     </span>
                   </div>
@@ -330,14 +330,14 @@ export default function FileTypeManager() {
                       <button
                         onClick={e => { e.stopPropagation(); handleBulkCategory(cat, true); }}
                         disabled={bulkCategory === cat}
-                        className="px-2 py-1 rounded-lg text-[10px] font-medium text-green/60 hover:text-green hover:bg-white/5 transition-colors disabled:opacity-30"
+                        className="px-2 py-1 rounded-lg text-[11px] font-medium text-green/60 hover:text-green hover:bg-white/5 transition-colors disabled:opacity-30"
                       >
                         {bulkCategory === cat ? '...' : 'Enable All'}
                       </button>
                       <button
                         onClick={e => { e.stopPropagation(); handleBulkCategory(cat, false); }}
                         disabled={bulkCategory === cat}
-                        className="px-2 py-1 rounded-lg text-[10px] font-medium text-coral/60 hover:text-coral hover:bg-white/5 transition-colors disabled:opacity-30"
+                        className="px-2 py-1 rounded-lg text-[11px] font-medium text-coral/60 hover:text-coral hover:bg-white/5 transition-colors disabled:opacity-30"
                       >
                         Disable All
                       </button>
@@ -382,14 +382,14 @@ export default function FileTypeManager() {
 
                               <div className="relative flex items-center justify-between">
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <FileIcon icon={iconForExt(item.extension)} size={14} className={item.enabled ? 'text-cyan' : 'text-white/30'} />
+                                  <FileIcon icon={iconForExt(item.extension)} size={14} className={item.enabled ? 'text-cyan' : 'text-fg-subtle'} />
                                   <span className="text-xs font-mono font-medium text-white truncate">.{item.extension}</span>
                                 </div>
 
                                 {/* Toggle Switch */}
                                 <div className="relative flex-shrink-0">
                                   {toggling ? (
-                                    <FiRefreshCw size={12} className="animate-spin text-white/30" />
+                                    <FiRefreshCw size={12} className="animate-spin text-fg-subtle" />
                                   ) : (
                                     <button
                                       onClick={e => { e.stopPropagation(); handleToggle(item); }}
@@ -408,13 +408,13 @@ export default function FileTypeManager() {
                               </div>
 
                               {/* Extension name tooltip */}
-                              <div className="mt-1.5 text-[10px] text-white/30 truncate leading-tight">
+                              <div className="mt-1.5 text-[11px] text-fg-subtle truncate leading-tight">
                                 {item.name || item.extension}
                               </div>
 
                               {/* Delete custom button */}
                               {item.isCustom && (
-                                <button
+                                <button aria-label="Close" title="Close"
                                   onClick={e => {
                                     e.stopPropagation();
                                     setDeleteTarget(item);
@@ -455,7 +455,7 @@ export default function FileTypeManager() {
                   <FiPlus className="text-cyan" size={18} />
                   Add Custom Extension
                 </h3>
-                <button onClick={() => setShowCustomModal(false)} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+                <button aria-label="Close" title="Close" onClick={() => setShowCustomModal(false)} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
                   <FiX size={18} />
                 </button>
               </div>
@@ -463,12 +463,12 @@ export default function FileTypeManager() {
                 <div>
                   <label className="block text-sm text-white/60 mb-1">Extension *</label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30 font-mono text-sm">.</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle font-mono text-sm">.</span>
                     <input
                       value={customForm.extension}
                       onChange={e => setCustomForm({ ...customForm, extension: e.target.value.toLowerCase() })}
                       placeholder="e.g. myext"
-                      className="w-full pl-7 pr-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors font-mono"
+                      className="w-full pl-7 pr-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors font-mono"
                     />
                   </div>
                 </div>
@@ -478,7 +478,7 @@ export default function FileTypeManager() {
                     value={customForm.mimeType}
                     onChange={e => setCustomForm({ ...customForm, mimeType: e.target.value })}
                     placeholder="e.g. application/octet-stream"
-                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   />
                 </div>
                 <div>
@@ -487,7 +487,7 @@ export default function FileTypeManager() {
                     value={customForm.name}
                     onChange={e => setCustomForm({ ...customForm, name: e.target.value })}
                     placeholder="e.g. My Custom File"
-                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   />
                 </div>
                 <div>

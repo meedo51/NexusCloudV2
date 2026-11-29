@@ -75,7 +75,7 @@ export default function MoveDialog({ fileId, fileName, currentFolderId, onClose,
           >
             <FolderIcon size="sm" color="default" />
             <span className="truncate">{folder.name}</span>
-            {children.length > 0 && <FiChevronRight size={12} className="ml-auto text-white/20" />}
+            {children.length > 0 && <FiChevronRight size={12} className="ml-auto text-fg-subtle" />}
           </button>
           {children.length > 0 && (
             <div>{renderFolderTree(children, depth + 1)}</div>
@@ -103,7 +103,7 @@ export default function MoveDialog({ fileId, fileName, currentFolderId, onClose,
         >
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold">Move to folder</h3>
-            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+            <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
               <FiX size={18} />
             </button>
           </div>

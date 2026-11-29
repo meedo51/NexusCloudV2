@@ -23,7 +23,7 @@ export default function TableProperties({ editor }: TablePropertiesProps) {
 
   return (
     <div className="glass-strong rounded-xl border border-white/10 p-1.5 shadow-2xl whitespace-nowrap flex items-center gap-0.5">
-      <span className="text-[10px] text-white/30 px-1">Row</span>
+      <span className="text-[11px] text-fg-subtle px-1">Row</span>
       <button
         onMouseDown={(e) => { e.preventDefault(); addRowAbove(); }}
         className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
@@ -48,7 +48,7 @@ export default function TableProperties({ editor }: TablePropertiesProps) {
 
       <div className="w-px h-5 bg-white/10 mx-0.5" />
 
-      <span className="text-[10px] text-white/30 px-1">Col</span>
+      <span className="text-[11px] text-fg-subtle px-1">Col</span>
       <button
         onMouseDown={(e) => { e.preventDefault(); addColumnLeft(); }}
         className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
@@ -73,7 +73,7 @@ export default function TableProperties({ editor }: TablePropertiesProps) {
 
       <div className="w-px h-5 bg-white/10 mx-0.5" />
 
-      <span className="text-[10px] text-white/30 px-1">Cell</span>
+      <span className="text-[11px] text-fg-subtle px-1">Cell</span>
       <button
         onMouseDown={(e) => { e.preventDefault(); mergeCells(); }}
         className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"

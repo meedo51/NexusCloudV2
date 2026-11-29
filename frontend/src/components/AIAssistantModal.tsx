@@ -129,11 +129,11 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
               <div>
                 <h3 className="font-bold text-sm text-white flex items-center gap-1.5">
                   NexusAI Drive Assistant
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan/10 text-cyan border border-cyan/30">
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-cyan/10 text-cyan border border-cyan/30">
                     RAG v2.0
                   </span>
                 </h3>
-                <p className="text-[11px] text-white/40">Context-aware Q&A with your documents</p>
+                <p className="text-[11px] text-fg-subtle">Context-aware Q&A with your documents</p>
               </div>
             </div>
 
@@ -145,7 +145,7 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
               >
                 <FiPlus size={16} />
               </button>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={onClose}
                 className="p-2 rounded-xl glass hover:bg-white/10 text-white/60 hover:text-white transition-colors"
               >
@@ -175,11 +175,11 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
                     {/* Sources tags if available */}
                     {m.sources && m.sources.length > 0 && (
                       <div className="mt-2.5 pt-2 border-t border-white/10 space-y-1">
-                        <span className="text-[10px] font-mono text-cyan uppercase tracking-wider block">
+                        <span className="text-[11px] font-mono text-cyan uppercase tracking-wider block">
                           Cited Sources:
                         </span>
                         {m.sources.map((src, sIdx) => (
-                          <div key={sIdx} className="text-[10px] text-white/60 flex items-center gap-1">
+                          <div key={sIdx} className="text-[11px] text-white/60 flex items-center gap-1">
                             <FiFileText size={10} className="text-cyan shrink-0" />
                             <span className="font-semibold text-white/80">{src.fileName}</span>
                           </div>
@@ -187,7 +187,7 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
                       </div>
                     )}
                   </div>
-                  <span className="text-[9px] font-mono text-white/30 mt-1 px-1">
+                  <span className="text-[11px] font-mono text-fg-subtle mt-1 px-1">
                     {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
@@ -205,23 +205,23 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
 
           {/* Quick Prompts */}
           <div className="space-y-1.5 border-t border-white/5 pt-3">
-            <span className="text-[10px] font-mono text-white/40 uppercase tracking-wider">Quick Suggestions:</span>
+            <span className="text-[11px] font-mono text-fg-subtle uppercase tracking-wider">Quick Suggestions:</span>
             <div className="flex flex-wrap gap-1.5">
               <button
                 onClick={() => handleSend('Summarize all my recent documents and notes')}
-                className="text-[10px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-white/70 hover:text-cyan transition-colors"
+                className="text-[11px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-white/70 hover:text-cyan transition-colors"
               >
                 📋 Summarize recent docs
               </button>
               <button
                 onClick={() => handleSend('What projects or milestones are mentioned in my files?')}
-                className="text-[10px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-white/70 hover:text-cyan transition-colors"
+                className="text-[11px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-white/70 hover:text-cyan transition-colors"
               >
                 🎯 Find project milestones
               </button>
               <button
                 onClick={() => handleSend('Find any invoices, payments, or contracts')}
-                className="text-[10px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-white/70 hover:text-cyan transition-colors"
+                className="text-[11px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-white/70 hover:text-cyan transition-colors"
               >
                 💳 Find invoices & contracts
               </button>
@@ -236,9 +236,9 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
               value={inputMessage}
               onChange={e => setInputMessage(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSend()}
-              className="flex-1 px-4 py-3 rounded-2xl glass border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-cyan"
+              className="flex-1 px-4 py-3 rounded-2xl glass border border-white/10 text-xs text-white placeholder-white/50 focus:outline-none focus:border-cyan"
             />
-            <button
+            <button aria-label="Send" title="Send"
               onClick={() => handleSend()}
               disabled={!inputMessage.trim() || loading}
               className="p-3 rounded-2xl bg-gradient-to-r from-cyan to-blue-500 text-black font-bold shadow-lg shadow-cyan/20 disabled:opacity-30 disabled:cursor-not-allowed hover:scale-105 transition-all"

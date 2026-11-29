@@ -24,7 +24,7 @@ export default function PWAUpdatePrompt() {
               <div className="flex items-center gap-3 mt-3">
                 <button
                   onClick={() => updateSW(true)}
-                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-cyan to-cyan/80 text-space text-xs font-semibold hover:opacity-90 transition-opacity"
+                  className="px-4 py-1.5 rounded-lg bg-cyan hover:bg-cyan/85 text-space text-xs font-semibold hover:opacity-90 transition-opacity"
                 >
                   Refresh now
                 </button>
@@ -32,7 +32,7 @@ export default function PWAUpdatePrompt() {
             </div>
             <button
               onClick={() => updateSW(false)}
-              className="text-white/40 hover:text-white transition-colors flex-shrink-0"
+              className="text-fg-subtle hover:text-white transition-colors flex-shrink-0"
               aria-label="Dismiss update prompt"
             >
               <FiX size={16} />

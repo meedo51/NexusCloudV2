@@ -102,14 +102,14 @@ export default function NewFileModal({
                 </div>
                 <div>
                   <h3 className="text-white font-semibold text-lg">New File</h3>
-                  <p className="text-white/40 text-sm">
+                  <p className="text-fg-subtle text-sm">
                     {activeDirectoryId ? 'Create a file in current folder' : 'Create a file in root directory'}
                   </p>
                 </div>
-                <button
+                <button aria-label="Close" title="Close"
                   type="button"
                   onClick={onCancel}
-                  className="ml-auto p-1.5 rounded-lg hover:bg-white/5 text-white/30 hover:text-white/60 transition-all"
+                  className="ml-auto p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-white/60 transition-all"
                 >
                   <FiX size={18} />
                 </button>
@@ -120,7 +120,7 @@ export default function NewFileModal({
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-cyan/40 transition-all placeholder:text-white/20 mb-3"
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-cyan/40 transition-all placeholder:text-fg-subtle mb-3"
                 placeholder="filename.ext (e.g. notes.md, data.json)"
                 autoFocus
                 maxLength={255}
@@ -129,7 +129,7 @@ export default function NewFileModal({
               <textarea
                 value={content}
                 onChange={e => setContent(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-cyan/40 transition-all placeholder:text-white/20 mb-6 resize-none font-mono"
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-cyan/40 transition-all placeholder:text-fg-subtle mb-6 resize-none font-mono"
                 placeholder="File content (optional)..."
                 rows={3}
               />

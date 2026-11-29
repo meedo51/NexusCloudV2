@@ -50,7 +50,7 @@ export default function PublicUploadRequest() {
       <div className="gradient-mesh" />
       <div className="glass-strong rounded-3xl p-8 w-full max-w-sm text-center">
         <div className="animate-spin w-8 h-8 border-2 border-cyan border-t-transparent rounded-full mx-auto" />
-        <p className="text-white/40 mt-4">Loading...</p>
+        <p className="text-fg-subtle mt-4">Loading...</p>
       </div>
     </div>
   );
@@ -62,7 +62,7 @@ export default function PublicUploadRequest() {
         className="glass-strong rounded-3xl p-8 w-full max-w-sm text-center">
         <FiAlertCircle className="mx-auto text-coral mb-4" size={48} />
         <h2 className="text-xl font-bold text-white mb-2">Link Unavailable</h2>
-        <p className="text-white/40 text-sm">{error}</p>
+        <p className="text-fg-subtle text-sm">{error}</p>
       </motion.div>
     </div>
   );
@@ -74,7 +74,7 @@ export default function PublicUploadRequest() {
         className="glass-strong rounded-3xl p-8 w-full max-w-sm text-center">
         <FiCheck className="mx-auto text-cyan mb-4" size={48} />
         <h2 className="text-xl font-bold text-white mb-2">Upload Successful!</h2>
-        <p className="text-white/40 text-sm">Your file has been uploaded.</p>
+        <p className="text-fg-subtle text-sm">Your file has been uploaded.</p>
       </motion.div>
     </div>
   );
@@ -87,11 +87,11 @@ export default function PublicUploadRequest() {
         <div className="text-center mb-6">
           <FiUpload className="mx-auto text-cyan mb-3" size={40} />
           <h2 className="text-xl font-bold text-white">Upload Request</h2>
-          <p className="text-white/40 text-sm mt-1">Upload a file to this shared folder</p>
+          <p className="text-fg-subtle text-sm mt-1">Upload a file to this shared folder</p>
         </div>
 
         {info?.expiresAt && (
-          <div className="flex items-center gap-2 text-xs text-white/40 mb-6 justify-center">
+          <div className="flex items-center gap-2 text-xs text-fg-subtle mb-6 justify-center">
             <FiClock size={12} />
             Expires {new Date(info.expiresAt).toLocaleDateString()}
           </div>
@@ -99,14 +99,14 @@ export default function PublicUploadRequest() {
 
         <div className="space-y-4">
           <label className="flex flex-col items-center justify-center p-8 rounded-2xl glass border-2 border-dashed border-white/10 hover:border-cyan/30 cursor-pointer transition-colors">
-            <FiFile size={32} className="text-white/20 mb-2" />
+            <FiFile size={32} className="text-fg-subtle mb-2" />
             {selectedFile ? (
               <p className="text-sm text-cyan">{selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(1)} MB)</p>
             ) : (
               <>
-                <p className="text-sm text-white/40">Click to select a file</p>
+                <p className="text-sm text-fg-subtle">Click to select a file</p>
                 {info?.maxSizeBytes && (
-                  <p className="text-xs text-white/20 mt-1">Max size: {(info.maxSizeBytes / 1024 / 1024).toFixed(0)} MB</p>
+                  <p className="text-xs text-fg-subtle mt-1">Max size: {(info.maxSizeBytes / 1024 / 1024).toFixed(0)} MB</p>
                 )}
               </>
             )}

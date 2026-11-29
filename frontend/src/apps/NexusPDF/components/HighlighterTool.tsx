@@ -67,13 +67,13 @@ export default function HighlighterTool({
         <div className="w-px h-5 bg-white/10" />
         <button
           onClick={() => onApply()}
-          className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-500 text-black text-xs font-semibold hover:opacity-90"
+          className="px-2.5 py-1 rounded-lg bg-cyan hover:bg-cyan/85 text-space text-xs font-semibold hover:opacity-90"
         >
           Highlight
         </button>
-        <button
+        <button aria-label="Close" title="Close"
           onClick={onClose}
-          className="p-1 rounded-lg hover:bg-white/10 text-white/40"
+          className="p-1 rounded-lg hover:bg-white/10 text-fg-subtle"
         >
           <FiX size={14} />
         </button>

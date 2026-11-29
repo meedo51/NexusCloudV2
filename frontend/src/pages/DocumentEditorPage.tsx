@@ -160,7 +160,7 @@ export default function DocumentEditorPage() {
               className="w-6 h-6 border-2 border-cyan border-t-transparent rounded-full"
             />
           </div>
-          <p className="text-white/40 text-sm">Opening document...</p>
+          <p className="text-fg-subtle text-sm">Opening document...</p>
         </motion.div>
       </div>
     );
@@ -169,7 +169,7 @@ export default function DocumentEditorPage() {
   if (!document) {
     return (
       <div className="fixed inset-0 z-50 bg-[#0B0F19] flex items-center justify-center">
-        <p className="text-white/40">Document not found</p>
+        <p className="text-fg-subtle">Document not found</p>
       </div>
     );
   }
@@ -213,7 +213,7 @@ function TemplateGalleryPage({ onSelect, onSkip }: { onSelect: (t: DocumentTempl
       </motion.button>
 
       <h1 className="text-2xl font-semibold text-white mb-2">New Document</h1>
-      <p className="text-white/40 text-sm mb-8">Choose a template to get started</p>
+      <p className="text-fg-subtle text-sm mb-8">Choose a template to get started</p>
 
       <div className="mb-8">
         <button
@@ -226,7 +226,7 @@ function TemplateGalleryPage({ onSelect, onSkip }: { onSelect: (t: DocumentTempl
             </svg>
           </div>
           <p className="text-white font-medium">Blank Document</p>
-          <p className="text-white/30 text-xs mt-1">Start from scratch</p>
+          <p className="text-fg-subtle text-xs mt-1">Start from scratch</p>
         </button>
       </div>
 
@@ -248,7 +248,7 @@ function TemplateGalleryPage({ onSelect, onSkip }: { onSelect: (t: DocumentTempl
               </svg>
             </div>
             <p className="text-white text-sm font-medium">{template.name}</p>
-            <p className="text-white/30 text-xs mt-1 capitalize">{template.category}</p>
+            <p className="text-fg-subtle text-xs mt-1 capitalize">{template.category}</p>
           </motion.button>
         ))}
       </div>

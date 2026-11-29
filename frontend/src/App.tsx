@@ -5,36 +5,35 @@ import Layout from './components/Layout';
 import InstallPrompt from './components/InstallPrompt';
 import PWAUpdatePrompt from './components/PWAUpdatePrompt';
 import OfflineBanner from './components/OfflineBanner';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
-import SharedFile from './pages/SharedFile';
-import ShareManage from './pages/ShareManage';
-import Profile from './pages/Profile';
-import Trash from './pages/Trash';
-import SearchResults from './pages/SearchResults';
-import FavoritesPage from './pages/FavoritesPage';
-import ActivityLogPage from './pages/ActivityLogPage';
-import UploadRequestPage from './pages/UploadRequestPage';
-import PublicUploadRequest from './pages/PublicUploadRequest';
-import TwoFactorSetupPage from './pages/TwoFactorSetup';
-import WorkspaceDashboard from './pages/WorkspaceDashboard';
-import WorkspaceDetail from './pages/WorkspaceDetail';
-import WebDAVSettings from './pages/WebDAVSettings';
-import AdminDashboard from './pages/AdminDashboard';
-import ShareTarget from './pages/ShareTarget';
-import VaultPage from './pages/VaultPage';
-import AutomationsPage from './pages/AutomationsPage';
-import BackupsPage from './pages/BackupsPage';
-import GoogleDrivePage from './pages/GoogleDrivePage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
-import TermsOfServicePage from './pages/TermsOfServicePage';
-import LandingPage from './pages/LandingPage';
 import LoadingScreen from './components/LoadingScreen';
-import StudioSkeleton from './components/StudioSkeleton';
-import toast from 'react-hot-toast';
+import { ConfirmProvider } from './components/ui';
 
-// Lazy-loaded Nexus Studio Hub modules
+// Every page is loaded on demand: the first load only contains the app shell.
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const SharedFile = lazy(() => import('./pages/SharedFile'));
+const ShareManage = lazy(() => import('./pages/ShareManage'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Trash = lazy(() => import('./pages/Trash'));
+const SearchResults = lazy(() => import('./pages/SearchResults'));
+const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
+const ActivityLogPage = lazy(() => import('./pages/ActivityLogPage'));
+const UploadRequestPage = lazy(() => import('./pages/UploadRequestPage'));
+const PublicUploadRequest = lazy(() => import('./pages/PublicUploadRequest'));
+const TwoFactorSetupPage = lazy(() => import('./pages/TwoFactorSetup'));
+const WorkspaceDashboard = lazy(() => import('./pages/WorkspaceDashboard'));
+const WorkspaceDetail = lazy(() => import('./pages/WorkspaceDetail'));
+const WebDAVSettings = lazy(() => import('./pages/WebDAVSettings'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const ShareTarget = lazy(() => import('./pages/ShareTarget'));
+const VaultPage = lazy(() => import('./pages/VaultPage'));
+const AutomationsPage = lazy(() => import('./pages/AutomationsPage'));
+const BackupsPage = lazy(() => import('./pages/BackupsPage'));
+const GoogleDrivePage = lazy(() => import('./pages/GoogleDrivePage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const TermsOfServicePage = lazy(() => import('./pages/TermsOfServicePage'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 const FileEditor = lazy(() => import('./pages/FileEditor'));
 const DocumentEditorPage = lazy(() => import('./pages/DocumentEditorPage'));
 const DocumentsListPage = lazy(() => import('./pages/DocumentsListPage'));
@@ -57,17 +56,8 @@ function StoragePersistenceRequester() {
         const isPersisted = navigator.storage.persisted ? await navigator.storage.persisted() : false;
         if (isPersisted) return;
 
-        const granted = await navigator.storage.persist();
-        if (!granted) {
-          toast(
-            'Your offline workspace is currently residing in volatile storage and could be cleared by the OS.',
-            {
-              icon: '⚠️',
-              duration: 8000,
-              id: 'storage-volatile-warning',
-            }
-          );
-        }
+        // Ask once, silently. The result is shown in Profile -> Offline storage, not as a pop-up.
+        await navigator.storage.persist();
       } catch (err) {
         console.warn('[Storage] Persistence request failed:', err);
       }
@@ -129,13 +119,13 @@ function AppShortcuts() {
 
 export default function App() {
   return (
-    <>
+    <ConfirmProvider>
       <StoragePersistenceRequester />
       <AppShortcuts />
       <OfflineBanner />
       <InstallPrompt />
       <PWAUpdatePrompt />
-      <Suspense fallback={<StudioSkeleton />}>
+      <Suspense fallback={<LoadingScreen />}>
         <Routes>
           <Route path="/home" element={<LandingPage />} />
           <Route path="/about" element={<LandingPage />} />
@@ -186,6 +176,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-    </>
+    </ConfirmProvider>
   );
 }

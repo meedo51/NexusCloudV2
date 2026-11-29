@@ -143,18 +143,18 @@ export default function MediaAnnotationLayer({
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
                   <div className="flex items-center gap-1.5">
                     <span className="font-semibold text-white truncate">{ann.displayName || ann.username || 'User'}</span>
-                    <span className="text-[10px] text-white/40">{new Date(ann.createdAt).toLocaleDateString()}</span>
+                    <span className="text-[11px] text-fg-subtle">{new Date(ann.createdAt).toLocaleDateString()}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleResolve(ann.id, ann.resolved)}
-                      className={`p-1 rounded-lg text-[10px] flex items-center gap-1 ${
-                        ann.resolved ? 'text-green-400 bg-green-500/10' : 'text-white/40 hover:text-white'
+                      className={`p-1 rounded-lg text-[11px] flex items-center gap-1 ${
+                        ann.resolved ? 'text-green-400 bg-green-500/10' : 'text-fg-subtle hover:text-white'
                       }`}
                     >
                       <FiCheck size={12} /> {ann.resolved ? 'Resolved' : 'Resolve'}
                     </button>
-                    <button onClick={() => handleDelete(ann.id)} className="p-1 text-red-400 hover:text-red-300">
+                    <button aria-label="Delete" title="Delete" onClick={() => handleDelete(ann.id)} className="p-1 text-red-400 hover:text-red-300">
                       <FiTrash2 size={12} />
                     </button>
                   </div>
@@ -167,7 +167,7 @@ export default function MediaAnnotationLayer({
                   <div className="space-y-2 pt-2 border-t border-white/5 max-h-32 overflow-y-auto custom-scrollbar">
                     {ann.replies.map(r => (
                       <div key={r.id} className="p-2 rounded-xl glass text-[11px] space-y-1">
-                        <div className="flex justify-between text-[9px] text-white/40">
+                        <div className="flex justify-between text-[11px] text-fg-subtle">
                           <span className="font-semibold text-cyan">{r.displayName || r.username}</span>
                           <span>{new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
@@ -187,7 +187,7 @@ export default function MediaAnnotationLayer({
                     onKeyDown={e => e.key === 'Enter' && handleAddReply(ann.id)}
                     className="flex-1 px-3 py-1.5 rounded-xl glass border border-white/10 text-xs text-white focus:outline-none focus:border-cyan"
                   />
-                  <button
+                  <button aria-label="Send" title="Send"
                     onClick={() => handleAddReply(ann.id)}
                     className="p-2 rounded-xl bg-cyan/20 text-cyan hover:bg-cyan/30"
                   >
@@ -208,7 +208,7 @@ export default function MediaAnnotationLayer({
           onClick={e => e.stopPropagation()}
         >
           <div className="w-6 h-6 rounded-full bg-pink-500 animate-ping absolute inset-0 -m-0.5 opacity-50" />
-          <div className="w-5 h-5 rounded-full bg-pink-500 text-white font-bold text-[10px] flex items-center justify-center shadow-lg" />
+          <div className="w-5 h-5 rounded-full bg-pink-500 text-white font-bold text-[11px] flex items-center justify-center shadow-lg" />
 
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 10 }}
@@ -217,7 +217,7 @@ export default function MediaAnnotationLayer({
           >
             <div className="flex justify-between items-center text-xs font-semibold text-white">
               <span>Drop Pinpoint Comment</span>
-              <button onClick={() => setNewCommentPos(null)} className="text-white/40 hover:text-white">
+              <button aria-label="Close" title="Close" onClick={() => setNewCommentPos(null)} className="text-fg-subtle hover:text-white">
                 <FiX size={14} />
               </button>
             </div>
@@ -232,13 +232,13 @@ export default function MediaAnnotationLayer({
             <div className="flex justify-end gap-1.5">
               <button
                 onClick={() => setNewCommentPos(null)}
-                className="px-2.5 py-1 text-[10px] text-white/40 hover:text-white"
+                className="px-2.5 py-1 text-[11px] text-fg-subtle hover:text-white"
               >
                 Cancel
               </button>
               <button
                 onClick={handleCreateAnnotation}
-                className="px-3 py-1 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-semibold text-[10px] shadow-md"
+                className="px-3 py-1 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-[11px] shadow-md"
               >
                 Post Pin
               </button>

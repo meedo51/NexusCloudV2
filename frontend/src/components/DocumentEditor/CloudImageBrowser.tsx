@@ -93,7 +93,7 @@ export default function CloudImageBrowser({ onInsert }: CloudImageBrowserProps) 
   if (error) {
     return (
       <div className="text-center py-8">
-        <p className="text-white/40 text-sm mb-3">{error}</p>
+        <p className="text-fg-subtle text-sm mb-3">{error}</p>
         <button
           onMouseDown={(e) => { e.preventDefault(); fetchContents(currentFolderId); }}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white text-sm hover:bg-white/15 transition-all"
@@ -114,13 +114,13 @@ export default function CloudImageBrowser({ onInsert }: CloudImageBrowserProps) 
 
       {/* Toolbar */}
       <div className="flex items-center justify-between">
-        <p className="text-xs text-white/30">
+        <p className="text-xs text-fg-subtle">
           {images.length} image{images.length !== 1 ? 's' : ''}
           {folders.length > 0 && ` \u00B7 ${folders.length} folder${folders.length !== 1 ? 's' : ''}`}
         </p>
         <button
           onMouseDown={(e) => { e.preventDefault(); fetchContents(currentFolderId); }}
-          className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-white/5 transition-all"
+          className="p-1.5 rounded-lg text-fg-subtle hover:text-white hover:bg-white/5 transition-all"
           title="Refresh"
         >
           <FiRefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -132,17 +132,17 @@ export default function CloudImageBrowser({ onInsert }: CloudImageBrowserProps) 
         {folders.length === 0 && images.length === 0 && !loading && (
           <div className="text-center py-8">
             <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center mx-auto mb-4">
-              <FiImage size={28} className="text-white/20" />
+              <FiImage size={28} className="text-fg-subtle" />
             </div>
             <p className="text-white/50 text-sm mb-2">No images found</p>
-            <p className="text-white/20 text-xs">Upload images to your files to see them here</p>
+            <p className="text-fg-subtle text-xs">Upload images to your files to see them here</p>
           </div>
         )}
 
         {/* Folders grid */}
         {folders.length > 0 && (
           <div className="mb-3">
-            <p className="text-[10px] font-medium text-white/30 uppercase tracking-wider mb-2 px-1">
+            <p className="text-[11px] font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">
               Folders
             </p>
             <div className="grid grid-cols-3 gap-2">
@@ -161,7 +161,7 @@ export default function CloudImageBrowser({ onInsert }: CloudImageBrowserProps) 
         {images.length > 0 && (
           <div>
             {folders.length > 0 && (
-              <p className="text-[10px] font-medium text-white/30 uppercase tracking-wider mb-2 px-1">
+              <p className="text-[11px] font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">
                 Images
               </p>
             )}

@@ -116,7 +116,7 @@ export default function UploadZone({ folderId, onUploadComplete }: UploadZonePro
               ? 'Drop files here'
               : 'Drag & drop files here'}
           </p>
-          <p className="text-sm text-white/40 mt-1">or click to browse</p>
+          <p className="text-sm text-fg-subtle mt-1">or click to browse</p>
         </div>
       </div>
 
@@ -136,7 +136,7 @@ export default function UploadZone({ folderId, onUploadComplete }: UploadZonePro
           >
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-white/60">{uploads.length} file(s)</span>
-              <button onClick={clearUploads} className="text-xs text-white/40 hover:text-coral">
+              <button onClick={clearUploads} className="text-xs text-fg-subtle hover:text-coral">
                 Clear
               </button>
             </div>
@@ -165,7 +165,7 @@ export default function UploadZone({ folderId, onUploadComplete }: UploadZonePro
                     />
                   </div>
                 </div>
-                <span className="text-xs text-white/40 w-10 text-right">
+                <span className="text-xs text-fg-subtle w-10 text-right">
                   {u.status === 'done' ? '100%' : `${u.progress}%`}
                 </span>
               </div>

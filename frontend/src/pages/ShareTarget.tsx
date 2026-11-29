@@ -34,7 +34,7 @@ export default function ShareTarget() {
           <p className="text-sm text-white/50 mb-6">You need to sign in to save shared content.</p>
           <button
             onClick={() => navigate(`/login?redirect=${encodeURIComponent('/share-target')}`)}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space font-semibold text-sm hover:opacity-90 transition-opacity"
+            className="px-5 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-sm hover:opacity-90 transition-opacity"
           >
             Sign in
           </button>
@@ -77,7 +77,7 @@ export default function ShareTarget() {
           </div>
           <button
             onClick={() => navigate('/')}
-            className="text-white/40 hover:text-white transition-colors"
+            className="text-fg-subtle hover:text-white transition-colors"
             aria-label="Cancel"
           >
             <FiX size={18} />
@@ -97,14 +97,14 @@ export default function ShareTarget() {
           value={notes}
           onChange={e => setNotes(e.target.value)}
           placeholder="Add notes (optional)"
-          className="w-full h-20 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-cyan/50 placeholder:text-white/30 resize-none"
+          className="w-full h-20 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-cyan/50 placeholder:text-fg-subtle resize-none"
         />
 
         <div className="flex items-center gap-3">
           <button
             onClick={saveLink}
             disabled={!hasContent}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space font-semibold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             Save link <FiArrowRight size={14} />
           </button>

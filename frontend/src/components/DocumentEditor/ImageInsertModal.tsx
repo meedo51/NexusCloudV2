@@ -124,9 +124,9 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
             <FiImageIcon size={18} className="text-[var(--editor-active)]" />
             <h2 className="text-white font-medium text-sm">Insert Image</h2>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onMouseDown={(e) => { e.preventDefault(); onClose(); }}
-            className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-white transition-colors"
+            className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-white transition-colors"
           >
             <FiX size={16} />
           </button>
@@ -141,7 +141,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
               className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-all ${
                 activeTab === tab.id
                   ? 'text-[var(--editor-active)] border-b-2 border-[var(--editor-active)] bg-[var(--editor-active-bg)]'
-                  : 'text-white/40 hover:text-white hover:bg-white/5'
+                  : 'text-fg-subtle hover:text-white hover:bg-white/5'
               }`}
             >
               <tab.icon size={14} />
@@ -161,7 +161,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                   onChange={e => setUrlInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleUrlInsert()}
                   placeholder="https://example.com/image.jpg"
-                  className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/20 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/50 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
                   autoFocus
                 />
                 <input
@@ -169,7 +169,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                   value={altText}
                   onChange={e => setAltText(e.target.value)}
                   placeholder="Alt text (optional)"
-                  className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/20 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/50 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
                 />
                 {urlInput && (
                   <div className="relative rounded-xl overflow-hidden border border-white/5 bg-white/5 aspect-video flex items-center justify-center">
@@ -201,9 +201,9 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                     dragOver ? 'border-[var(--editor-active)] bg-[var(--editor-active-bg)]' : 'border-white/10 hover:border-white/20'
                   }`}
                 >
-                  <FiUpload size={32} className="mx-auto mb-3 text-white/20" />
+                  <FiUpload size={32} className="mx-auto mb-3 text-fg-subtle" />
                   <p className="text-white/50 text-sm mb-2">Drag & drop an image here</p>
-                  <p className="text-white/20 text-xs mb-4">JPEG, PNG, GIF, WebP, SVG max 5MB</p>
+                  <p className="text-fg-subtle text-xs mb-4">JPEG, PNG, GIF, WebP, SVG max 5MB</p>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -230,7 +230,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                       value={altText}
                       onChange={e => setAltText(e.target.value)}
                       placeholder="Alt text (optional)"
-                      className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/20 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/50 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
                     />
                     <button
                       onMouseDown={(e) => { e.preventDefault(); handleUploadInsert(); }}
@@ -258,7 +258,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                     onChange={e => setUnsplashQuery(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && searchUnsplash()}
                     placeholder="Search free images..."
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/20 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
+                    className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/50 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
                     autoFocus
                   />
                   <button
@@ -296,7 +296,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                 )}
 
                 {!unsplashLoading && unsplashResults.length === 0 && !unsplashQuery && (
-                  <p className="text-white/30 text-sm text-center py-8">Search millions of free images</p>
+                  <p className="text-fg-subtle text-sm text-center py-8">Search millions of free images</p>
                 )}
               </motion.div>
             )}

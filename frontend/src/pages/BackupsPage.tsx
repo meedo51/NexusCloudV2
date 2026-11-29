@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { backupApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { BackupEntry, DatabaseBackupSettings } from '../types';
+import { Page, PageHeader, Button, Card, useConfirm } from '../components/ui';
 
 function formatBytes(n: number): string {
   if (!n) return '—';
@@ -17,7 +18,7 @@ function formatBytes(n: number): string {
 function StatusBadge({ b }: { b: BackupEntry }) {
   if (b.status === 'running') return <span className="text-amber-300 flex items-center gap-1 font-semibold"><FiLoader size={12} className="animate-spin" /> running</span>;
   if (b.status === 'failed') return <span className="text-red-400 flex items-center gap-1 font-semibold" title={b.error || ''}><FiAlertTriangle size={12} /> failed</span>;
-  if (b.scope === 'legacy') return <span className="text-white/40 flex items-center gap-1" title="Created by an older version: placeholder only, not a real backup"><FiAlertTriangle size={12} /> placeholder</span>;
+  if (b.scope === 'legacy') return <span className="text-fg-subtle flex items-center gap-1" title="Created by an older version: placeholder only, not a real backup"><FiAlertTriangle size={12} /> placeholder</span>;
   return <span className="text-emerald-400 flex items-center gap-1 font-semibold"><FiCheckCircle size={12} /> completed</span>;
 }
 
@@ -42,6 +43,7 @@ export default function BackupsPage() {
   const [settings, setSettings] = useState<DatabaseBackupSettings | null>(null);
   const [adminBlocked, setAdminBlocked] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   const load = useCallback(async () => {
     try { setExportsList(await backupApi.listExports()); } catch { toast.error('Failed to load exports'); }
@@ -81,7 +83,13 @@ export default function BackupsPage() {
   };
 
   const remove = async (b: BackupEntry) => {
-    if (!window.confirm(`Delete ${b.filename}?`)) return;
+    const ok = await confirm({
+      title: `Delete ${b.filename}?`,
+      message: b.fileId ? 'The copy saved in your drive is kept.' : 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       if (b.scope === 'user_export') await backupApi.deleteExport(b.id); else await backupApi.deleteDatabase(b.id);
       toast.success('Deleted'); await load();
@@ -89,25 +97,24 @@ export default function BackupsPage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="border-b border-white/5 pb-5">
-        <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan via-purple-400 to-pink-400 bg-clip-text text-transparent flex items-center gap-2">
-          <FiHardDrive /> Backups &amp; Export
-        </h1>
-        <p className="text-white/40 text-sm mt-1">Download a complete copy of your data{isAdmin ? ', and manage server database backups' : ''}.</p>
-      </div>
+    <Page>
+      <PageHeader
+        icon={<FiHardDrive size={20} />}
+        title="Backups & export"
+        subtitle={`Download a complete copy of your data${isAdmin ? ', and manage server database backups' : ''}.`}
+      />
 
       {/* ------------- Export my data ------------- */}
-      <section className="glass-strong rounded-3xl p-6 border border-white/5 space-y-4">
+      <Card className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-bold text-sm text-white flex items-center gap-2"><FiPackage className="text-cyan" /> Export my data</h3>
-            <p className="text-xs text-white/40 mt-1">A zip with all your files (in their folders), your NexusDocs documents and a metadata file. It is saved to your drive when you have enough free space.</p>
+            <h2 className="font-semibold text-base text-white flex items-center gap-2"><FiPackage className="text-cyan" aria-hidden /> Export my data</h2>
+            <p className="text-sm text-fg-muted mt-1">A zip with all your files (in their folders), your documents and a metadata file. It is saved to your drive when you have enough free space.</p>
           </div>
-          <button onClick={startExport} disabled={busy === 'export' || exportsList.some(e => e.status === 'running')}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-blue-500 text-black font-semibold text-xs shadow-lg shadow-cyan/20 hover:scale-105 disabled:opacity-50 transition-all flex items-center gap-2 shrink-0">
-            <FiPlus size={16} /> Export my data
-          </button>
+          <Button variant="primary" icon={<FiPlus size={16} />} onClick={startExport} loading={busy === 'export'}
+            disabled={exportsList.some(e => e.status === 'running')} className="shrink-0">
+            Export my data
+          </Button>
         </div>
         <BackupTable
           rows={exportsList}
@@ -120,24 +127,24 @@ export default function BackupsPage() {
             </>
           )}
         />
-      </section>
+      </Card>
 
       {/* ------------- Database backups (admins) ------------- */}
       {isAdmin && (
-        <section className="glass-strong rounded-3xl p-6 border border-white/5 space-y-4">
+        <Card className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold text-sm text-white flex items-center gap-2"><FiDatabase className="text-purple-400" /> Database backups <span className="text-[10px] text-white/30 font-normal">(admins)</span></h3>
-              <p className="text-xs text-white/40 mt-1">
+              <h2 className="font-semibold text-base text-white flex items-center gap-2"><FiDatabase className="text-cyan" aria-hidden /> Database backups <span className="text-xs text-fg-subtle font-normal">(admins)</span></h2>
+              <p className="text-sm text-fg-muted mt-1">
                 Full PostgreSQL dumps (pg_dump custom format), stored in {settings?.storage === 's3' ? 'Object Storage' : 'server storage'}.
                 {settings && (settings.intervalHours > 0 ? ` Automatic every ${settings.intervalHours} h, keeping the latest ${settings.retention}.` : ' Automatic backups are disabled.')}
                 {' '}File contents live in storage and are not part of these dumps.
               </p>
             </div>
-            <button onClick={startDbBackup} disabled={!!adminBlocked || busy === 'db' || settings?.running || dbBackups.some(b => b.status === 'running')}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-semibold text-xs shadow-lg hover:scale-105 disabled:opacity-50 transition-all flex items-center gap-2 shrink-0">
-              <FiPlus size={16} /> Back up now
-            </button>
+            <Button variant="primary" icon={<FiPlus size={16} />} onClick={startDbBackup} loading={busy === 'db'}
+              disabled={!!adminBlocked || settings?.running || dbBackups.some(b => b.status === 'running')} className="shrink-0">
+              Back up now
+            </Button>
           </div>
           {adminBlocked ? (
             <p className="text-sm text-amber-300 flex items-center gap-2"><FiAlertTriangle /> {adminBlocked} <Link to="/2fa" className="underline">Set up 2FA</Link></p>
@@ -153,17 +160,17 @@ export default function BackupsPage() {
               )}
             />
           )}
-        </section>
+        </Card>
       )}
-    </div>
+    </Page>
   );
 }
 
 function BackupTable({ rows, empty, renderActions }: { rows: BackupEntry[]; empty: string; renderActions: (b: BackupEntry) => React.ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-white/5 bg-black/40">
-      <table className="w-full text-left text-xs font-mono text-white/80">
-        <thead className="bg-white/5 text-white/40 text-[10px]">
+      <table className="w-full text-left text-sm text-fg">
+        <thead className="bg-white/5 text-fg-subtle text-xs">
           <tr>
             <th className="p-3.5">File</th>
             <th className="p-3.5">Type</th>
@@ -178,18 +185,18 @@ function BackupTable({ rows, empty, renderActions }: { rows: BackupEntry[]; empt
             <tr key={b.id} className="hover:bg-white/5 align-top">
               <td className="p-3.5">
                 <span className="font-bold text-cyan break-all">{b.filename}</span>
-                {b.error && b.status !== 'failed' && <p className="text-[10px] text-amber-300 mt-1 font-sans">{b.error}</p>}
-                {b.status === 'failed' && b.error && <p className="text-[10px] text-red-300 mt-1 font-sans break-all">{b.error}</p>}
+                {b.error && b.status !== 'failed' && <p className="text-[11px] text-amber-300 mt-1 font-sans">{b.error}</p>}
+                {b.status === 'failed' && b.error && <p className="text-[11px] text-red-300 mt-1 font-sans break-all">{b.error}</p>}
               </td>
               <td className="p-3.5 capitalize text-white/60">{b.type}</td>
               <td className="p-3.5">{formatBytes(b.size)}</td>
               <td className="p-3.5"><StatusBadge b={b} /></td>
-              <td className="p-3.5 text-white/40">{new Date(b.createdAt).toLocaleString()}</td>
+              <td className="p-3.5 text-fg-subtle">{new Date(b.createdAt).toLocaleString()}</td>
               <td className="p-3.5 text-right"><div className="flex items-center justify-end gap-2">{renderActions(b)}</div></td>
             </tr>
           ))}
           {rows.length === 0 && (
-            <tr><td colSpan={6} className="p-6 text-center text-white/30">{empty}</td></tr>
+            <tr><td colSpan={6} className="p-6 text-center text-fg-subtle">{empty}</td></tr>
           )}
         </tbody>
       </table>

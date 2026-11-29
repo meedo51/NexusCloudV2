@@ -28,7 +28,7 @@ export const QuotaExceededModal: React.FC<QuotaExceededModalProps> = ({ t, messa
         <div className="flex-1 space-y-1">
           <div className="flex items-center justify-between">
             <h4 className="font-semibold text-sm text-red-300">Storage Quota Exceeded</h4>
-            <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-red-500/30 text-red-300">
+            <span className="text-[11px] font-semibold uppercase px-1.5 py-0.5 rounded bg-red-500/30 text-red-300">
               Uploads Paused
             </span>
           </div>
@@ -63,7 +63,7 @@ export const QuotaExceededModal: React.FC<QuotaExceededModalProps> = ({ t, messa
             <button
               type="button"
               onClick={() => toast.dismiss(t.id)}
-              className="px-2.5 py-1.5 text-white/40 hover:text-white/70 text-xs transition"
+              className="px-2.5 py-1.5 text-fg-subtle hover:text-white/70 text-xs transition"
             >
               Dismiss
             </button>

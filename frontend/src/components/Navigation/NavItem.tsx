@@ -44,14 +44,14 @@ export default function NavItem({
         {icon && <span className="w-4 h-4 shrink-0 flex items-center justify-center">{icon}</span>}
         <span className="flex-1 text-left truncate">{label}</span>
         {badge && (
-          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0 ${
-            placeholder ? 'bg-white/5 text-white/30' : 'bg-cyan/10 text-cyan'
+          <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded-full shrink-0 ${
+            placeholder ? 'bg-white/5 text-fg-subtle' : 'bg-cyan/10 text-cyan'
           }`}>
             {badge}
           </span>
         )}
         {hasExpand && (
-          <span className="shrink-0 text-white/20">
+          <span className="shrink-0 text-fg-subtle">
             {expanded ? <FiChevronDown size={12} /> : <FiChevronRight size={12} />}
           </span>
         )}

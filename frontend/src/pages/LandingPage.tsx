@@ -44,7 +44,7 @@ export default function LandingPage() {
               <span className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-cyan via-blue-400 to-indigo-300 bg-clip-text text-transparent">
                 NexusCloud
               </span>
-              <span className="text-[10px] text-cyan uppercase tracking-wider font-semibold">Local-First Cloud Workspace</span>
+              <span className="text-[11px] text-cyan uppercase tracking-wider font-semibold">Local-First Cloud Workspace</span>
             </div>
           </Link>
 
@@ -61,7 +61,7 @@ export default function LandingPage() {
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-blue-500 text-space font-bold text-sm hover:shadow-lg hover:shadow-cyan/25 hover:opacity-95 transition-all flex items-center gap-2"
+                className="px-5 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-bold text-sm hover:shadow-lg hover:shadow-cyan/25 hover:opacity-95 transition-all flex items-center gap-2"
               >
                 Open Workspace <FiArrowRight size={15} />
               </Link>
@@ -75,7 +75,7 @@ export default function LandingPage() {
                 </Link>
                 <Link
                   to="/register"
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-blue-500 text-space font-bold text-sm hover:shadow-lg hover:shadow-cyan/25 hover:opacity-95 transition-all"
+                  className="px-5 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-bold text-sm hover:shadow-lg hover:shadow-cyan/25 hover:opacity-95 transition-all"
                 >
                   Create Account
                 </Link>
@@ -112,7 +112,7 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
               <Link
                 to={isAuthenticated ? "/dashboard" : "/login"}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan via-cyan to-blue-500 text-space font-bold text-base hover:shadow-xl hover:shadow-cyan/20 hover:opacity-95 transition-all flex items-center justify-center gap-2 group"
+                className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-bold text-base hover:shadow-xl hover:shadow-cyan/20 hover:opacity-95 transition-all flex items-center justify-center gap-2 group"
               >
                 {isAuthenticated ? "Launch Dashboard" : "Get Started Free"}
                 <FiArrowRight className="group-hover:translate-x-1 transition-transform" size={18} />
@@ -399,7 +399,7 @@ export default function LandingPage() {
             />
             <div>
               <span className="font-bold text-white text-sm">NexusCloud</span>
-              <p className="text-[11px] text-white/40">© {new Date().getFullYear()} NexusCloud. All rights reserved.</p>
+              <p className="text-[11px] text-fg-subtle">© {new Date().getFullYear()} NexusCloud. All rights reserved.</p>
             </div>
           </div>
 

@@ -149,14 +149,14 @@ export default function TeamsPage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto w-full space-y-6">
       {/* Header & Board Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-amber-400 via-orange-400 to-cyan-400 bg-clip-text text-transparent">
-            NexusTeams Hub
+          <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">
+            Boards
           </h1>
-          <p className="text-white/40 text-sm mt-1">Project Kanban boards, tasks, milestones, and team productivity</p>
+          <p className="text-sm text-fg-muted mt-1">Plan work on Kanban boards with cards and checklists.</p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -216,14 +216,14 @@ export default function TeamsPage() {
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: col.color }} />
                   <h3 className="font-semibold text-xs text-white uppercase tracking-wider">{col.title}</h3>
-                  <span className="text-[10px] text-white/40 px-1.5 py-0.5 rounded-full bg-white/5">
+                  <span className="text-[11px] text-fg-subtle px-1.5 py-0.5 rounded-full bg-white/5">
                     {colCards.length}
                   </span>
                 </div>
 
-                <button
+                <button aria-label="Add" title="Add"
                   onClick={() => setAddingCardColId(addingCardColId === col.id ? null : col.id)}
-                  className="p-1 rounded-lg hover:bg-white/10 text-white/40 hover:text-white"
+                  className="p-1 rounded-lg hover:bg-white/10 text-fg-subtle hover:text-white"
                 >
                   <FiPlus size={14} />
                 </button>
@@ -244,13 +244,13 @@ export default function TeamsPage() {
                   <div className="flex justify-end gap-1.5">
                     <button
                       onClick={() => setAddingCardColId(null)}
-                      className="px-2.5 py-1 text-[10px] text-white/40 hover:text-white"
+                      className="px-2.5 py-1 text-[11px] text-fg-subtle hover:text-white"
                     >
                       Cancel
                     </button>
                     <button
                       onClick={() => handleAddCard(col.id)}
-                      className="px-3 py-1 rounded-lg bg-cyan text-black font-semibold text-[10px]"
+                      className="px-3 py-1 rounded-lg bg-cyan text-black font-semibold text-[11px]"
                     >
                       Add
                     </button>
@@ -288,7 +288,7 @@ export default function TeamsPage() {
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border uppercase ${PRIORITY_COLORS[card.priority] || PRIORITY_COLORS.medium}`}>
+                        <span className={`text-[11px] font-mono px-2 py-0.5 rounded-full border uppercase ${PRIORITY_COLORS[card.priority] || PRIORITY_COLORS.medium}`}>
                           {card.priority}
                         </span>
 
@@ -297,7 +297,7 @@ export default function TeamsPage() {
                           onClick={e => e.stopPropagation()}
                           onChange={e => moveCardColumn(card.id, e.target.value)}
                           value={col.id}
-                          className="text-[10px] bg-black/40 text-white/40 hover:text-white border border-white/10 rounded px-1.5 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="text-[11px] bg-black/40 text-fg-subtle hover:text-white border border-white/10 rounded px-1.5 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           {columns.map(c => (
                             <option key={c.id} value={c.id} className="bg-slate-900 text-white">
@@ -310,13 +310,13 @@ export default function TeamsPage() {
                       <h4 className="text-xs font-medium text-white/90 leading-snug">{card.title}</h4>
 
                       {card.description && (
-                        <p className="text-[11px] text-white/40 line-clamp-2">{card.description}</p>
+                        <p className="text-[11px] text-fg-subtle line-clamp-2">{card.description}</p>
                       )}
 
                       {/* Checklist progress */}
                       {checklistTotal > 0 && (
                         <div className="space-y-1">
-                          <div className="flex items-center justify-between text-[10px] text-white/40">
+                          <div className="flex items-center justify-between text-[11px] text-fg-subtle">
                             <span className="flex items-center gap-1">
                               <FiCheckSquare size={11} className="text-cyan" /> {checklistDone}/{checklistTotal}
                             </span>
@@ -354,14 +354,14 @@ export default function TeamsPage() {
                 onChange={e => setActiveCard({ ...activeCard, title: e.target.value })}
                 className="text-base font-bold text-white bg-transparent border-b border-transparent hover:border-white/20 focus:border-cyan focus:outline-none w-full mr-4"
               />
-              <button onClick={() => setShowCardModal(false)} className="text-white/40 hover:text-white">
+              <button aria-label="Close" title="Close" onClick={() => setShowCardModal(false)} className="text-fg-subtle hover:text-white">
                 <FiX size={18} />
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] text-white/40 uppercase">Priority:</label>
+                <label className="text-[11px] text-fg-subtle uppercase">Priority:</label>
                 <select
                   value={activeCard.priority}
                   onChange={e => setActiveCard({ ...activeCard, priority: e.target.value as any })}
@@ -375,7 +375,7 @@ export default function TeamsPage() {
               </div>
 
               <div>
-                <label className="text-[10px] text-white/40 uppercase">Column Status:</label>
+                <label className="text-[11px] text-fg-subtle uppercase">Column Status:</label>
                 <select
                   value={activeCard.columnId}
                   onChange={e => setActiveCard({ ...activeCard, columnId: e.target.value })}
@@ -391,7 +391,7 @@ export default function TeamsPage() {
             </div>
 
             <div>
-              <label className="text-[10px] text-white/40 uppercase">Description:</label>
+              <label className="text-[11px] text-fg-subtle uppercase">Description:</label>
               <textarea
                 rows={3}
                 value={activeCard.description || ''}
@@ -403,7 +403,7 @@ export default function TeamsPage() {
 
             {/* Checklist */}
             <div className="space-y-2">
-              <label className="text-[10px] text-white/40 uppercase flex items-center justify-between">
+              <label className="text-[11px] text-fg-subtle uppercase flex items-center justify-between">
                 <span>Checklist Items:</span>
               </label>
 
@@ -420,7 +420,7 @@ export default function TeamsPage() {
                       }}
                       className="accent-cyan"
                     />
-                    <span className={`flex-1 ${item.done ? 'line-through text-white/40' : 'text-white'}`}>
+                    <span className={`flex-1 ${item.done ? 'line-through text-fg-subtle' : 'text-white'}`}>
                       {item.text}
                     </span>
                     <button
@@ -482,7 +482,7 @@ export default function TeamsPage() {
                 </button>
                 <button
                   onClick={handleSaveCardModal}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-blue-500 text-black font-semibold text-xs shadow-md"
+                  className="px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-xs shadow-md"
                 >
                   Save Changes
                 </button>
@@ -502,7 +502,7 @@ export default function TeamsPage() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-white">Create Kanban Board</h3>
-              <button onClick={() => setShowNewBoard(false)} className="text-white/40 hover:text-white">
+              <button aria-label="Close" title="Close" onClick={() => setShowNewBoard(false)} className="text-fg-subtle hover:text-white">
                 <FiX size={18} />
               </button>
             </div>
@@ -530,7 +530,7 @@ export default function TeamsPage() {
               </button>
               <button
                 onClick={handleCreateBoard}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-black font-semibold text-xs shadow-md"
+                className="px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-xs shadow-md"
               >
                 Create Board
               </button>

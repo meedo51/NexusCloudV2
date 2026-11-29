@@ -156,7 +156,7 @@ export default function SharedFile() {
           <div className="w-16 h-16 rounded-2xl bg-cyan/10 flex items-center justify-center mx-auto mb-4 animate-pulse">
             <FiFile size={28} className="text-cyan/60" />
           </div>
-          <p className="text-white/40">Loading...</p>
+          <p className="text-fg-subtle">Loading...</p>
         </div>
       </div>
     );
@@ -190,7 +190,7 @@ export default function SharedFile() {
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
             <input type="password" value={password} onChange={e => setPassword(e.target.value)}
               placeholder="Enter password"
-              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors" autoFocus />
+              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors" autoFocus />
             <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-coral to-coral/80 text-white font-semibold hover:opacity-90 transition-opacity">
               Unlock
             </button>
@@ -249,7 +249,7 @@ export default function SharedFile() {
               <FiFolder size={24} className="text-cyan" />
               <div>
                 <h2 className="text-lg font-bold">{data.folder?.name || 'Shared Folder'}</h2>
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-fg-subtle">
                   {canUpload ? 'View, Download & Upload' : canDownload ? 'View & Download' : 'View Only'}
                   {data.expiresAt ? ` · Expires ${new Date(data.expiresAt).toLocaleDateString()}` : ''}
                 </p>
@@ -263,7 +263,7 @@ export default function SharedFile() {
             ) : null}
           </div>
 
-          <div className="flex items-center gap-1 text-xs text-white/40 mb-4 flex-wrap">
+          <div className="flex items-center gap-1 text-xs text-fg-subtle mb-4 flex-wrap">
             <button onClick={goToRoot} className="hover:text-cyan transition-colors"><FiHome size={12} className="inline" /> Root</button>
             {folderBreadcrumb.map((crumb, i) => (
               <span key={crumb.id} className="flex items-center gap-1">
@@ -275,7 +275,7 @@ export default function SharedFile() {
 
           <div className="space-y-1 mb-6">
             {folderFiles.length === 0 ? (
-              <p className="text-sm text-white/30 text-center py-8">This folder is empty</p>
+              <p className="text-sm text-fg-subtle text-center py-8">This folder is empty</p>
             ) : (
               folderFiles.map(entry => (
                 <div key={entry.id}
@@ -283,11 +283,11 @@ export default function SharedFile() {
                   {entry.isFolder ? (
                     <FiFolder size={16} className="text-cyan/60 flex-shrink-0" />
                   ) : (
-                    <FiFile size={16} className="text-white/40 flex-shrink-0" />
+                    <FiFile size={16} className="text-fg-subtle flex-shrink-0" />
                   )}
                   <span className="text-sm flex-1 truncate">{entry.name}</span>
                   {entry.size > 0 && !entry.isFolder && (
-                    <span className="text-xs text-white/30">{formatSize(entry.size)}</span>
+                    <span className="text-xs text-fg-subtle">{formatSize(entry.size)}</span>
                   )}
                   {entry.isFolder ? (
                     <button onClick={() => openFolder(entry)}
@@ -295,8 +295,8 @@ export default function SharedFile() {
                       Open
                     </button>
                   ) : canDownload ? (
-                    <button onClick={() => downloadFile(entry.id, entry.name)}
-                      className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan opacity-0 group-hover:opacity-100 transition-all">
+                    <button aria-label="Download" title="Download" onClick={() => downloadFile(entry.id, entry.name)}
+                      className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan opacity-0 group-hover:opacity-100 transition-all">
                       <FiDownload size={14} />
                     </button>
                   ) : null}
@@ -393,7 +393,7 @@ export default function SharedFile() {
           Download File
         </button>
 
-        <p className="text-xs text-white/30 mt-4">
+        <p className="text-xs text-fg-subtle mt-4">
           Link expires: {data?.expiresAt ? new Date(data.expiresAt).toLocaleDateString() : 'N/A'}
         </p>
       </motion.div>

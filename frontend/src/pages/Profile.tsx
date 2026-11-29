@@ -14,6 +14,7 @@ import { subscribePush, unsubscribePush, getNotificationPreferences, updateNotif
 import { registerPasskey, listPasskeys, removePasskey, getWebAuthnConfig } from '../services/webauthn';
 import { AppPasswordsManager } from '../components/AppPasswordsManager';
 import { SessionsManager } from '../components/SessionsManager';
+import OfflineStorageNote from '../components/OfflineStorageNote';
 import toast from 'react-hot-toast';
 
 function formatSize(bytes: number): string {
@@ -168,10 +169,10 @@ function Profile() {
   const quotaColor = quotaPercent > 90 ? 'bg-coral' : quotaPercent > 70 ? 'text-yellow' : 'bg-cyan';
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
+    <div className="max-w-3xl mx-auto w-full space-y-6">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <h2 className="text-2xl font-bold mb-1">Profile</h2>
-        <p className="text-sm text-white/40">Manage your account settings</p>
+        <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">Profile</h1>
+        <p className="text-sm text-fg-subtle">Manage your account settings</p>
       </motion.div>
 
       <motion.div
@@ -188,12 +189,12 @@ function Profile() {
             <div className="flex items-center gap-2">
               <h3 className="text-lg font-semibold">{displayName || username}</h3>
               {isAdmin && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan/20 text-cyan text-[10px] font-medium">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan/20 text-cyan text-[11px] font-medium">
                   <FiShield size={9} /> Admin
                 </span>
               )}
             </div>
-            <p className="text-sm text-white/40">{email}</p>
+            <p className="text-sm text-fg-subtle">{email}</p>
           </div>
         </div>
 
@@ -204,7 +205,7 @@ function Profile() {
                 <FiHardDrive size={14} className="text-cyan" />
                 <span className="text-sm font-medium">Storage</span>
               </div>
-              <span className="text-xs text-white/40">
+              <span className="text-xs text-fg-subtle">
                 {formatSize(quota.used)} / {formatSize(quota.quota)}
               </span>
             </div>
@@ -221,14 +222,14 @@ function Profile() {
               </p>
             )}
             {quotaPercent <= 90 && (
-              <p className="text-xs text-white/30 mt-1">{quota.remaining > 0 ? `${formatSize(quota.remaining)} remaining` : 'Full'}</p>
+              <p className="text-xs text-fg-subtle mt-1">{quota.remaining > 0 ? `${formatSize(quota.remaining)} remaining` : 'Full'}</p>
             )}
           </div>
         )}
 
         <div className="space-y-4">
           <div>
-            <label className="text-xs text-white/40 block mb-1.5">
+            <label className="text-xs text-fg-subtle block mb-1.5">
               <FiUser className="inline mr-1.5" size={12} />
               Display Name
             </label>
@@ -236,12 +237,12 @@ function Profile() {
               value={displayName}
               onChange={e => setDisplayName(e.target.value)}
               placeholder="Your display name"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
             />
           </div>
 
           <div>
-            <label className="text-xs text-white/40 block mb-1.5">
+            <label className="text-xs text-fg-subtle block mb-1.5">
               <FiAtSign className="inline mr-1.5" size={12} />
               Username
             </label>
@@ -249,12 +250,12 @@ function Profile() {
               value={username}
               onChange={e => setUsername(e.target.value)}
               placeholder="Username"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
             />
           </div>
 
           <div>
-            <label className="text-xs text-white/40 block mb-1.5">
+            <label className="text-xs text-fg-subtle block mb-1.5">
               <FiMail className="inline mr-1.5" size={12} />
               Email
             </label>
@@ -262,14 +263,14 @@ function Profile() {
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="email@example.com"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
             />
           </div>
 
           <button
             onClick={handleProfileSave}
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             <FiSave size={14} />
             {saving ? 'Saving...' : 'Save Changes'}
@@ -287,34 +288,34 @@ function Profile() {
           <FiLock className="inline mr-2" size={16} />
           Change Password
         </h3>
-        <p className="text-sm text-white/40 mb-5">Update your account password</p>
+        <p className="text-sm text-fg-subtle mb-5">Update your account password</p>
 
         <form onSubmit={handlePasswordChange} className="space-y-4">
           <div>
-            <label className="text-xs text-white/40 block mb-1.5">Current Password</label>
+            <label className="text-xs text-fg-subtle block mb-1.5">Current Password</label>
             <input
               type={showPassword ? 'text' : 'password'}
               value={currentPassword}
               onChange={e => setCurrentPassword(e.target.value)}
               placeholder="Current password"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
             />
           </div>
 
           <div>
-            <label className="text-xs text-white/40 block mb-1.5">New Password</label>
+            <label className="text-xs text-fg-subtle block mb-1.5">New Password</label>
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
                 placeholder="New password (min 8 chars)"
-                className="w-full px-3 py-2.5 pr-10 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                className="w-full px-3 py-2.5 pr-10 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-white"
               >
                 {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
               </button>
@@ -324,7 +325,7 @@ function Profile() {
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-coral to-coral/80 text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-coral hover:bg-coral/85 text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             <FiLock size={14} />
             {saving ? 'Updating...' : 'Change Password'}
@@ -342,10 +343,10 @@ function Profile() {
           <FiBell className="inline mr-2" size={16} />
           Push Notifications
         </h3>
-        <p className="text-sm text-white/40 mb-5">Receive alerts about shares, uploads, and expirations</p>
+        <p className="text-sm text-fg-subtle mb-5">Receive alerts about shares, uploads, and expirations</p>
 
         {!pushSupported && (
-          <p className="text-sm text-white/40">Push notifications are not supported in this browser.</p>
+          <p className="text-sm text-fg-subtle">Push notifications are not supported in this browser.</p>
         )}
 
         {pushSupported && (
@@ -353,7 +354,7 @@ function Profile() {
             <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
               <div>
                 <p className="text-white text-sm font-medium">Browser push</p>
-                <p className="text-xs text-white/40 mt-0.5">
+                <p className="text-xs text-fg-subtle mt-0.5">
                   {pushConfig?.enabled
                     ? pushPermission === 'granted' ? 'Enabled' : pushPermission === 'denied' ? 'Blocked by browser' : 'Not subscribed'
                     : 'Not configured on server'}
@@ -411,10 +412,10 @@ function Profile() {
           <FiKey className="inline mr-2" size={16} />
           Passkeys
         </h3>
-        <p className="text-sm text-white/40 mb-5">Sign in with Face ID, Touch ID, or device PIN</p>
+        <p className="text-sm text-fg-subtle mb-5">Sign in with Face ID, Touch ID, or device PIN</p>
 
         {!window.PublicKeyCredential && (
-          <p className="text-sm text-white/40">Passkeys are not supported in this browser.</p>
+          <p className="text-sm text-fg-subtle">Passkeys are not supported in this browser.</p>
         )}
 
         {window.PublicKeyCredential && (
@@ -429,12 +430,12 @@ function Profile() {
 
             {passkeys.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs text-white/40 uppercase tracking-wide">Registered passkeys</p>
+                <p className="text-xs text-fg-subtle uppercase tracking-wide">Registered passkeys</p>
                 {passkeys.map(pk => (
                   <div key={pk.id} className="flex items-center justify-between p-3 rounded-xl bg-white/5">
                     <div>
                       <p className="text-sm text-white/80">{pk.devicename || 'Passkey'}</p>
-                      <p className="text-[10px] text-white/30">{new Date(pk.createdat).toLocaleDateString()}</p>
+                      <p className="text-[11px] text-fg-subtle">{new Date(pk.createdat).toLocaleDateString()}</p>
                     </div>
                     <button
                       onClick={() => handleRemovePasskey(pk.credentialid)}
@@ -464,7 +465,7 @@ function Profile() {
           <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
             <div>
               <p className="text-white text-sm font-medium">Two-Factor Authentication</p>
-              <p className="text-xs text-white/40 mt-0.5">
+              <p className="text-xs text-fg-subtle mt-0.5">
                 {user?.two_factor_enabled ? 'Enabled' : 'Not configured'}
               </p>
             </div>
@@ -480,6 +481,10 @@ function Profile() {
 
           <div className="border-t border-white/10 pt-4 mt-4">
             <SessionsManager />
+          </div>
+
+          <div className="border-t border-white/10 pt-4 mt-4">
+            <OfflineStorageNote />
           </div>
         </div>
       </motion.div>
@@ -497,7 +502,7 @@ function Profile() {
         <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
           <div>
             <p className="text-white text-sm font-medium">WebDAV</p>
-            <p className="text-xs text-white/40 mt-0.5">Access files via WebDAV clients</p>
+            <p className="text-xs text-fg-subtle mt-0.5">Access files via WebDAV clients</p>
           </div>
           <button onClick={() => navigate('/webdav')} className="px-3 py-1.5 bg-white/10 text-white/60 rounded-xl text-xs hover:bg-white/20 transition">
             Configure

@@ -104,7 +104,7 @@ export default function SmartTools({
               } hover:scale-110 transition-transform`}
             />
           ))}
-          <button onClick={() => setActiveTool(null)} className="p-1 hover:bg-white/10 rounded text-white/40">
+          <button aria-label="Close" title="Close" onClick={() => setActiveTool(null)} className="p-1 hover:bg-white/10 rounded text-fg-subtle">
             <FiX size={14} />
           </button>
         </div>
@@ -116,13 +116,13 @@ export default function SmartTools({
             value={bmLabel}
             onChange={e => setBmLabel(e.target.value)}
             placeholder="Bookmark label..."
-            className="bg-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-white/30 w-40 outline-none"
+            className="bg-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-white/50 w-40 outline-none"
             onKeyDown={e => e.key === 'Enter' && handleAddBookmark()}
           />
           <button onClick={handleAddBookmark} className="p-1.5 bg-cyan/20 rounded-lg text-cyan hover:bg-cyan/30">
             {isBookmarked ? <FiTrash2 size={14} /> : <FiCheck size={14} />}
           </button>
-          <button onClick={() => setActiveTool(null)} className="p-1 hover:bg-white/10 rounded text-white/40">
+          <button aria-label="Close" title="Close" onClick={() => setActiveTool(null)} className="p-1 hover:bg-white/10 rounded text-fg-subtle">
             <FiX size={14} />
           </button>
         </div>
@@ -134,13 +134,13 @@ export default function SmartTools({
             value={noteContent}
             onChange={e => setNoteContent(e.target.value)}
             placeholder="Write a note..."
-            className="bg-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-white/30 w-52 outline-none"
+            className="bg-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-white/50 w-52 outline-none"
             onKeyDown={e => e.key === 'Enter' && handleAddNote()}
           />
-          <button onClick={handleAddNote} className="p-1.5 bg-emerald/20 rounded-lg text-emerald hover:bg-emerald/30">
+          <button aria-label="Confirm" title="Confirm" onClick={handleAddNote} className="p-1.5 bg-emerald/20 rounded-lg text-emerald hover:bg-emerald/30">
             <FiCheck size={14} />
           </button>
-          <button onClick={() => setActiveTool(null)} className="p-1 hover:bg-white/10 rounded text-white/40">
+          <button aria-label="Close" title="Close" onClick={() => setActiveTool(null)} className="p-1 hover:bg-white/10 rounded text-fg-subtle">
             <FiX size={14} />
           </button>
         </div>

@@ -4,6 +4,26 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Text levels (all pass WCAG AA 4.5:1 on the app background)
+        fg: {
+          DEFAULT: 'rgb(255 255 255 / 0.92)',
+          muted: 'rgb(255 255 255 / 0.68)',
+          subtle: 'rgb(255 255 255 / 0.54)',
+        },
+        // Status colours used across the app (previously undefined -> rendered uncoloured)
+        yellow: { DEFAULT: '#FBBF24' },
+        green: { DEFAULT: '#34D399' },
+        dark: { DEFAULT: '#0B0F19' },
+        // Surfaces and lines
+        surface: {
+          DEFAULT: '#0F1521',
+          raised: '#141C2B',
+          overlay: '#182132',
+        },
+        line: {
+          DEFAULT: 'rgb(255 255 255 / 0.08)',
+          strong: 'rgb(255 255 255 / 0.14)',
+        },
         space: {
           DEFAULT: '#0B0F19',
           50: '#0F1521',

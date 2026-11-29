@@ -75,10 +75,10 @@ export default function ShareManage() {
   const isExpired = (expiresAt: string | null | undefined) => (expiresAt ? new Date(expiresAt) < new Date() : false);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto w-full space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">Shared Links</h2>
-        <p className="text-sm text-white/40 mt-1">Manage your shared file links</p>
+        <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">Shared</h1>
+        <p className="text-sm text-fg-muted mt-1">Links you have shared with others.</p>
       </div>
 
       {loading ? (
@@ -96,9 +96,9 @@ export default function ShareManage() {
           animate={{ opacity: 1, y: 0 }}
           className="glass rounded-2xl p-12 text-center"
         >
-          <FiLink className="mx-auto mb-3 text-white/20" size={48} />
+          <FiLink className="mx-auto mb-3 text-fg-subtle" size={48} />
           <p className="text-lg font-medium text-white/60">No shared links yet</p>
-          <p className="text-sm text-white/30 mt-1">Share a file to create your first link</p>
+          <p className="text-sm text-fg-subtle mt-1">Share a file to create your first link</p>
         </motion.div>
       ) : (
         <div className="space-y-3">
@@ -118,15 +118,15 @@ export default function ShareManage() {
                       {share.originalName || share.fileName || 'Unknown file'}
                     </h4>
                     {isExpired(share.expiresAt) ? (
-                      <span className="px-2 py-0.5 rounded-full bg-coral/20 text-coral text-[10px] font-medium">Expired</span>
+                      <span className="px-2 py-0.5 rounded-full bg-coral/20 text-coral text-[11px] font-medium">Expired</span>
                     ) : !share.expiresAt ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan/15 border border-cyan/30 text-cyan text-[10px] font-semibold">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan/15 border border-cyan/30 text-cyan text-[11px] font-semibold">
                         <span className="text-xs font-bold leading-none">∞</span>
                         <span>Never</span>
                       </span>
                     ) : null}
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-white/40">
+                  <div className="flex items-center gap-3 text-xs text-fg-subtle">
                     {share.size && <span>{formatSize(share.size)}</span>}
                     <span className="flex items-center gap-1">
                       <FiClock size={10} />
@@ -144,7 +144,7 @@ export default function ShareManage() {
                     </span>
                     {share.passwordHash && <span className="text-coral/60">🔒 Protected</span>}
                     {share.permission && (
-                      <span className="px-1.5 py-0.5 rounded bg-cyan/10 text-cyan text-[10px] font-medium">
+                      <span className="px-1.5 py-0.5 rounded bg-cyan/10 text-cyan text-[11px] font-medium">
                         {share.permission === 'view' ? 'View' : share.permission === 'upload' ? 'Upload' : 'Download'}
                       </span>
                     )}
@@ -160,21 +160,21 @@ export default function ShareManage() {
                         meta: { expiresAt: share.expiresAt, passwordProtected: !!share.passwordHash, downloads: share.downloads, permission: share.permission },
                       });
                     }}
-                    className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-purple transition-colors"
+                    className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-purple transition-colors"
                     title="Show QR code"
                   >
                     <FiMaximize2 size={16} />
                   </button>
                   <button
                     onClick={() => copyLink(share.token)}
-                    className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors"
+                    className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors"
                     title="Copy link"
                   >
                     <FiCopy size={16} />
                   </button>
                   <button
                     onClick={() => deleteShare(share.id)}
-                    className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-coral transition-colors"
+                    className="p-2 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-coral transition-colors"
                     title="Delete"
                   >
                     <FiTrash2 size={16} />

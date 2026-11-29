@@ -41,6 +41,7 @@ class TranscodeClient extends SimpleEventEmitter {
   private ws: WebSocket | null = null;
   private sse: EventSource | null = null;
   private isConnecting = false;
+  private retryMs = 5000;
   private fileProgressMap = new Map<string, { percent: number; status: string }>();
 
   constructor() {
@@ -55,9 +56,14 @@ class TranscodeClient extends SimpleEventEmitter {
 
   private connect() {
     if (this.isConnecting || (this.ws && this.ws.readyState === WebSocket.OPEN)) return;
+    const token = getAccessToken();
+    if (!token) {
+      // Not signed in yet: check again shortly without opening a connection.
+      setTimeout(() => this.connect(), 3000);
+      return;
+    }
     this.isConnecting = true;
 
-    const token = getAccessToken();
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/api/transcode-ws?token=${encodeURIComponent(token || '')}`;
 
@@ -66,6 +72,7 @@ class TranscodeClient extends SimpleEventEmitter {
 
       this.ws.onopen = () => {
         this.isConnecting = false;
+        this.retryMs = 5000;
       };
 
       this.ws.onmessage = (event) => {
@@ -86,7 +93,8 @@ class TranscodeClient extends SimpleEventEmitter {
 
       this.ws.onclose = () => {
         this.isConnecting = false;
-        setTimeout(() => this.connect(), 5000);
+        setTimeout(() => this.connect(), this.retryMs);
+        this.retryMs = Math.min(this.retryMs * 2, 60000);
       };
     } catch {
       this.isConnecting = false;
@@ -97,6 +105,7 @@ class TranscodeClient extends SimpleEventEmitter {
   private fallbackToSSE() {
     if (this.sse) return;
     const token = getAccessToken();
+    if (!token) return;
     try {
       this.sse = new EventSource(`/api/files/transcode/events?token=${encodeURIComponent(token || '')}`);
       this.sse.onmessage = (e) => {

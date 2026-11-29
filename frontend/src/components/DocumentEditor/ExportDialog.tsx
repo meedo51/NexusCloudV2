@@ -53,7 +53,7 @@ export default function ExportDialog({ onExport, onClose }: ExportDialogProps) {
             <FiDownload size={16} className="text-cyan" />
             Export Document
           </h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+          <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle">
             <FiX size={16} />
           </button>
         </div>
@@ -92,7 +92,7 @@ export default function ExportDialog({ onExport, onClose }: ExportDialogProps) {
                   )}
                   <div className="flex-1">
                     <p className="text-white text-sm">{format.name}</p>
-                    <p className="text-white/30 text-xs">{format.desc}</p>
+                    <p className="text-fg-subtle text-xs">{format.desc}</p>
                   </div>
                   {isExporting && <span className="text-cyan text-xs">Exporting...</span>}
                 </div>

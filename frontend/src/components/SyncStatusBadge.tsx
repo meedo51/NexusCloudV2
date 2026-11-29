@@ -103,7 +103,7 @@ export default function SyncStatusBadge() {
                   <FiHardDrive className="text-cyan" size={16} />
                   <h4 className="text-xs font-bold uppercase tracking-wider text-white">Local-First Storage</h4>
                 </div>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan/20 text-cyan font-mono font-semibold">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-cyan/20 text-cyan font-mono font-semibold">
                   OPFS + IndexedDB
                 </span>
               </div>
@@ -122,7 +122,7 @@ export default function SyncStatusBadge() {
                     style={{ width: `${Math.max(2, storageInfo.percentUsed)}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-white/40">
+                <div className="flex items-center justify-between text-[11px] text-fg-subtle">
                   <span>{storageInfo.percentUsed}% Allocated</span>
                   <div className="flex items-center gap-1 text-emerald-400">
                     <FiShield size={11} />
@@ -147,13 +147,13 @@ export default function SyncStatusBadge() {
                   </span>
                 </div>
                 {lastSyncedAt && (
-                  <div className="flex items-center justify-between text-white/50 text-[10px]">
+                  <div className="flex items-center justify-between text-white/50 text-[11px]">
                     <span>Last Cloud Sync:</span>
                     <span>{new Date(lastSyncedAt).toLocaleTimeString()}</span>
                   </div>
                 )}
                 {lastError && (
-                  <div className="text-[10px] text-red-400 bg-red-500/10 p-1.5 rounded border border-red-500/20">
+                  <div className="text-[11px] text-red-400 bg-red-500/10 p-1.5 rounded border border-red-500/20">
                     ⚠️ {lastError}
                   </div>
                 )}

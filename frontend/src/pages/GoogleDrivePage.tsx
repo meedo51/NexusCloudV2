@@ -437,14 +437,14 @@ export default function GoogleDrivePage() {
           </div>
           <div>
             <h1 className="font-bold text-lg text-white flex items-center gap-2">
-              Google Drive Studio
+              Google Drive
               {isConnected && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                   Connected
                 </span>
               )}
             </h1>
-            <p className="text-xs text-white/40">Zero-RAM High Performance Remote Cloud Peer</p>
+            <p className="text-xs text-fg-subtle">Zero-RAM High Performance Remote Cloud Peer</p>
           </div>
         </div>
 
@@ -453,7 +453,7 @@ export default function GoogleDrivePage() {
           <div className="flex items-center gap-4">
             <div className="hidden lg:flex flex-col items-end gap-1">
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-white/40">Storage:</span>
+                <span className="text-fg-subtle">Storage:</span>
                 <span className="font-semibold text-white">
                   {formatBytes(quota.storageQuota.usage)} / {formatBytes(quota.storageQuota.limit)}
                 </span>
@@ -480,7 +480,7 @@ export default function GoogleDrivePage() {
                 )}
                 <div className="hidden sm:block text-left">
                   <p className="text-xs font-semibold text-white/90 truncate max-w-[140px]">{quota.user.displayName}</p>
-                  <p className="text-[10px] text-white/40 truncate max-w-[140px]">{quota.user.emailAddress}</p>
+                  <p className="text-[11px] text-fg-subtle truncate max-w-[140px]">{quota.user.emailAddress}</p>
                 </div>
               </div>
             )}
@@ -605,14 +605,14 @@ export default function GoogleDrivePage() {
                 <span className="text-xs font-bold text-white flex items-center gap-2">
                   <FiHardDrive className="text-cyan" /> Local NexusCloud (OPFS)
                 </span>
-                <span className="text-[10px] text-white/40">{localFiles.length} files</span>
+                <span className="text-[11px] text-fg-subtle">{localFiles.length} files</span>
               </div>
 
               <div className="flex-1 overflow-y-auto p-4 space-y-1.5 custom-scrollbar">
                 {localLoading ? (
-                  <div className="py-12 text-center text-white/30 text-xs">Loading local files...</div>
+                  <div className="py-12 text-center text-fg-subtle text-xs">Loading local files...</div>
                 ) : localFiles.length === 0 ? (
-                  <div className="py-12 text-center text-white/30 text-xs">No local files in OPFS.</div>
+                  <div className="py-12 text-center text-fg-subtle text-xs">No local files in OPFS.</div>
                 ) : (
                   localFiles.map((file) => (
                     <div
@@ -625,14 +625,14 @@ export default function GoogleDrivePage() {
                         </div>
                         <div className="overflow-hidden">
                           <p className="text-xs font-medium text-white/90 truncate">{file.originalName || file.name}</p>
-                          <p className="text-[10px] text-white/40">{formatBytes(file.size)}</p>
+                          <p className="text-[11px] text-fg-subtle">{formatBytes(file.size)}</p>
                         </div>
                       </div>
 
                       <button
                         onClick={() => handleExportLocalToDrive(file)}
                         disabled={Boolean(transferringId)}
-                        className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-500 to-cyan text-white font-semibold text-xs opacity-0 group-hover:opacity-100 transition-all flex items-center gap-1.5 shadow-sm"
+                        className="px-3 py-1.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-xs opacity-0 group-hover:opacity-100 transition-all flex items-center gap-1.5 shadow-sm"
                         title="Upload to Google Drive"
                       >
                         <FiUploadCloud size={13} /> Export
@@ -652,7 +652,7 @@ export default function GoogleDrivePage() {
               <div className="flex items-center gap-1.5 text-xs overflow-x-auto custom-scrollbar">
                 {breadcrumbs.map((crumb, idx) => (
                   <React.Fragment key={crumb.id}>
-                    {idx > 0 && <FiChevronRight size={13} className="text-white/30 shrink-0" />}
+                    {idx > 0 && <FiChevronRight size={13} className="text-fg-subtle shrink-0" />}
                     <button
                       onClick={() => handleBreadcrumbClick(idx)}
                       className={`hover:text-cyan transition-colors truncate max-w-[140px] ${
@@ -706,14 +706,14 @@ export default function GoogleDrivePage() {
             {/* Search & Filter Bar */}
             <div className="p-3 px-6 border-b border-white/5 flex items-center gap-3">
               <div className="relative flex-1">
-                <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" size={14} />
+                <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-subtle" size={14} />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && loadDriveData(currentFolderId)}
                   placeholder="Search in this folder... (Press Enter)"
-                  className="w-full pl-9 pr-4 py-2 rounded-2xl glass text-xs text-white placeholder-white/20 outline-none focus:border-cyan/40"
+                  className="w-full pl-9 pr-4 py-2 rounded-2xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
                 />
               </div>
 
@@ -739,7 +739,7 @@ export default function GoogleDrivePage() {
             {selectedIds.size > 0 && (
               <div className="p-3 px-6 bg-cyan/10 border-b border-cyan/20 flex items-center justify-between text-xs animate-in">
                 <div className="flex items-center gap-3">
-                  <button
+                  <button aria-label="Close" title="Close"
                     onClick={() => setSelectedIds(new Set())}
                     className="p-1 rounded-lg hover:bg-white/10 text-white/50"
                   >
@@ -767,14 +767,14 @@ export default function GoogleDrivePage() {
             {/* Files Grid / List */}
             <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
               {isLoading && driveFiles.length === 0 ? (
-                <div className="py-20 flex flex-col items-center justify-center text-white/30 text-xs gap-2">
+                <div className="py-20 flex flex-col items-center justify-center text-fg-subtle text-xs gap-2">
                   <FiRefreshCw className="animate-spin text-cyan" size={24} />
                   Loading Google Drive...
                 </div>
               ) : driveFiles.length === 0 ? (
-                <div className="py-20 text-center text-white/30 text-xs space-y-2">
+                <div className="py-20 text-center text-fg-subtle text-xs space-y-2">
                   <p>This folder is empty.</p>
-                  <p className="text-[11px] text-white/20">Create a folder or document above.</p>
+                  <p className="text-[11px] text-fg-subtle">Create a folder or document above.</p>
                 </div>
               ) : viewMode === 'grid' ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
@@ -801,17 +801,17 @@ export default function GoogleDrivePage() {
                                 return next;
                               });
                             }}
-                            className="p-1 text-white/30 hover:text-white"
+                            className="p-1 text-fg-subtle hover:text-white"
                           >
                             {isSelected ? <FiCheckSquare className="text-cyan" size={16} /> : <FiSquare size={16} />}
                           </button>
 
-                          <button
+                          <button aria-label="Favorite" title="Favorite"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleToggleStar(file);
                             }}
-                            className="p-1 text-white/30 hover:text-yellow transition-colors"
+                            className="p-1 text-fg-subtle hover:text-yellow transition-colors"
                           >
                             <FiStar size={15} className={file.starred ? 'text-yellow fill-yellow' : ''} />
                           </button>
@@ -826,7 +826,7 @@ export default function GoogleDrivePage() {
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] text-white/40 pt-1">
+                        <div className="flex items-center justify-between text-[11px] text-fg-subtle pt-1">
                           <span>{isFolder ? 'Folder' : formatBytes(file.size)}</span>
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             {!isFolder && (
@@ -902,7 +902,7 @@ export default function GoogleDrivePage() {
                                 return next;
                               });
                             }}
-                            className="text-white/30 hover:text-white shrink-0"
+                            className="text-fg-subtle hover:text-white shrink-0"
                           >
                             {isSelected ? <FiCheckSquare className="text-cyan" size={16} /> : <FiSquare size={16} />}
                           </button>
@@ -911,7 +911,7 @@ export default function GoogleDrivePage() {
                           </div>
                           <div className="overflow-hidden">
                             <p className="text-xs font-semibold text-white/90 truncate">{file.name}</p>
-                            <p className="text-[10px] text-white/40">
+                            <p className="text-[11px] text-fg-subtle">
                               {isFolder ? 'Folder' : formatBytes(file.size)} •{' '}
                               {file.modifiedTime ? new Date(file.modifiedTime).toLocaleDateString() : ''}
                             </p>
@@ -919,12 +919,12 @@ export default function GoogleDrivePage() {
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <button
+                          <button aria-label="Favorite" title="Favorite"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleToggleStar(file);
                             }}
-                            className="p-1.5 rounded-lg text-white/30 hover:text-yellow transition-colors"
+                            className="p-1.5 rounded-lg text-fg-subtle hover:text-yellow transition-colors"
                           >
                             <FiStar size={15} className={file.starred ? 'text-yellow fill-yellow' : ''} />
                           </button>
@@ -980,7 +980,7 @@ export default function GoogleDrivePage() {
                               e.stopPropagation();
                               handleTrash(file);
                             }}
-                            className="p-2 rounded-xl glass hover:bg-red-500/20 text-white/40 hover:text-coral transition-colors"
+                            className="p-2 rounded-xl glass hover:bg-red-500/20 text-fg-subtle hover:text-coral transition-colors"
                             title="Delete"
                           >
                             <FiTrash2 size={14} />
@@ -1010,7 +1010,7 @@ export default function GoogleDrivePage() {
               onChange={(e) => setNewFolderName(e.target.value)}
               placeholder="Folder Name"
               autoFocus
-              className="w-full px-4 py-2.5 rounded-2xl glass text-xs text-white placeholder-white/30 outline-none focus:border-cyan/40"
+              className="w-full px-4 py-2.5 rounded-2xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
             />
             <div className="flex gap-2 justify-end">
               <button
@@ -1046,7 +1046,7 @@ export default function GoogleDrivePage() {
               onChange={(e) => setNewFileName(e.target.value)}
               placeholder="File Name (e.g. Project Plan)"
               autoFocus
-              className="w-full px-4 py-2.5 rounded-2xl glass text-xs text-white placeholder-white/30 outline-none focus:border-cyan/40"
+              className="w-full px-4 py-2.5 rounded-2xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
             />
             <div className="space-y-1">
               <label className="text-[11px] text-white/50">File Type</label>
@@ -1096,7 +1096,7 @@ export default function GoogleDrivePage() {
               onChange={(e) => setRenameValue(e.target.value)}
               placeholder="New Name"
               autoFocus
-              className="w-full px-4 py-2.5 rounded-2xl glass text-xs text-white placeholder-white/30 outline-none focus:border-cyan/40"
+              className="w-full px-4 py-2.5 rounded-2xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
             />
             <div className="flex gap-2 justify-end">
               <button

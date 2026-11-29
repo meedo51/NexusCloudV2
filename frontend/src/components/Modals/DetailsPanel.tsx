@@ -35,7 +35,7 @@ export default function DetailsPanel({ open, document: doc, onClose }: DetailsPa
           <div className="p-5">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-white font-semibold">Details</h3>
-              <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-white/30 hover:text-white/60 transition-all">
+              <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-white/60 transition-all">
                 <FiX size={18} />
               </button>
             </div>
@@ -44,7 +44,7 @@ export default function DetailsPanel({ open, document: doc, onClose }: DetailsPa
                 <div key={f.label} className="bg-white/5 rounded-xl px-4 py-3">
                   <div className="flex items-center gap-2 mb-1">
                     <f.icon size={12} className="text-cyan/50" />
-                    <span className="text-[10px] uppercase tracking-widest text-white/30">{f.label}</span>
+                    <span className="text-[11px] uppercase tracking-widest text-fg-subtle">{f.label}</span>
                   </div>
                   <p className="text-white/80 text-sm truncate">{f.value}</p>
                 </div>

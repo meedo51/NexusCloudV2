@@ -46,13 +46,13 @@ export const StorageCapacityIndicator: React.FC<StorageCapacityIndicatorProps> =
           />
         </div>
 
-        <div className="flex items-center justify-between text-[10px] text-white/40">
+        <div className="flex items-center justify-between text-[11px] text-fg-subtle">
           <span>{formattedUsage} used</span>
           <span>{formattedQuota} total</span>
         </div>
 
         {isWarning && (
-          <div className="flex items-start space-x-1.5 p-1.5 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-300 text-[10px] mt-1">
+          <div className="flex items-start space-x-1.5 p-1.5 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-300 text-[11px] mt-1">
             <FiAlertTriangle className="shrink-0 mt-0.5" size={11} />
             <span>Capacity &gt;90%. Browser quota nearly full.</span>
           </div>
@@ -70,14 +70,14 @@ export const StorageCapacityIndicator: React.FC<StorageCapacityIndicatorProps> =
           </div>
           <div>
             <h4 className="text-sm font-semibold text-white">Local Browser Storage</h4>
-            <p className="text-xs text-white/40">OPFS and offline cache capacity</p>
+            <p className="text-xs text-fg-subtle">OPFS and offline cache capacity</p>
           </div>
         </div>
         <div className="text-right">
           <span className={`text-sm font-bold ${isWarning ? 'text-amber-400' : 'text-cyan'}`}>
             {usagePercent}%
           </span>
-          <p className="text-[11px] text-white/40">of browser quota</p>
+          <p className="text-[11px] text-fg-subtle">of browser quota</p>
         </div>
       </div>
 

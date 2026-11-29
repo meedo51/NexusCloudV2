@@ -95,26 +95,26 @@ export default function Login() {
                 <span className="text-gradient">NexusCloud</span>
               </h1>
               <p className="text-cyan text-xs font-semibold uppercase tracking-wider mb-2">Local-First Cloud Workspace</p>
-              <p className="text-white/40 text-xs">Sign in to your sovereign storage & Google Drive sync peer</p>
+              <p className="text-fg-subtle text-xs">Sign in to your sovereign storage & Google Drive sync peer</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-xs text-white/40 block mb-1.5">Username</label>
+                <label className="text-xs text-fg-subtle block mb-1.5">Username</label>
                 <input
                   value={username}
                   onChange={e => setUsername(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   placeholder="Enter username"
                 />
               </div>
               <div>
-                <label className="text-xs text-white/40 block mb-1.5">Password</label>
+                <label className="text-xs text-fg-subtle block mb-1.5">Password</label>
                 <input
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   placeholder="Enter password"
                 />
               </div>
@@ -146,16 +146,16 @@ export default function Login() {
               <h1 className="text-3xl font-bold mb-2">
                 <span className="text-gradient">NexusCloud</span>
               </h1>
-              <p className="text-white/40 text-sm">Two-factor authentication required</p>
+              <p className="text-fg-subtle text-sm">Two-factor authentication required</p>
             </div>
 
             <form onSubmit={handle2FASubmit} className="space-y-4">
               <div>
-                <label className="text-xs text-white/40 block mb-1.5">Authentication Code</label>
+                <label className="text-xs text-fg-subtle block mb-1.5">Authentication Code</label>
                 <input
                   value={totpCode}
                   onChange={e => setTotpCode(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors text-center tracking-widest"
+                  className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors text-center tracking-widest"
                   placeholder="000000"
                   maxLength={6}
                   disabled={!!backupCode}
@@ -164,16 +164,16 @@ export default function Login() {
 
               <div className="flex items-center gap-2">
                 <div className="flex-1 h-px bg-white/10" />
-                <span className="text-xs text-white/20">or</span>
+                <span className="text-xs text-fg-subtle">or</span>
                 <div className="flex-1 h-px bg-white/10" />
               </div>
 
               <div>
-                <label className="text-xs text-white/40 block mb-1.5">Backup Code</label>
+                <label className="text-xs text-fg-subtle block mb-1.5">Backup Code</label>
                 <input
                   value={backupCode}
                   onChange={e => setBackupCode(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
                   placeholder="Enter backup code"
                   disabled={!!totpCode}
                 />
@@ -190,7 +190,7 @@ export default function Login() {
               <button
                 type="button"
                 onClick={cancel2FA}
-                className="w-full py-2 rounded-xl text-white/40 hover:text-white text-sm transition-colors"
+                className="w-full py-2 rounded-xl text-fg-subtle hover:text-white text-sm transition-colors"
               >
                 Cancel
               </button>
@@ -200,11 +200,11 @@ export default function Login() {
 
         {!pending2FA && (
           <>
-            <p className="text-center text-sm text-white/40 mt-6">
+            <p className="text-center text-sm text-fg-subtle mt-6">
               Don't have an account?{' '}
               <Link to="/register" className="text-cyan hover:underline">Create one</Link>
             </p>
-            <div className="flex items-center justify-center gap-4 mt-6 text-xs text-white/30">
+            <div className="flex items-center justify-center gap-4 mt-6 text-xs text-fg-subtle">
               <Link to="/privacy" className="hover:text-white/60 transition-colors">Privacy Policy</Link>
               <span>•</span>
               <Link to="/terms" className="hover:text-white/60 transition-colors">Terms of Service</Link>

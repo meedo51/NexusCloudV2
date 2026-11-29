@@ -3,8 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { workspacesApi } from '../services/api';
 import { Workspace, WorkspaceMember, WorkspaceInvite, WorkspaceItem } from '../types';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../components/ui';
 
 export default function WorkspaceDetail() {
+  const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [ws, setWs] = useState<Workspace | null>(null);
@@ -80,7 +82,7 @@ export default function WorkspaceDetail() {
   };
 
   const deleteWorkspace = async () => {
-    if (!confirm('Delete this workspace permanently?')) return;
+    if (!(await confirm({ title: 'Delete this workspace?', message: 'The workspace is removed for all members. Files stay in their owners\' drives.', confirmLabel: 'Delete workspace', danger: true }))) return;
     try {
       await workspacesApi.delete(id!);
       toast.success('Workspace deleted');
@@ -91,7 +93,7 @@ export default function WorkspaceDetail() {
   };
 
   const leaveWorkspace = async () => {
-    if (!confirm('Leave this workspace?')) return;
+    if (!(await confirm({ title: 'Leave this workspace?', message: 'You will lose access until someone invites you again.', confirmLabel: 'Leave', danger: true }))) return;
     try {
       await workspacesApi.leave(id!);
       toast.success('Left workspace');
@@ -101,20 +103,20 @@ export default function WorkspaceDetail() {
     }
   };
 
-  if (loading) return <div className="text-center py-12 text-white/30">Loading...</div>;
-  if (!ws) return <div className="text-center py-12 text-white/30">Workspace not found</div>;
+  if (loading) return <div className="text-center py-12 text-fg-subtle">Loading...</div>;
+  if (!ws) return <div className="text-center py-12 text-fg-subtle">Workspace not found</div>;
 
   const isOwner = ws.ownerId === currentUserId;
   const isAdmin = isOwner || members.some(m => m.userId === currentUserId && m.role === 'admin');
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto w-full space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">{ws.name}</h1>
+          <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">{ws.name}</h1>
           {ws.description && <p className="text-white/50 mt-1">{ws.description}</p>}
         </div>
-        <button onClick={() => navigate('/workspaces')} className="text-white/40 hover:text-white text-sm">All Workspaces</button>
+        <button onClick={() => navigate('/workspaces')} className="text-fg-subtle hover:text-white text-sm">All Workspaces</button>
       </div>
 
       <div className="flex gap-2 border-b border-white/5 pb-2">
@@ -131,27 +133,27 @@ export default function WorkspaceDetail() {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-white">Members ({members.length})</h2>
             {isAdmin && (
-              <button onClick={() => setShowInvite(!showInvite)} className="px-3 py-1.5 bg-cyan text-dark text-sm rounded-xl hover:bg-cyan/90 transition">
+              <button onClick={() => setShowInvite(!showInvite)} className="px-3 py-1.5 bg-cyan text-space text-sm rounded-xl hover:bg-cyan/90 transition">
                 {showInvite ? 'Cancel' : 'Invite'}
               </button>
             )}
           </div>
           {showInvite && (
             <div className="glass p-4 rounded-2xl space-y-3">
-              <input type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="User email" className="w-full px-4 py-2 rounded-xl glass text-white placeholder-white/30 outline-none focus:border-cyan/30" />
+              <input type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="User email" className="w-full px-4 py-2 rounded-xl glass text-white placeholder-white/50 outline-none focus:border-cyan/30" />
               <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="w-full px-4 py-2 rounded-xl glass text-white outline-none focus:border-cyan/30">
                 <option value="member">Member</option>
                 <option value="viewer">Viewer</option>
                 <option value="admin">Admin</option>
               </select>
-              <button onClick={sendInvite} className="px-4 py-2 bg-cyan text-dark rounded-xl hover:bg-cyan/90 transition">Send Invitation</button>
+              <button onClick={sendInvite} className="px-4 py-2 bg-cyan text-space rounded-xl hover:bg-cyan/90 transition">Send Invitation</button>
             </div>
           )}
           {members.map(m => (
             <div key={m.userId} className="glass p-4 rounded-xl flex items-center justify-between">
               <div>
                 <p className="text-white font-medium">{m.username || m.email || m.userId}</p>
-                <p className="text-xs text-white/40">{m.role} · Joined {new Date(m.joinedAt).toLocaleDateString()}</p>
+                <p className="text-xs text-fg-subtle">{m.role} · Joined {new Date(m.joinedAt).toLocaleDateString()}</p>
               </div>
               <div className="flex items-center gap-2">
                 {isAdmin && m.userId !== currentUserId && (
@@ -175,7 +177,7 @@ export default function WorkspaceDetail() {
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-white">Shared Files ({items.length})</h2>
           {items.length === 0 ? (
-            <p className="text-white/30 py-8 text-center">No files shared in this workspace yet</p>
+            <p className="text-fg-subtle py-8 text-center">No files shared in this workspace yet</p>
           ) : (
             items.map(item => (
               <div key={item.id} className="glass p-4 rounded-xl flex items-center justify-between">
@@ -183,7 +185,7 @@ export default function WorkspaceDetail() {
                   <span className="text-cyan/60">{item.isFolder ? '📁' : '📄'}</span>
                   <div>
                     <p className="text-white">{item.originalName || item.name}</p>
-                    <p className="text-xs text-white/40">{item.itemType} · Added {new Date(item.addedAt).toLocaleDateString()}</p>
+                    <p className="text-xs text-fg-subtle">{item.itemType} · Added {new Date(item.addedAt).toLocaleDateString()}</p>
                   </div>
                 </div>
                 {isAdmin && (

@@ -94,17 +94,17 @@ export default function FilePreview({ file, onClose }: FilePreviewProps) {
               <h3 className="text-sm font-medium truncate">{file.originalName}</h3>
               {previewMode === 'image' && (
                 <div className="hidden sm:flex items-center gap-1 ml-2">
-                  <button onClick={() => setZoom(z => Math.max(z - 25, 25))} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors">
+                  <button aria-label="Zoom out" title="Zoom out" onClick={() => setZoom(z => Math.max(z - 25, 25))} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors">
                     <FiZoomOut size={14} />
                   </button>
-                  <span className="text-xs text-white/40 w-10 text-center">{zoom}%</span>
-                  <button onClick={() => setZoom(z => Math.min(z + 25, 300))} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors">
+                  <span className="text-xs text-fg-subtle w-10 text-center">{zoom}%</span>
+                  <button aria-label="Zoom in" title="Zoom in" onClick={() => setZoom(z => Math.min(z + 25, 300))} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors">
                     <FiZoomIn size={14} />
                   </button>
-                  <button onClick={() => setRotation(r => (r + 90) % 360)} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors">
+                  <button aria-label="Rotate" title="Rotate" onClick={() => setRotation(r => (r + 90) % 360)} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors">
                     <FiRotateCw size={14} />
                   </button>
-                  <button onClick={() => setIsFullscreen(!isFullscreen)} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors">
+                  <button aria-label="Full screen" title="Full screen" onClick={() => setIsFullscreen(!isFullscreen)} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors">
                     <FiMaximize2 size={14} />
                   </button>
                 </div>
@@ -113,12 +113,12 @@ export default function FilePreview({ file, onClose }: FilePreviewProps) {
             <div className="flex items-center gap-2 flex-shrink-0">
               <a
                 href={`/api/files/${file.id}/download`}
-                className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors"
+                className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-cyan transition-colors"
                 onClick={handleDownload}
               >
                 <FiDownload size={16} />
               </a>
-              <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40 hover:text-white transition-colors">
+              <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-white transition-colors">
                 <FiX size={18} />
               </button>
             </div>
@@ -154,14 +154,14 @@ export default function FilePreview({ file, onClose }: FilePreviewProps) {
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center py-16 text-white/40 gap-3">
+              <div className="flex flex-col items-center justify-center py-16 text-fg-subtle gap-3">
                 <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center">
-                  <FiFileText size={32} className="text-white/20" />
+                  <FiFileText size={32} className="text-fg-subtle" />
                 </div>
                 <p className="text-sm">Preview not available for this file type</p>
                 <button
                   onClick={handleDownload}
-                  className="mt-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space text-sm font-semibold flex items-center gap-2 hover:opacity-90"
+                  className="mt-2 px-4 py-2 rounded-xl bg-cyan hover:bg-cyan/85 text-space text-sm font-semibold flex items-center gap-2 hover:opacity-90"
                 >
                   <FiDownload size={14} />
                   Download instead
@@ -170,7 +170,7 @@ export default function FilePreview({ file, onClose }: FilePreviewProps) {
             )}
           </div>
 
-          <div className="px-4 py-2 border-t border-white/5 flex items-center gap-4 text-xs text-white/30 flex-shrink-0">
+          <div className="px-4 py-2 border-t border-white/5 flex items-center gap-4 text-xs text-fg-subtle flex-shrink-0">
             <span className="truncate">{file.mimeType || 'Unknown'}</span>
             <span className="hidden sm:inline">{new Intl.NumberFormat().format(file.size)} bytes</span>
             <span className="hidden sm:inline">{previewMode === 'image' ? `${zoom}%` : previewMode === 'pdf' ? 'PDF' : previewMode === 'text' ? 'Text' : ''}</span>

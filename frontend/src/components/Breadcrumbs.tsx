@@ -31,7 +31,7 @@ export default function Breadcrumbs({ folderId }: BreadcrumbsProps) {
       </button>
       {crumbs.map((crumb, idx) => (
         <span key={crumb.id} className="flex items-center gap-1 flex-shrink-0">
-          <FiChevronRight size={14} className="text-white/20" />
+          <FiChevronRight size={14} className="text-fg-subtle" />
           {idx === crumbs.length - 1 ? (
             <span className="text-white/80 font-medium px-2 py-1">{crumb.name}</span>
           ) : (

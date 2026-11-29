@@ -37,9 +37,9 @@ export default function DeleteConfirmModal({
                 </div>
                 <div>
                   <h3 className="text-white font-semibold text-lg">{title}</h3>
-                  <p className="text-white/40 text-sm">{message}</p>
+                  <p className="text-fg-subtle text-sm">{message}</p>
                 </div>
-                <button onClick={onCancel} className="ml-auto p-1.5 rounded-lg hover:bg-white/5 text-white/30 hover:text-white/60 transition-all">
+                <button aria-label="Close" title="Close" onClick={onCancel} className="ml-auto p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-white/60 transition-all">
                   <FiX size={18} />
                 </button>
               </div>
