@@ -164,7 +164,21 @@ self.addEventListener('push', function (event) {
     data: { url: safeNotificationUrl(data.data && data.data.url) },
   };
   // Browsers require a visible notification for every push (userVisibleOnly).
-  event.waitUntil(self.registration.showNotification(title, options));
+  // Open app windows are told whether it was shown, so the settings page can
+  // tell "never arrived" apart from "arrived but hidden by the system".
+  event.waitUntil(
+    self.registration.showNotification(title, options).then(function () {
+      return { shown: true };
+    }, function (err) {
+      return { shown: false, error: String(err && err.message || err) };
+    }).then(function (result) {
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
+        clients.forEach(function (c) {
+          c.postMessage({ type: 'PUSH_RECEIVED', tag: tag || null, shown: result.shown, error: result.error || null, permission: self.Notification ? self.Notification.permission : 'unknown' });
+        });
+      });
+    })
+  );
 });
 
 self.addEventListener('notificationclick', function (event) {

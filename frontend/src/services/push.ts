@@ -152,6 +152,33 @@ export async function updateNotificationPreferences(prefs: Partial<NotificationP
   return data;
 }
 
+export interface PushReceipt { tag: string | null; shown: boolean; error: string | null; permission: string }
+
+/** Resolves when the service worker reports a received push (optionally with a tag), or null after the timeout. */
+export function waitForPushReceipt(tag: string | null, timeoutMs = 12000): Promise<PushReceipt | null> {
+  return new Promise(resolve => {
+    if (!('serviceWorker' in navigator)) { resolve(null); return; }
+    const onMessage = (e: MessageEvent) => {
+      const d = e.data;
+      if (d?.type === 'PUSH_RECEIVED' && (!tag || d.tag === tag)) { cleanup(); resolve(d as PushReceipt); }
+    };
+    const timer = setTimeout(() => { cleanup(); resolve(null); }, timeoutMs);
+    const cleanup = () => { clearTimeout(timer); navigator.serviceWorker.removeEventListener('message', onMessage); };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+  });
+}
+
+export type DeviceOS = 'windows' | 'mac' | 'android' | 'ios' | 'linux' | 'other';
+export function detectOS(): DeviceOS {
+  const ua = navigator.userAgent;
+  if (/Android/.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Windows/.test(ua)) return 'windows';
+  if (/Mac OS X|Macintosh/.test(ua)) return 'mac';
+  if (/Linux|CrOS/.test(ua)) return 'linux';
+  return 'other';
+}
+
 export async function sendTestNotification(): Promise<string> {
   const { data } = await api.post('/push/test');
   return data.message as string;

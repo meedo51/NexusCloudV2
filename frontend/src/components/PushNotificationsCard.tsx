@@ -5,6 +5,7 @@ import { Button } from './ui';
 import {
   getDevicePushState, subscribePush, unsubscribePush, getNotificationPreferences,
   updateNotificationPreferences, sendTestNotification, DevicePushState, PushError,
+  waitForPushReceipt, detectOS, DeviceOS,
 } from '../services/push';
 import type { NotificationPreferences } from '../types';
 
@@ -15,12 +16,39 @@ const CATEGORIES: { key: keyof Omit<NotificationPreferences, 'enabled'>; label: 
   { key: 'weeklySummary', label: 'Weekly summary', hint: 'Once a week: new files and share downloads' },
 ];
 
+/** Where to look when the system hides notifications, per operating system. */
+const OS_HELP: Record<DeviceOS, string[]> = {
+  windows: [
+    'Open Windows Settings → System → Notifications. Make sure "Notifications" is on and your browser (Chrome, Edge…) is switched on in the list.',
+    'Turn off "Do not disturb" (and Focus sessions) in the same place.',
+    'Check the notification centre (press Windows + N): it may be waiting there.',
+  ],
+  mac: [
+    'Open System Settings → Notifications, select your browser and allow notifications (banners or alerts).',
+    'Turn off any Focus mode (Control Centre → Focus).',
+  ],
+  android: [
+    'Open Android Settings → Apps → your browser → Notifications and allow them, including the category for cloud.s2u.me.',
+    'Turn off Do not disturb.',
+  ],
+  ios: ['Open Settings → Notifications → NexusCloud and allow notifications. Turn off any Focus mode.'],
+  linux: ['Check your desktop\'s notification settings and Do not disturb mode.'],
+  other: ['Check your device\'s notification settings and Do not disturb mode.'],
+};
+
+type Diagnosis =
+  | { kind: 'shown' }
+  | { kind: 'failed'; error: string }
+  | { kind: 'not-received' };
+
 /** Settings card: turn push on/off for this device and choose which alerts to get. */
 export default function PushNotificationsCard() {
   const [state, setState] = useState<DevicePushState | null>(null);
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
   const [busy, setBusy] = useState<'toggle' | 'test' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
+  const os = detectOS();
 
   const refresh = useCallback(async () => {
     try { setState(await getDevicePushState()); } catch { setState(s => s); }
@@ -52,15 +80,30 @@ export default function PushNotificationsCard() {
     setBusy(null);
   };
 
+  // Send a test and watch for the service worker's report, so we can say whether the
+  // alert never reached this browser or arrived but was hidden by the system.
   const test = async () => {
-    setBusy('test');
+    setBusy('test'); setDiagnosis(null);
+    const receipt = waitForPushReceipt('test', 15000);
     try {
-      toast.success(await sendTestNotification());
+      await sendTestNotification();
     } catch (err: any) {
       toast.error(err?.response?.data?.error || 'Could not send a test notification');
       await refresh();
+      setBusy(null);
+      return;
     }
+    const r = await receipt;
+    if (!r) setDiagnosis({ kind: 'not-received' });
+    else if (!r.shown) setDiagnosis({ kind: 'failed', error: r.error || 'unknown error' });
+    else setDiagnosis({ kind: 'shown' });
     setBusy(null);
+  };
+
+  const resubscribe = async () => {
+    setBusy('toggle'); setDiagnosis(null);
+    await unsubscribePush();
+    await enable();
   };
 
   const setPref = async (key: keyof NotificationPreferences, value: boolean) => {
@@ -129,8 +172,38 @@ export default function PushNotificationsCard() {
 
       {state?.subscribed && (
         <Button className="mt-4" variant="secondary" size="sm" icon={<FiSend size={14} />} loading={busy === 'test'} onClick={test}>
-          Send a test notification
+          {busy === 'test' ? 'Sending… (waiting for it to arrive)' : 'Send a test notification'}
         </Button>
+      )}
+
+      {diagnosis && (
+        <div className="mt-4 p-4 rounded-xl border border-line bg-white/5 text-sm" role="status" aria-live="polite">
+          {diagnosis.kind === 'shown' && (
+            <>
+              <p className="font-medium text-emerald-400">The test notification reached this browser and was handed to your system to display.</p>
+              <p className="mt-2 text-fg-muted">If you did not see it, your device is hiding notifications from your browser:</p>
+              <ul className="mt-2 list-disc pl-5 space-y-1 text-fg-muted">
+                {OS_HELP[os].map(t => <li key={t}>{t}</li>)}
+              </ul>
+            </>
+          )}
+          {diagnosis.kind === 'failed' && (
+            <>
+              <p className="font-medium text-amber-400">The notification arrived, but the browser refused to show it ({diagnosis.error}).</p>
+              <p className="mt-2 text-fg-muted">Allow notifications for this site in the browser's site settings (the icon left of the address bar), then try again.</p>
+            </>
+          )}
+          {diagnosis.kind === 'not-received' && (
+            <>
+              <p className="font-medium text-amber-400">The server sent it, but it did not reach this browser within 15 seconds.</p>
+              <ul className="mt-2 list-disc pl-5 space-y-1 text-fg-muted">
+                <li>Re-register this device: <button type="button" className="text-cyan underline" onClick={resubscribe}>turn notifications off and on again</button>.</li>
+                <li>In Brave, enable "Use Google services for push messaging" (brave://settings/privacy), then re-register.</li>
+                <li>Corporate networks or VPNs can block the browser's push connection; try another network.</li>
+              </ul>
+            </>
+          )}
+        </div>
       )}
     </section>
   );
