@@ -108,6 +108,23 @@ describe('storage: local driver', () => {
     expect(storage.newObjectRef('u', '.txt', 'files', '../evil')).not.toMatch(/\/\.\.(\/|$)/);
   });
 
+  it('serves user content sandboxed (no script execution), except PDFs', async () => {
+    const storage = await import('../services/storage');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-csp-'));
+    const html = path.join(dir, 'x.html'); fs.writeFileSync(html, '<script>alert(1)</script>');
+    const pdf = path.join(dir, 'x.pdf'); fs.writeFileSync(pdf, '%PDF-1.4');
+    const app = express();
+    app.get('/h', (req, res) => { storage.sendObject(req, res, html, { contentType: 'text/html', disposition: 'inline', filename: 'x.html' }); });
+    app.get('/p', (req, res) => { storage.sendObject(req, res, pdf, { contentType: 'application/pdf' }); });
+    const h = await request(app).get('/h');
+    expect(h.headers['content-security-policy']).toContain('sandbox');
+    expect(h.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(h.headers['x-content-type-options']).toBe('nosniff');
+    const p = await request(app).get('/p');
+    expect(p.headers['content-security-policy'] || '').not.toContain('sandbox');
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it('recognises S3 refs', async () => {
     const storage = await import('../services/storage');
     expect(storage.isS3Ref('s3://bucket/a/b.txt')).toBe(true);
@@ -129,6 +146,8 @@ describe.skipIf(!S3_ENDPOINT)('storage: S3 driver (integration)', () => {
     S3_SECRET_ACCESS_KEY: process.env.S3_TEST_SECRET_ACCESS_KEY,
     S3_REGION: process.env.S3_TEST_REGION || 'us-east-1',
     S3_KEY_PREFIX: `test-${Date.now()}/`,
+    // Synchronous mode here; background (staged) uploads are covered by the end-to-end rehearsal.
+    S3_ASYNC_UPLOADS: 'false',
   } as Record<string, string | undefined>;
 
   beforeAll(async () => {

@@ -277,7 +277,7 @@ function selectColumns(sql: string, rows: Row[]): Row[] {
 export function prepare(sql: string) {
   const convertedSql = convertParams(sql);
   const parsed = parseSQL(convertedSql);
-  const table = tables[parsed.table];
+  const table = getTable(parsed.table);
 
   function getWhere(sql: string): string {
     return extractOutermost(sql);
@@ -403,7 +403,7 @@ export function prepare(sql: string) {
 
 function runSelect(sql: string, params: any[]): Row[] {
   const parsed = parseSQL(sql);
-  const table = tables[parsed.table];
+  const table = getTable(parsed.table);
   if (!table) return [];
 
   const whereClause = extractOutermost(sql);

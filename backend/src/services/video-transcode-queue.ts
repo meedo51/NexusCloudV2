@@ -164,7 +164,8 @@ export async function processVideoTranscodeJob(
       const outSize = fs.statSync(transcodedTemp).size;
 
       // 3. Store results next to the input (Object Storage or local disk)
-      const remote = storage.isS3Ref(inputPath);
+      // Results go to the bucket whenever Object Storage is active (also for staged inputs).
+      const remote = storage.isS3Ref(inputPath) || storage.STORAGE_DRIVER === 's3';
       const videoRef = remote ? storage.newObjectRef(userId, '.mp4') : path.join(path.dirname(inputPath), `${fileId}.mp4`);
       await storage.put(videoRef, transcodedTemp, 'video/mp4');
 

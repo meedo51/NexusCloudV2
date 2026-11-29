@@ -23,9 +23,25 @@ import { Upload } from '@aws-sdk/lib-storage';
 
 export const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
 export const TEMP_DIR = path.join(UPLOAD_DIR, 'temp');
+/** Write-back staging area: uploads wait here until the offloader pushes them to S3. */
+export const STAGING_DIR = path.join(UPLOAD_DIR, 'staging');
 
 export type StorageDriver = 'local' | 's3';
 export const STORAGE_DRIVER: StorageDriver = process.env.STORAGE_DRIVER === 's3' ? 's3' : 'local';
+/**
+ * With S3, uploads are acknowledged as soon as they are on local disk (staging)
+ * and pushed to the bucket in the background (services/offloader.ts).
+ * Set S3_ASYNC_UPLOADS=false to upload synchronously before responding.
+ */
+export const S3_ASYNC_UPLOADS = STORAGE_DRIVER === 's3' && process.env.S3_ASYNC_UPLOADS !== 'false';
+
+type StagedListener = (localPath: string) => void;
+let stagedListener: StagedListener | null = null;
+/** The offloader registers here to be told about freshly staged files. */
+export function onFileStaged(listener: StagedListener | null): void { stagedListener = listener; }
+
+export const isStagedRef = (ref: string | null | undefined): boolean =>
+  !!ref && !ref.startsWith(S3_PREFIX) && path.resolve(ref).startsWith(STAGING_DIR + path.sep);
 
 const S3_PREFIX = 's3://';
 
@@ -198,6 +214,23 @@ export async function put(ref: string, source: PutSource, contentType?: string):
  * Returns the ref. The temp file is always removed (or renamed) afterwards.
  */
 export async function storeUploadedFile(tempPath: string, userId: string, ext: string, contentType?: string): Promise<string> {
+  if (S3_ASYNC_UPLOADS) {
+    // Same object name it will get in the bucket, so /uploads/<user>/<name> stays stable.
+    const name = path.basename(newObjectRef(userId, ext));
+    const staged = path.join(STAGING_DIR, safeSegment(userId || 'anonymous'), name);
+    try {
+      await fs.promises.mkdir(path.dirname(staged), { recursive: true });
+      await fs.promises.rename(tempPath, staged).catch(async () => {
+        await fs.promises.copyFile(tempPath, staged);
+        await fs.promises.unlink(tempPath).catch(() => {});
+      });
+    } catch (err) {
+      await fs.promises.unlink(tempPath).catch(() => {});
+      throw err;
+    }
+    stagedListener?.(staged);
+    return staged;
+  }
   const ref = newObjectRef(userId, ext);
   try {
     if (isS3Ref(ref)) {
@@ -321,6 +354,8 @@ export function isInitialRequest(req: Request): boolean {
   return req.method !== 'HEAD' && (!r || /^bytes=0-/.test(String(r)));
 }
 
+export const USER_CONTENT_CSP = "default-src 'none'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'unsafe-inline'; sandbox";
+
 export interface SendOptions {
   filename?: string;
   contentType?: string;
@@ -336,8 +371,13 @@ export async function sendObject(req: Request, res: Response, ref: string, opts:
   const etag = st.etag;
   if (etag && req.headers['if-none-match'] === etag) { res.status(304).end(); return true; }
 
+  const contentType = opts.contentType || st.contentType || 'application/octet-stream';
   res.setHeader('Accept-Ranges', 'bytes');
-  res.setHeader('Content-Type', opts.contentType || st.contentType || 'application/octet-stream');
+  res.setHeader('Content-Type', contentType);
+  // User-uploaded content must never execute as the app origin (HTML/SVG/XML
+  // with scripts): sandbox it into an opaque origin with no script execution.
+  // PDFs are exempt because browsers refuse to run their PDF viewer sandboxed.
+  if (!/^application\/pdf\b/i.test(contentType)) res.setHeader('Content-Security-Policy', USER_CONTENT_CSP);
   res.setHeader('Cache-Control', opts.cacheControl || 'private, max-age=3600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (etag) res.setHeader('ETag', etag);

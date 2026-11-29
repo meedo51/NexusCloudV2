@@ -126,6 +126,8 @@ export interface JwtPayload {
   userId: string;
   username: string;
   isAdmin: boolean;
+  /** Server-side login session id (see services/sessions.ts). */
+  sid?: string;
 }
 
 // Tier 3 types

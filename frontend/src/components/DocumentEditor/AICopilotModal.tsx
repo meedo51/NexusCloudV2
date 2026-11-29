@@ -39,8 +39,8 @@ export default function AICopilotModal({
       });
       setResultText(res.result);
       toast.success('AI processing complete');
-    } catch {
-      toast.error('AI Copilot request failed');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'AI Copilot request failed');
     } finally {
       setLoading(false);
     }

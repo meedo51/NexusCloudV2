@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiUsers, FiFile, FiHardDrive, FiActivity, FiFileText,
@@ -182,6 +182,8 @@ export default function AdminDashboard() {
 
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
+  // Set when the API refuses admin access because this account has no 2FA.
+  const [mfaRequired, setMfaRequired] = useState(false);
 
   const [users, setUsers] = useState<UserPublic[]>([]);
   const [usersTotal, setUsersTotal] = useState(0);
@@ -249,8 +251,9 @@ export default function AdminDashboard() {
     try {
       const data = await adminApi.stats();
       setStats(data);
-    } catch {
-      toast.error('Failed to load stats');
+    } catch (err: any) {
+      if (err?.response?.status === 403 && err?.response?.data?.require2FA) setMfaRequired(true);
+      else toast.error('Failed to load stats');
     }
     setStatsLoading(false);
   }, []);
@@ -538,6 +541,19 @@ export default function AdminDashboard() {
     hidden: { opacity: 0, y: 20 },
     visible: { opacity: 1, y: 0 },
   };
+
+  if (isAdmin && mfaRequired) {
+    return (
+      <div className="max-w-4xl mx-auto py-20 text-center">
+        <FiAlertCircle className="mx-auto mb-4 text-amber-400" size={48} />
+        <h2 className="text-2xl font-bold text-white mb-2">Two-factor authentication required</h2>
+        <p className="text-white/50 mb-6">Administrator access requires 2FA on your account.</p>
+        <Link to="/2fa" className="inline-block px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-purple-500 text-white text-sm font-semibold">
+          Set up two-factor authentication
+        </Link>
+      </div>
+    );
+  }
 
   if (!isAdmin) {
     return (

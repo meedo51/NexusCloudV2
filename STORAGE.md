@@ -57,6 +57,16 @@ transcodes with their poster frames.
    errors, try the region name shown in your provider's panel. In production the
    server refuses to start when `STORAGE_DRIVER=s3` is set without all S3 settings.
 
+## Background uploads (write-back)
+
+With `STORAGE_DRIVER=s3`, uploads are acknowledged as soon as they are on local disk
+(`uploads/staging/`) and pushed to the bucket in the background (`S3_ASYNC_UPLOADS=true`,
+the default). Files are readable the whole time. The offloader verifies each object's size,
+re-queues files that changed while uploading (for example edits in the code editor), skips
+videos that are still transcoding, switches the database reference, and then removes the
+local copy. A sweep at startup and every 5 minutes resumes work after restarts.
+Set `S3_ASYNC_UPLOADS=false` to upload synchronously before responding.
+
 ## Migrate existing files
 
 The migration copies local files into the bucket and switches the database rows.

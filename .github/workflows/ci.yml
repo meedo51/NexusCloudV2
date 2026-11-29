@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (typecheck + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      s3:
+        # S3-compatible server for the Object Storage integration tests
+        image: adobe/s3mock:3.12.0
+        env:
+          initialBuckets: nexuscloud-test
+        ports:
+          - 9090:9090
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - name: Tests (incl. S3 integration)
+        run: npx vitest run src/test
+        env:
+          S3_TEST_ENDPOINT: http://127.0.0.1:9090
+          S3_TEST_ACCESS_KEY_ID: test
+          S3_TEST_SECRET_ACCESS_KEY: test
+          S3_TEST_BUCKET: nexuscloud-test
+
+  frontend:
+    name: Frontend (typecheck + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit -p .
+      - run: npx vite build
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose file
+        run: |
+          JWT_SECRET=ci-placeholder-secret-ci-placeholder-secret DB_PASSWORD=ci docker compose config -q
+      - name: Build backend image
+        run: docker build -f backend/Dockerfile.backend -t nexuscloud-backend:ci backend
+      - name: Build frontend image
+        run: docker build -f frontend/Dockerfile.frontend -t nexuscloud-frontend:ci frontend
+      - name: Frontend nginx config is valid
+        run: docker run --rm --add-host backend:127.0.0.1 nexuscloud-frontend:ci nginx -t

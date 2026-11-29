@@ -1,0 +1,15 @@
+[Unit]
+Description=NexusCloud pull-based auto-deploy (deploys origin/main after CI passes)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Adjust if the repository lives elsewhere.
+Environment=NEXUSCLOUD_DIR=/root/NexusCloud/root/NexusCloudV2
+ExecStart=/root/NexusCloud/root/NexusCloudV2/deploy/autodeploy.sh
+TimeoutStartSec=1800
+Nice=10
+PrivateTmp=true
+NoNewPrivileges=true

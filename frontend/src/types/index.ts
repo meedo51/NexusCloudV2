@@ -362,15 +362,29 @@ export interface AutomationLog {
   executedAt: string;
 }
 
-export interface SystemBackup {
+export interface BackupEntry {
   id: string;
-  userId: string;
   filename: string;
   size: number;
   type: string;
-  status: string;
+  status: 'running' | 'completed' | 'failed' | string;
+  scope: 'database' | 'user_export' | 'legacy' | string;
+  fileId: string | null;
+  error: string | null;
   createdAt: string;
+  completedAt: string | null;
+  downloadable: boolean;
 }
+
+export interface DatabaseBackupSettings {
+  intervalHours: number;
+  retention: number;
+  running: boolean;
+  storage: 'local' | 's3' | string;
+}
+
+/** @deprecated use BackupEntry */
+export type SystemBackup = BackupEntry;
 
 export interface AuthResponse {
   token: string;

@@ -10,11 +10,13 @@ import crypto from 'crypto';
 import { authenticateToken } from '../middleware/auth';
 import { authIpLimiter, validatePasswordPolicy } from '../middleware/security';
 import { invalidateWebDAVAuthCache } from './webdav';
+import { revokeAllSessions } from '../services/sessions';
 import * as storage from '../services/storage';
 import { User, UserPublic, FileEntry, ActivityLogEntry, FileTypeConfig } from '../types';
 
 const ADMIN_IP_WHITELIST = (process.env.ADMIN_IP_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
-const ADMIN_REQUIRE_MFA = process.env.ADMIN_REQUIRE_MFA === 'true';
+// Admins must have 2FA enabled to use the admin API (opt out with ADMIN_REQUIRE_MFA=false).
+const ADMIN_REQUIRE_MFA = process.env.ADMIN_REQUIRE_MFA !== 'false';
 
 function ipToLong(ip: string): number {
   const parts = ip.split('.');
@@ -139,7 +141,8 @@ async function requireMFA(req: Request, res: Response, next: NextFunction): Prom
     }
     next();
   } catch {
-    next();
+    // Fail closed: never grant admin access when the check itself fails.
+    res.status(503).json({ error: 'Unable to verify two-factor status' });
   }
 }
 
@@ -318,6 +321,7 @@ router.put('/users/:id', async (req: Request, res: Response) => {
         'UPDATE users SET username = $1, email = $2, displayName = $3, storageQuotaBytes = $4, isAdmin = $5, passwordHash = $6 WHERE id = $7'
       ).run(newUsername, newEmail, newDisplayName, newQuota, newAdmin, passwordHash, id);
       invalidateWebDAVAuthCache(id);
+      await revokeAllSessions(id);
     } else {
       await prepare(
         'UPDATE users SET username = $1, email = $2, displayName = $3, storageQuotaBytes = $4, isAdmin = $5 WHERE id = $6'
@@ -363,6 +367,7 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     await prepare('DELETE FROM files WHERE userId = $1').run(id);
     await prepare('DELETE FROM documents WHERE ownerId = $1').run(id);
     await prepare('DELETE FROM activity_logs WHERE userId = $1').run(id);
+    await revokeAllSessions(id);
     await prepare('DELETE FROM users WHERE id = $1').run(id);
     invalidateWebDAVAuthCache(id);
 

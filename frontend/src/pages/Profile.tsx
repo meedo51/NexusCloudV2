@@ -13,6 +13,7 @@ import { QuotaInfo, NotificationPreferences, PushConfig } from '../types';
 import { subscribePush, unsubscribePush, getNotificationPreferences, updateNotificationPreferences, sendTestNotification, getPushConfig } from '../services/push';
 import { registerPasskey, listPasskeys, removePasskey, getWebAuthnConfig } from '../services/webauthn';
 import { AppPasswordsManager } from '../components/AppPasswordsManager';
+import { SessionsManager } from '../components/SessionsManager';
 import toast from 'react-hot-toast';
 
 function formatSize(bytes: number): string {
@@ -475,6 +476,10 @@ function Profile() {
 
           <div className="border-t border-white/10 pt-4 mt-4">
             <AppPasswordsManager />
+          </div>
+
+          <div className="border-t border-white/10 pt-4 mt-4">
+            <SessionsManager />
           </div>
         </div>
       </motion.div>

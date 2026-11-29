@@ -16,7 +16,8 @@ FROM node:22-alpine AS runner
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 WORKDIR /app
 
-RUN apk add --no-cache ffmpeg
+# postgresql16-client provides pg_dump (matches the PostgreSQL 16 server) for database backups
+RUN apk add --no-cache ffmpeg postgresql16-client
 
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nexuscloud

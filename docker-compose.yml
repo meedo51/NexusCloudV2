@@ -73,6 +73,8 @@ services:
       # Set ONLY when bootstrapping the first admin, then remove (see SECURITY.md).
       - ADMIN_SEED_TOKEN=${ADMIN_SEED_TOKEN:-}
       - ADMIN_IP_WHITELIST=${ADMIN_IP_WHITELIST:-}
+      # Admins must have 2FA enabled to use the admin panel/API (set to false to opt out).
+      - ADMIN_REQUIRE_MFA=${ADMIN_REQUIRE_MFA:-true}
       # File storage: "local" (uploads volume) or "s3" (S3-compatible Object Storage, e.g. Contabo).
       # The uploads volume is still used for temporary files while uploading/processing.
       - STORAGE_DRIVER=${STORAGE_DRIVER:-local}
@@ -83,6 +85,19 @@ services:
       - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:-}
       - S3_FORCE_PATH_STYLE=${S3_FORCE_PATH_STYLE:-true}
       - S3_KEY_PREFIX=${S3_KEY_PREFIX:-}
+      # Acknowledge uploads once on local disk, push to Object Storage in the background.
+      - S3_ASYNC_UPLOADS=${S3_ASYNC_UPLOADS:-true}
+      # Database backups (pg_dump) stored in the configured storage.
+      - BACKUP_INTERVAL_HOURS=${BACKUP_INTERVAL_HOURS:-24}
+      - BACKUP_RETENTION=${BACKUP_RETENTION:-14}
+      # AI assistant: any OpenAI-compatible endpoint (default: NVIDIA).
+      - AI_BASE_URL=${AI_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      - AI_MODEL=${AI_MODEL:-nvidia/nemotron-3.5-super-vl-120b-a12b}
+      - AI_API_KEY=${AI_API_KEY:-}
+      - AI_MAX_TOKENS=${AI_MAX_TOKENS:-1024}
+      - AI_RATE_LIMIT=${AI_RATE_LIMIT:-40}
+      # auto = reasoning off on NVIDIA (faster, cheaper); on | off to override
+      - AI_THINKING=${AI_THINKING:-auto}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
       interval: 30s

@@ -153,12 +153,11 @@ export function setupYjsWebSocket(server: http.Server) {
     }
 
     // Authenticate and authorise BEFORE completing the upgrade.
-    const user = authenticateUpgradeRequest(request);
-    if (!user) return reject('401 Unauthorized');
-    if (!docId) return reject('400 Bad Request');
-
-    getOwnedDocument(user.userId, docId)
-      .then((doc) => {
+    authenticateUpgradeRequest(request)
+      .then(async (user) => {
+        if (!user) return reject('401 Unauthorized');
+        if (!docId) return reject('400 Bad Request');
+        const doc = await getOwnedDocument(user.userId, docId);
         if (!doc) return reject('403 Forbidden');
         wss.handleUpgrade(request, socket, head, (ws) => {
           wss.emit('connection', ws, request, doc.id as string);

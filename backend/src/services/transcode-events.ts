@@ -88,16 +88,16 @@ export function setupTranscodeWebSocket(server: http.Server) {
     const url = new URL(request.url || '', `http://${request.headers.host || 'localhost'}`);
     if (!url.pathname.startsWith('/api/transcode-ws')) return;
 
-    const user = authenticateUpgradeRequest(request);
-    if (!user) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
-      socket.destroy();
-      return;
-    }
-
-    wss.handleUpgrade(request, socket, head, (ws) => {
-      wss.emit('connection', ws, request, user.userId);
-    });
+    authenticateUpgradeRequest(request).then((user) => {
+      if (!user) {
+        socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+      wss.handleUpgrade(request, socket, head, (ws) => {
+        wss.emit('connection', ws, request, user.userId);
+      });
+    }).catch(() => socket.destroy());
   });
 
   wss.on('connection', (ws: WebSocket, _req: http.IncomingMessage, userId: string) => {

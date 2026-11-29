@@ -5,7 +5,6 @@ import {
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
 import { prepare } from '../database';
-import { generateToken } from '../middleware/auth';
 import { User, UserPublic } from '../types';
 
 const RP_NAME = process.env.WEBAUTHN_RP_NAME || 'NexusCloud';
@@ -95,7 +94,7 @@ export async function generateAuthenticationOptions(username: string): Promise<a
   return options;
 }
 
-export async function verifyAuthentication(response: any): Promise<{ token: string; user: UserPublic }> {
+export async function verifyAuthentication(response: any): Promise<{ user: UserPublic }> {
   const credentialID = response.id;
   const cred = await prepare('SELECT * FROM webauthn_credentials WHERE credentialID = $?').get(credentialID) as any;
   if (!cred) throw new Error('Credential not found');
@@ -118,6 +117,6 @@ export async function verifyAuthentication(response: any): Promise<{ token: stri
   if (!verification.verified) throw new Error('Authentication verification failed');
   await prepare('UPDATE webauthn_credentials SET counter = $? WHERE credentialID = $?').run(verification.authenticationInfo?.newCounter ?? cred.counter, credentialID);
   await prepare('DELETE FROM webauthn_challenges WHERE userId = $?').run(user.id);
-  const token = generateToken({ userId: user.id, username: user.username, isAdmin: user.isAdmin });
-  return { token, user: toPublic(user) };
+  // The route starts a server-side login session (services/login.ts) for this user.
+  return { user: toPublic(user) };
 }

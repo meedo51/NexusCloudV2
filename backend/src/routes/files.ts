@@ -10,6 +10,8 @@ import { authenticateToken } from '../middleware/auth';
 import { upload, fixOriginalName } from '../middleware/upload';
 import * as storage from '../services/storage';
 import { getAccessibleFile } from '../services/access';
+import { jobQueue } from '../services/queue';
+import { shouldExtract } from '../services/text-extractor';
 import { triggerAutomations } from './automations';
 import { FileEntry } from '../types';
 import { queueVideoTranscode } from '../services/video-transcode-queue';
@@ -327,6 +329,10 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
   await recalculateUsedStorage(userId);
   await logActivity({ userId, action: 'upload', itemType: 'file', itemId: String(id), itemName: fileEntry.originalName, details: { size: fileEntry.size, mimeType: fileEntry.mimeType }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
   triggerAutomations(userId, 'file_upload', { file: fileEntry }).catch(() => {});
+  // Index text content for full-text search (PDF, DOCX, text files...).
+  if (process.env.ENABLE_FULLTEXT_SEARCH !== 'false' && shouldExtract(fileEntry.mimeType, originalName)) {
+    jobQueue.add('extract-text', { fileId: id, filePath: fileEntry.path, mimeType: fileEntry.mimeType, fileName: originalName });
+  }
 
   if (isVideo) {
     queueVideoTranscode({
@@ -628,8 +634,6 @@ router.get('/:id/raw', async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const file = await getAccessibleFile(req.user!.userId, id);
   if (!file || file.isFolder || file.deletedAt) { res.status(404).json({ error: 'File not found' }); return; }
-  // Uploaded HTML/SVG must never run as the app origin.
-  res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox");
   const sent = await storage.sendObject(req, res, file.path, { contentType: file.mimeType, disposition: 'inline', filename: file.originalName });
   if (!sent) res.status(404).json({ error: 'File not found in storage' });
 });

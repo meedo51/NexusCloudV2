@@ -161,6 +161,11 @@ setInterval(async () => {
   } catch (err) { console.error('Version purge error:', err); }
 }, VERSION_PURGE_INTERVAL_MS);
 
+// Schedule: prune dead login sessions (daily)
+setInterval(() => {
+  import('./services/sessions').then(m => m.pruneSessions()).catch(err => console.error('Session prune error:', err));
+}, 24 * 60 * 60 * 1000).unref();
+
 // Schedule: share expiry push notifications (daily)
 const EXPIRY_NOTIFY_INTERVAL_MS = parseInt(process.env.EXPIRY_NOTIFY_INTERVAL_MS || '43200000', 10);
 setInterval(async () => {
@@ -239,7 +244,6 @@ app.get('/uploads/*', authenticateToken, async (req, res) => {
   const userId = req.user!.userId;
   const allowed = !!row && (ownerId === userId || !!(await getAccessibleFile(userId, row.id)));
   if (!allowed) { res.status(404).json({ error: 'Not found' }); return; }
-  res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox");
   const sent = await storage.sendObject(req, res, row.path, { contentType: row.mimeType, cacheControl: 'private, max-age=3600' });
   if (!sent) res.status(404).json({ error: 'Not found' });
 });
@@ -318,9 +322,12 @@ async function start() {
       const check = await storage.checkStorage();
       if (check.ok) console.log(`Storage: Object Storage bucket "${storageInfo.bucket}" at ${storageInfo.endpoint} (reachable)`);
       else console.error(`STORAGE ERROR: cannot reach bucket "${storageInfo.bucket}" at ${storageInfo.endpoint}: ${check.error}`);
+      // Background push of staged uploads (retries on its own if the bucket is briefly unreachable).
+      (await import('./services/offloader')).startOffloader();
     } else {
       console.log(`Storage: local disk (${storage.UPLOAD_DIR})`);
     }
+    (await import('./services/backups')).startBackupScheduler();
     const server = http.createServer(app);
     setupYjsWebSocket(server);
     setupTranscodeWebSocket(server);

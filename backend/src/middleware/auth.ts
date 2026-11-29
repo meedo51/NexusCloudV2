@@ -3,6 +3,7 @@ import type { IncomingMessage } from 'http';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { JwtPayload } from '../types';
+import { isSessionActive } from '../services/sessions';
 
 const DEV_FALLBACK_SECRET = 'nexuscloud-dev-secret-change-in-production';
 export const JWT_SECRET = process.env.JWT_SECRET || DEV_FALLBACK_SECRET;
@@ -46,8 +47,27 @@ if (configuredSecret.length < 32 || configuredSecret === DEV_FALLBACK_SECRET
 }
 
 function cleanPayload(payload: any): JwtPayload {
-  const { exp, iat, type, jti, nbf, ...clean } = payload || {};
-  return { userId: clean.userId, username: clean.username, isAdmin: !!clean.isAdmin };
+  const p = payload || {};
+  const out: JwtPayload = { userId: p.userId, username: p.username, isAdmin: !!p.isAdmin };
+  if (p.sid) out.sid = String(p.sid);
+  return out;
+}
+
+/** Verified payload including the one-time `jti` (refresh tokens). */
+export function verifyRefreshToken(token: string): (JwtPayload & { jti?: string }) | null {
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
+    if (decoded?.type !== 'refresh' || !decoded.userId) return null;
+    return { ...cleanPayload(decoded), jti: decoded.jti ? String(decoded.jti) : undefined };
+  } catch {
+    return null;
+  }
+}
+
+/** Tokens bound to a session are rejected once it is revoked. Media tokens must be bound. */
+async function sessionAllows(user: JwtPayload, type: TokenType): Promise<boolean> {
+  if (!user.sid) return type === 'access'; // legacy access tokens expire within minutes
+  return isSessionActive(user.sid);
 }
 
 /**
@@ -90,11 +110,11 @@ const isSafeMethod = (method?: string) => method === 'GET' || method === 'HEAD';
  *  - media cookie: GET/HEAD only.
  * Refresh tokens and 2FA-pending tokens are never accepted here.
  */
-export function authenticateToken(req: Request, res: Response, next: NextFunction): void {
+export async function authenticateToken(req: Request, res: Response, next: NextFunction): Promise<void> {
   const bearer = bearerFrom(req.headers['authorization']);
   if (bearer) {
     const user = verifyAccessToken(bearer);
-    if (!user) { res.status(401).json({ error: 'Invalid or expired token' }); return; }
+    if (!user || !(await sessionAllows(user, 'access'))) { res.status(401).json({ error: 'Invalid or expired token' }); return; }
     req.user = user;
     req.authVia = 'bearer';
     return next();
@@ -105,7 +125,7 @@ export function authenticateToken(req: Request, res: Response, next: NextFunctio
     const queryToken = q ? String(Array.isArray(q) ? q[0] : q) : '';
     if (queryToken) {
       const user = verifyAccessToken(queryToken);
-      if (!user) { res.status(401).json({ error: 'Invalid or expired token' }); return; }
+      if (!user || !(await sessionAllows(user, 'access'))) { res.status(401).json({ error: 'Invalid or expired token' }); return; }
       req.user = user;
       req.authVia = 'query';
       return next();
@@ -113,7 +133,7 @@ export function authenticateToken(req: Request, res: Response, next: NextFunctio
     const mediaCookie = readCookie(req.headers['cookie'], MEDIA_COOKIE_NAME);
     if (mediaCookie) {
       const user = verifyTokenOfType(mediaCookie, 'media');
-      if (user) {
+      if (user && await sessionAllows(user, 'media')) {
         req.user = user;
         req.authVia = 'media-cookie';
         return next();
@@ -131,12 +151,16 @@ export const verifyToken = authenticateToken;
  * Authenticate a WebSocket upgrade request (browsers cannot set headers on
  * WebSockets, so a `?token=` access token or the media cookie are accepted).
  */
-export function authenticateUpgradeRequest(req: IncomingMessage): JwtPayload | null {
+export async function authenticateUpgradeRequest(req: IncomingMessage): Promise<JwtPayload | null> {
   const url = new URL(req.url || '', 'http://localhost');
   const token = bearerFrom(req.headers['authorization']) || url.searchParams.get('token') || '';
-  if (token) return verifyAccessToken(token);
+  if (token) {
+    const user = verifyAccessToken(token);
+    return user && await sessionAllows(user, 'access') ? user : null;
+  }
   const mediaCookie = readCookie(req.headers['cookie'], MEDIA_COOKIE_NAME);
-  return mediaCookie ? verifyTokenOfType(mediaCookie, 'media') : null;
+  const user = mediaCookie ? verifyTokenOfType(mediaCookie, 'media') : null;
+  return user && await sessionAllows(user, 'media') ? user : null;
 }
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
@@ -153,20 +177,23 @@ export function generateTwoFactorPendingToken(payload: JwtPayload): string {
   return jwt.sign({ ...cleanPayload(payload), type: '2fa_pending' }, JWT_SECRET, { expiresIn: TWO_FACTOR_PENDING_EXPIRES_IN as any });
 }
 
-export function generateRefreshToken(payload: JwtPayload): string {
-  return jwt.sign({ ...cleanPayload(payload), type: 'refresh', jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN as any });
+export function generateRefreshToken(payload: JwtPayload, jti: string = crypto.randomUUID()): string {
+  return jwt.sign({ ...cleanPayload(payload), type: 'refresh', jti }, JWT_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN as any });
 }
 
 function generateMediaToken(payload: JwtPayload): string {
   return jwt.sign({ ...cleanPayload(payload), type: 'media' }, JWT_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN as any });
 }
 
-/** Issue refresh + CSRF + media cookies. Only call after a full successful login or refresh. */
-export function setAuthCookies(res: Response, payload: JwtPayload): void {
+/**
+ * Issue refresh + CSRF + media cookies for a session (payload.sid) and refresh jti.
+ * Use services/login.ts (startLoginSession / refreshLoginSession) instead of calling this directly.
+ */
+export function setAuthCookies(res: Response, payload: JwtPayload, refreshJti: string): void {
   const clean = cleanPayload(payload);
   const csrfToken = crypto.randomBytes(32).toString('hex');
   const cookieBase = { secure: COOKIE_SECURE, sameSite: 'lax' as const, path: '/' };
-  res.cookie(REFRESH_COOKIE_NAME, generateRefreshToken(clean), { ...cookieBase, httpOnly: true, maxAge: COOKIE_MAX_AGE_MS });
+  res.cookie(REFRESH_COOKIE_NAME, generateRefreshToken(clean, refreshJti), { ...cookieBase, httpOnly: true, maxAge: COOKIE_MAX_AGE_MS });
   res.cookie(MEDIA_COOKIE_NAME, generateMediaToken(clean), { ...cookieBase, httpOnly: true, maxAge: COOKIE_MAX_AGE_MS });
   res.cookie(CSRF_COOKIE_NAME, csrfToken, { ...cookieBase, httpOnly: false, maxAge: COOKIE_MAX_AGE_MS });
 }

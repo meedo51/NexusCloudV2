@@ -11,7 +11,7 @@ import {
   MediaPlaylist, MediaPlaylistItem, VideoBookmark, CanvasDocument,
   KanbanBoard, KanbanColumn, KanbanCard, FileAnnotation, AnnotationReply,
   AIConversation, AIMessage, EncryptedVault, VaultItem,
-  AutomationRule, AutomationLog, SystemBackup, AppPassword,
+  AutomationRule, AutomationLog, BackupEntry, DatabaseBackupSettings, AppPassword,
 } from '../types';
 
 const api = axios.create({
@@ -109,7 +109,20 @@ api.interceptors.response.use(
   }
 );
 
+export interface AuthSession {
+  id: string;
+  current: boolean;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+}
+
 export const authApi = {
+  listSessions: () => api.get<AuthSession[]>('/auth/sessions').then(r => r.data),
+  revokeSession: (id: string) => api.delete(`/auth/sessions/${id}`).then(r => r.data),
+  revokeOtherSessions: () => api.post<{ message: string; revoked: number }>('/auth/sessions/revoke-others').then(r => r.data),
   login: (username: string, password: string, totpCode?: string, backupCode?: string) =>
     api.post<AuthResponse>('/auth/login', { username, password, totpCode, backupCode }).then(r => r.data),
   register: (username: string, email: string, password: string) =>
@@ -507,9 +520,13 @@ export const automationsApi = {
 };
 
 export const backupApi = {
-  list: () => api.get<SystemBackup[]>('/backup').then(r => r.data),
-  createSnapshot: (type = 'manual') => api.post<SystemBackup>('/backup/snapshot', { type }).then(r => r.data),
-  delete: (id: string) => api.delete(`/backup/${id}`).then(r => r.data),
+  listExports: () => api.get<BackupEntry[]>('/backup/exports').then(r => r.data),
+  startExport: () => api.post<BackupEntry>('/backup/exports').then(r => r.data),
+  deleteExport: (id: string) => api.delete(`/backup/exports/${id}`).then(r => r.data),
+  listDatabase: () => api.get<{ settings: DatabaseBackupSettings; backups: BackupEntry[] }>('/backup/database').then(r => r.data),
+  startDatabase: () => api.post<BackupEntry>('/backup/database').then(r => r.data),
+  deleteDatabase: (id: string) => api.delete(`/backup/database/${id}`).then(r => r.data),
+  download: (path: string) => api.get(path, { responseType: 'blob' }).then(r => r.data as Blob),
 };
 
 export default api;

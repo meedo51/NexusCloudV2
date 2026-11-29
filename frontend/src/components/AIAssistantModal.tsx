@@ -97,8 +97,8 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
         setCurrentConvId(res.conversationId);
       }
       setMessages(prev => [...prev, res.message]);
-    } catch {
-      toast.error('AI assistant failed to respond');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'AI assistant failed to respond');
     } finally {
       setLoading(false);
     }

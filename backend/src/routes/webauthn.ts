@@ -4,7 +4,7 @@ import {
   generateRegistrationOptions, verifyRegistration, getCredentials, deleteCredential,
   generateAuthenticationOptions, verifyAuthentication, isPasskeyEnabled,
 } from '../services/webauthn';
-import { setAuthCookies } from '../middleware/auth';
+import { startLoginSession } from '../services/login';
 import { authIpLimiter, loginLimiter } from '../middleware/security';
 
 const router = Router();
@@ -62,8 +62,8 @@ router.post('/auth-options', authIpLimiter, async (req: Request, res: Response) 
 
 router.post('/authenticate', authIpLimiter, loginLimiter, async (req: Request, res: Response) => {
   try {
-    const { token, user } = await verifyAuthentication(req.body);
-    setAuthCookies(res, { userId: user.id, username: user.username, isAdmin: user.isAdmin });
+    const { user } = await verifyAuthentication(req.body);
+    const token = await startLoginSession(req, res, user);
     res.json({ token, user });
   } catch (err: any) {
     res.status(401).json({ error: err.message || 'Authentication failed' });

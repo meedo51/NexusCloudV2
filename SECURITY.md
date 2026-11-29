@@ -112,10 +112,25 @@ Old service-worker bundles may need one reload (the PWA update prompt handles th
 * The fixes were also exercised end to end (55 checks) against a real PostgreSQL database in an
   isolated container.
 
-## 6. Known remaining items (not in this change)
+## 6. Follow-up hardening (2026-11-29, second pass)
 
-* Refresh tokens are stateless and cannot be revoked server-side before they expire (30 days).
-  A `refresh_tokens` table with rotation would close this.
-* The auto-deploy webhook still mounts `/var/run/docker.sock`, which is root-equivalent. Prefer a pull-based deploy.
-* `/api/files/:id/preview` serves user-supplied HTML/SVG from the app origin. Consider a separate
-  download domain or `Content-Disposition: attachment` for active content types.
+* **Revocable sessions.** Every login creates a server-side session (`auth_sessions`). Refresh tokens
+  rotate on every use, and replaying an already-used refresh token revokes the whole session
+  (with a 30 s grace window for concurrent tabs). Logout, password changes, enabling/disabling 2FA
+  and admin password resets/deletions revoke sessions, which immediately kills the refresh and
+  media cookies; access tokens bound to a revoked session stop working within 30 s.
+  Users can see and sign out devices under Profile -> Security -> Devices & sessions.
+* **Admin 2FA is mandatory** (`ADMIN_REQUIRE_MFA`, default `true`; the check fails closed).
+* **User content is sandboxed everywhere.** Every file response (downloads, previews, shares,
+  WebDAV, `/raw`, `/uploads`) carries a sandboxing `Content-Security-Policy` (PDFs excepted),
+  so uploaded HTML/SVG cannot run scripts as the app origin.
+* **No more webhook with the Docker socket.** Deploys are pull-based (systemd timer on the host,
+  gated on green CI, with backup and automatic rollback). See `deploy/README.md`.
+* AI chat now checks conversation ownership before posting.
+
+## 7. Remaining recommendations
+
+* Host level: keep non-NexusCloud services (e.g. a host PostgreSQL) firewalled, and keep the
+  firewalld allow-list to the ports you actually need.
+* The access token is kept in `localStorage` for the offline-first PWA; a strict Content
+  Security Policy for the SPA itself would further limit the impact of any future XSS bug.

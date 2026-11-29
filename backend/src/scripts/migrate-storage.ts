@@ -41,6 +41,9 @@ interface Ref { table: 'files' | 'file_versions'; column: 'path' | 'thumbnail_pa
 /** Deterministic object key for a local path: its location relative to UPLOAD_DIR. */
 function relativeKeyFor(localPath: string): string {
   const abs = path.resolve(localPath);
+  // Staged uploads (write-back area) map to the same key they get from the offloader.
+  const staged = path.relative(storage.STAGING_DIR, abs);
+  if (!staged.startsWith('..') && !path.isAbsolute(staged)) return staged.split(path.sep).join('/');
   const rel = path.relative(storage.UPLOAD_DIR, abs);
   if (!rel.startsWith('..') && !path.isAbsolute(rel)) return rel.split(path.sep).join('/');
   // Outside UPLOAD_DIR (very old rows): keep them grouped and collision-free.
@@ -199,7 +202,7 @@ async function main() {
   // at its deterministic key in the bucket. Everything else is kept.
   let keptNotInBucket = 0;
   if (opts.deleteLocal && !opts.dryRun) {
-    const skipTop = new Set(['temp']);
+    const skipTop = new Set(['temp', 'staging']); // staging is handled by the offloader
     const walk = async (dir: string, depth: number): Promise<string[]> => {
       if (depth > 6) return [];
       const out: string[] = [];

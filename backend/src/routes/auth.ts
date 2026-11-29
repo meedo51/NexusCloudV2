@@ -4,9 +4,11 @@ import speakeasy from 'speakeasy';
 import QRCode from 'qrcode';
 import { v4 as uuidv4 } from 'uuid';
 import { prepare, logActivity } from '../database';
-import { generateToken, generateTwoFactorPendingToken, verifyTokenOfType, authenticateToken, setAuthCookies, clearAuthCookies, csrfProtect, getRefreshTokenCookie } from '../middleware/auth';
+import { generateTwoFactorPendingToken, authenticateToken, clearAuthCookies, csrfProtect } from '../middleware/auth';
+import { startLoginSession, refreshLoginSession, endLoginSession, rotateAllSessions } from '../services/login';
+import { listSessions, revokeSession, revokeAllSessions } from '../services/sessions';
 import { loginLimiter, authIpLimiter, registerLimiter, sensitiveActionLimiter, validatePasswordPolicy } from '../middleware/security';
-import { User, UserPublic, JwtPayload } from '../types';
+import { User, UserPublic } from '../types';
 import { invalidateWebDAVAuthCache } from './webdav';
 
 const router = Router();
@@ -47,8 +49,7 @@ router.post('/register', authIpLimiter, registerLimiter, async (req: Request, re
   const passwordHash = bcrypt.hashSync(password, 10);
   await prepare('INSERT INTO users (id, username, email, passwordHash, displayName, createdAt) VALUES ($1, $2, $3, $4, $5, NOW())')
     .run(id, username, email, passwordHash, '');
-  const token = generateToken({ userId: id, username, isAdmin: false });
-  setAuthCookies(res, { userId: id, username, isAdmin: false });
+  const token = await startLoginSession(req, res, { id, username, isAdmin: false });
   res.status(201).json({
     token,
     user: { id, username, email, displayName: '', storageQuotaBytes: 3221225472, usedStorageBytes: 0, preferredView: 'grid', two_factor_enabled: false, isAdmin: false, createdAt: new Date().toISOString() },
@@ -100,36 +101,54 @@ router.post('/login', authIpLimiter, loginLimiter, async (req: Request, res: Res
     }
   }
 
-  const token = generateToken({ userId: user.id, username: user.username, isAdmin: user.isAdmin });
-  setAuthCookies(res, { userId: user.id, username: user.username, isAdmin: user.isAdmin });
+  const token = await startLoginSession(req, res, user);
   await logActivity({ userId: user.id, action: 'login', ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
   res.json({ token, user: toPublic(user) });
 });
 
 router.post('/refresh', authIpLimiter, csrfProtect, async (req: Request, res: Response) => {
-  const refreshToken = getRefreshTokenCookie(req);
-  if (!refreshToken) {
-    res.status(401).json({ error: 'No refresh token' });
+  let userRow: User | undefined;
+  const outcome = await refreshLoginSession(req, res, async (userId) => {
+    userRow = await prepare('SELECT * FROM users WHERE id = $1').get(userId) as User | undefined;
+    return userRow;
+  });
+  if (!outcome.ok || !userRow) {
+    clearAuthCookies(res);
+    res.status(outcome.ok ? 401 : (outcome.reason === 'invalid' ? 401 : 403)).json({ error: 'Invalid or expired session' });
     return;
   }
-  try {
-    const payload = verifyTokenOfType(refreshToken, 'refresh');
-    if (!payload) throw new Error('invalid refresh token');
-    const user = await prepare('SELECT * FROM users WHERE id = $1').get(payload.userId) as User | undefined;
-    if (!user) { res.status(401).json({ error: 'User not found' }); return; }
-    const newPayload: JwtPayload = { userId: user.id, username: user.username, isAdmin: user.isAdmin };
-    const token = generateToken(newPayload);
-    setAuthCookies(res, newPayload);
-    res.json({ token, user: toPublic(user) });
-  } catch {
-    clearAuthCookies(res);
-    res.status(403).json({ error: 'Invalid or expired refresh token' });
-  }
+  res.json({ token: outcome.token, user: toPublic(userRow) });
 });
 
 router.post('/logout', async (req: Request, res: Response) => {
-  clearAuthCookies(res);
+  await endLoginSession(req, res);
   res.json({ message: 'Logged out' });
+});
+
+// Active sessions (devices) for the current user
+router.get('/sessions', authenticateToken, async (req: Request, res: Response) => {
+  const rows = await listSessions(req.user!.userId);
+  res.json(rows.map(r => ({
+    id: r.id,
+    current: r.id === req.user!.sid,
+    createdAt: r.createdAt,
+    lastUsedAt: r.lastUsedAt,
+    expiresAt: r.expiresAt,
+    userAgent: r.userAgent,
+    ipAddress: r.ipAddress,
+  })));
+});
+
+router.delete('/sessions/:id', authenticateToken, async (req: Request, res: Response) => {
+  const ok = await revokeSession(String(req.params.id), req.user!.userId);
+  if (!ok) { res.status(404).json({ error: 'Session not found' }); return; }
+  if (req.params.id === req.user!.sid) clearAuthCookies(res);
+  res.json({ message: 'Session revoked' });
+});
+
+router.post('/sessions/revoke-others', authenticateToken, async (req: Request, res: Response) => {
+  const n = await revokeAllSessions(req.user!.userId, req.user!.sid);
+  res.json({ message: `Signed out ${n} other session(s)`, revoked: n });
 });
 
 router.get('/me', authenticateToken, async (req: Request, res: Response) => {
@@ -172,8 +191,8 @@ router.put('/password', authenticateToken, sensitiveActionLimiter, async (req: R
   const passwordHash = bcrypt.hashSync(newPassword, 10);
   await prepare('UPDATE users SET passwordHash = $1 WHERE id = $2').run(passwordHash, userId);
   invalidateWebDAVAuthCache(userId);
-  const token = generateToken({ userId: user.id, username: user.username, isAdmin: user.isAdmin });
-  setAuthCookies(res, { userId: user.id, username: user.username, isAdmin: user.isAdmin });
+  // Changing the password signs out every other device.
+  const token = await rotateAllSessions(req, res, user);
   res.json({ message: 'Password updated successfully', token });
 });
 
@@ -215,6 +234,7 @@ router.post('/2fa/verify', authenticateToken, sensitiveActionLimiter, async (req
   if (!verified) { res.status(400).json({ error: 'Invalid code' }); return; }
   await prepare('UPDATE users SET two_factor_enabled = TRUE WHERE id = $1').run(user.id);
   invalidateWebDAVAuthCache(user.id);
+  await revokeAllSessions(user.id, req.user!.sid);
   res.json({ message: '2FA enabled successfully' });
 });
 
@@ -226,6 +246,8 @@ router.post('/2fa/disable', authenticateToken, sensitiveActionLimiter, async (re
   if (!bcrypt.compareSync(password, user.passwordHash)) { res.status(401).json({ error: 'Invalid password' }); return; }
   await prepare('UPDATE users SET two_factor_secret = NULL, two_factor_enabled = FALSE, backup_codes = $1 WHERE id = $2')
     .run('[]', user.id);
+  invalidateWebDAVAuthCache(user.id);
+  await revokeAllSessions(user.id, req.user!.sid);
   res.json({ message: '2FA disabled' });
 });
 

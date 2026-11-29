@@ -29,6 +29,11 @@ const COLUMN_ALIASES: Record<string, string> = {
   thumbnail_path: 'thumbnailPath',
   tokenhash: 'tokenHash',
   lastusedat: 'lastUsedAt',
+  currentjti: 'currentJti',
+  previousjti: 'previousJti',
+  rotatedat: 'rotatedAt',
+  revokedat: 'revokedAt',
+  completedat: 'completedAt',
   updatevector: 'updateVector',
   passwordhash: 'passwordHash',
   displayname: 'displayName',
@@ -182,6 +187,23 @@ export async function initializeDatabase(): Promise<void> {
     // Used by rename / move / content edits and offline-sync conflict detection; it was
     // missing from databases created by older schema versions (those requests failed with 500).
     await client.query(`ALTER TABLE files ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1`);
+    // Server-side login sessions (refresh-token rotation + revocation), see services/sessions.ts
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS auth_sessions (
+        id UUID PRIMARY KEY,
+        userId UUID NOT NULL,
+        currentJti UUID NOT NULL,
+        previousJti UUID,
+        rotatedAt TIMESTAMPTZ,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        lastUsedAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        expiresAt TIMESTAMPTZ NOT NULL,
+        revokedAt TIMESTAMPTZ,
+        userAgent TEXT,
+        ipAddress TEXT
+      )
+    `);
+    await client.query('CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions (userId)');
     await client.query(`
       CREATE TABLE IF NOT EXISTS share_links (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -854,6 +876,14 @@ export async function initializeDatabase(): Promise<void> {
         createdAt TIMESTAMPTZ DEFAULT NOW()
       )
     `);
+
+    // Real backups (services/backups.ts). Rows created before this were placeholders -> scope 'legacy'.
+    await client.query('ALTER TABLE system_backups ADD COLUMN IF NOT EXISTS scope VARCHAR(20)');
+    await client.query("UPDATE system_backups SET scope = 'legacy' WHERE scope IS NULL");
+    await client.query('ALTER TABLE system_backups ADD COLUMN IF NOT EXISTS storagePath TEXT');
+    await client.query('ALTER TABLE system_backups ADD COLUMN IF NOT EXISTS fileId UUID');
+    await client.query('ALTER TABLE system_backups ADD COLUMN IF NOT EXISTS error TEXT');
+    await client.query('ALTER TABLE system_backups ADD COLUMN IF NOT EXISTS completedAt TIMESTAMPTZ');
 
     // Additional Indexes
     await client.query('CREATE INDEX IF NOT EXISTS idx_media_playlists_userId ON media_playlists(userId)');
