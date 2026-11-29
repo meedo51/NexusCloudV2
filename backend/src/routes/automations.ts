@@ -118,6 +118,8 @@ router.delete('/rules/:id', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const { id } = req.params;
 
+  const rule = await prepare('SELECT id FROM automation_rules WHERE id = $1 AND userId = $2').get(id, userId);
+  if (!rule) return res.status(404).json({ error: 'Rule not found' });
   await prepare('DELETE FROM automation_logs WHERE ruleId = $1').run(id);
   await prepare('DELETE FROM automation_rules WHERE id = $1 AND userId = $2').run(id, userId);
   res.json({ success: true });

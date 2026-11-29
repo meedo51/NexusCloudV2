@@ -123,22 +123,31 @@ describe('Video Transcode Pipeline with FFmpeg & Bull Queue', () => {
     expect(authRes.status).toBe(426);
   });
 
-  it('should serve static files from uploads directory via app.use("/uploads")', async () => {
-    const uploadsDir = path.join(__dirname, '../../uploads');
-    if (!fs.existsSync(uploadsDir)) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
-    }
-    const testFile = path.join(uploadsDir, 'static-test.txt');
-    fs.writeFileSync(testFile, 'static-upload-serving-verified');
+  it('serves /uploads only to the authenticated owner (never publicly)', async () => {
+    const ownerId = '11111111-1111-4111-8111-111111111111';
+    const ownerDir = path.join(process.cwd(), 'uploads', ownerId);
+    fs.mkdirSync(ownerDir, { recursive: true });
+    const testFile = path.join(ownerDir, 'static-test.txt');
+    fs.writeFileSync(testFile, 'owner-only-content');
+    const ownerToken = generateToken({ userId: ownerId, username: 'owner', isAdmin: false });
+    const otherToken = generateToken({ userId: '22222222-2222-4222-8222-222222222222', username: 'other', isAdmin: false });
 
     try {
-      const res = await request(app).get('/uploads/static-test.txt');
-      expect(res.status).toBe(200);
-      expect(res.text).toContain('static-upload-serving-verified');
+      const anon = await request(app).get(`/uploads/${ownerId}/static-test.txt`);
+      expect(anon.status).toBe(401);
+
+      const other = await request(app).get(`/uploads/${ownerId}/static-test.txt`).set('Authorization', `Bearer ${otherToken}`);
+      expect(other.status).toBe(404);
+
+      const owner = await request(app).get(`/uploads/${ownerId}/static-test.txt`).set('Authorization', `Bearer ${ownerToken}`);
+      expect(owner.status).toBe(200);
+      expect(owner.text).toContain('owner-only-content');
+      expect(owner.headers['cache-control']).toContain('private');
+
+      const traversal = await request(app).get(`/uploads/${ownerId}/..%2F..%2Fpackage.json`).set('Authorization', `Bearer ${ownerToken}`);
+      expect(traversal.status).toBe(404);
     } finally {
-      if (fs.existsSync(testFile)) {
-        fs.unlinkSync(testFile);
-      }
+      fs.rmSync(ownerDir, { recursive: true, force: true });
     }
   });
 

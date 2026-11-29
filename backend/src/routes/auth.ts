@@ -3,10 +3,11 @@ import bcrypt from 'bcryptjs';
 import speakeasy from 'speakeasy';
 import QRCode from 'qrcode';
 import { v4 as uuidv4 } from 'uuid';
-import jwt from 'jsonwebtoken';
 import { prepare, logActivity } from '../database';
-import { generateToken, authenticateToken, setAuthCookies, clearAuthCookies, csrfProtect, getRefreshTokenCookie } from '../middleware/auth';
+import { generateToken, generateTwoFactorPendingToken, verifyTokenOfType, authenticateToken, setAuthCookies, clearAuthCookies, csrfProtect, getRefreshTokenCookie } from '../middleware/auth';
+import { loginLimiter, authIpLimiter, registerLimiter, sensitiveActionLimiter, validatePasswordPolicy } from '../middleware/security';
 import { User, UserPublic, JwtPayload } from '../types';
+import { invalidateWebDAVAuthCache } from './webdav';
 
 const router = Router();
 const ENABLE_2FA = process.env.ENABLE_2FA !== 'false';
@@ -26,14 +27,15 @@ function toPublic(u: User): UserPublic {
   };
 }
 
-router.post('/register', async (req: Request, res: Response) => {
+router.post('/register', authIpLimiter, registerLimiter, async (req: Request, res: Response) => {
   const { username, email, password } = req.body;
-  if (!username || !email || !password) {
+  if (!username || !email || !password || typeof username !== 'string' || typeof email !== 'string') {
     res.status(400).json({ error: 'Username, email, and password are required' });
     return;
   }
-  if (password.length < 6) {
-    res.status(400).json({ error: 'Password must be at least 6 characters' });
+  const policyError = validatePasswordPolicy(password);
+  if (policyError) {
+    res.status(400).json({ error: policyError });
     return;
   }
   const existing = await prepare('SELECT id FROM users WHERE username = $1 OR email = $2').get(username, email);
@@ -53,9 +55,9 @@ router.post('/register', async (req: Request, res: Response) => {
   });
 });
 
-router.post('/login', async (req: Request, res: Response) => {
+router.post('/login', authIpLimiter, loginLimiter, async (req: Request, res: Response) => {
   const { username, password, totpCode, backupCode } = req.body;
-  if (!username || !password) {
+  if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
     res.status(400).json({ error: 'Username and password are required' });
     return;
   }
@@ -83,7 +85,7 @@ router.post('/login', async (req: Request, res: Response) => {
       }
     } else if (backupCode) {
       const codes: string[] = JSON.parse(user.backup_codes || '[]');
-      const idx = codes.indexOf(backupCode);
+      const idx = codes.indexOf(String(backupCode).trim().toUpperCase());
       if (idx === -1) {
         res.status(401).json({ error: 'Invalid backup code' });
         return;
@@ -91,7 +93,9 @@ router.post('/login', async (req: Request, res: Response) => {
       codes.splice(idx, 1);
       await prepare('UPDATE users SET backup_codes = $1 WHERE id = $2').run(JSON.stringify(codes), user.id);
     } else {
-      res.json({ require2FA: true, tempToken: generateToken({ userId: user.id, username: user.username, isAdmin: user.isAdmin }) });
+      // The password step succeeded, but this token is NOT an access token: it is
+      // rejected by authenticateToken and only proves the first factor for 5 minutes.
+      res.json({ require2FA: true, tempToken: generateTwoFactorPendingToken({ userId: user.id, username: user.username, isAdmin: user.isAdmin }) });
       return;
     }
   }
@@ -102,15 +106,15 @@ router.post('/login', async (req: Request, res: Response) => {
   res.json({ token, user: toPublic(user) });
 });
 
-router.post('/refresh', csrfProtect, async (req: Request, res: Response) => {
+router.post('/refresh', authIpLimiter, csrfProtect, async (req: Request, res: Response) => {
   const refreshToken = getRefreshTokenCookie(req);
   if (!refreshToken) {
     res.status(401).json({ error: 'No refresh token' });
     return;
   }
   try {
-    const payload = jwt.verify(refreshToken, process.env.JWT_SECRET || 'nexuscloud-dev-secret-change-in-production') as any;
-    if (!payload || payload.type !== 'refresh' || !payload.userId) throw new Error('invalid refresh token');
+    const payload = verifyTokenOfType(refreshToken, 'refresh');
+    if (!payload) throw new Error('invalid refresh token');
     const user = await prepare('SELECT * FROM users WHERE id = $1').get(payload.userId) as User | undefined;
     if (!user) { res.status(401).json({ error: 'User not found' }); return; }
     const newPayload: JwtPayload = { userId: user.id, username: user.username, isAdmin: user.isAdmin };
@@ -156,16 +160,18 @@ router.put('/profile', authenticateToken, async (req: Request, res: Response) =>
   res.json(toPublic(updated));
 });
 
-router.put('/password', authenticateToken, async (req: Request, res: Response) => {
+router.put('/password', authenticateToken, sensitiveActionLimiter, async (req: Request, res: Response) => {
   const { currentPassword, newPassword } = req.body;
   const userId = req.user!.userId;
   if (!currentPassword || !newPassword) { res.status(400).json({ error: 'Current password and new password are required' }); return; }
-  if (newPassword.length < 6) { res.status(400).json({ error: 'New password must be at least 6 characters' }); return; }
+  const policyError = validatePasswordPolicy(newPassword);
+  if (policyError) { res.status(400).json({ error: policyError.replace(/^Password/, 'New password') }); return; }
   const user = await prepare('SELECT * FROM users WHERE id = $1').get(userId) as User | undefined;
   if (!user) { res.status(404).json({ error: 'User not found' }); return; }
   if (!bcrypt.compareSync(currentPassword, user.passwordHash)) { res.status(401).json({ error: 'Current password is incorrect' }); return; }
   const passwordHash = bcrypt.hashSync(newPassword, 10);
   await prepare('UPDATE users SET passwordHash = $1 WHERE id = $2').run(passwordHash, userId);
+  invalidateWebDAVAuthCache(userId);
   const token = generateToken({ userId: user.id, username: user.username, isAdmin: user.isAdmin });
   setAuthCookies(res, { userId: user.id, username: user.username, isAdmin: user.isAdmin });
   res.json({ message: 'Password updated successfully', token });
@@ -177,6 +183,11 @@ router.post('/2fa/setup', authenticateToken, async (req: Request, res: Response)
   const userId = req.user!.userId;
   const user = await prepare('SELECT * FROM users WHERE id = $1').get(userId) as User | undefined;
   if (!user) { res.status(404).json({ error: 'User not found' }); return; }
+  if (user.two_factor_enabled) {
+    // Re-running setup would silently replace the active secret and backup codes.
+    res.status(409).json({ error: '2FA is already enabled. Disable it first to set up a new authenticator.' });
+    return;
+  }
   const secret = speakeasy.generateSecret({ name: `NexusCloud (${user.username})` });
   const qrCode = await QRCode.toDataURL(secret.otpauth_url!);
   const backupCodes: string[] = [];
@@ -188,7 +199,7 @@ router.post('/2fa/setup', authenticateToken, async (req: Request, res: Response)
   res.json({ secret: secret.base32, qrCode, backupCodes });
 });
 
-router.post('/2fa/verify', authenticateToken, async (req: Request, res: Response) => {
+router.post('/2fa/verify', authenticateToken, sensitiveActionLimiter, async (req: Request, res: Response) => {
   if (!ENABLE_2FA) { res.status(400).json({ error: '2FA is disabled' }); return; }
   const { token: totpToken } = req.body;
   if (!totpToken) { res.status(400).json({ error: 'Verification code required' }); return; }
@@ -203,10 +214,11 @@ router.post('/2fa/verify', authenticateToken, async (req: Request, res: Response
   });
   if (!verified) { res.status(400).json({ error: 'Invalid code' }); return; }
   await prepare('UPDATE users SET two_factor_enabled = TRUE WHERE id = $1').run(user.id);
+  invalidateWebDAVAuthCache(user.id);
   res.json({ message: '2FA enabled successfully' });
 });
 
-router.post('/2fa/disable', authenticateToken, async (req: Request, res: Response) => {
+router.post('/2fa/disable', authenticateToken, sensitiveActionLimiter, async (req: Request, res: Response) => {
   const { password } = req.body;
   if (!password) { res.status(400).json({ error: 'Password required' }); return; }
   const user = await prepare('SELECT * FROM users WHERE id = $1').get(req.user!.userId) as User | undefined;
@@ -224,7 +236,7 @@ router.get('/2fa/backup-codes', authenticateToken, async (req: Request, res: Res
   res.json({ backupCodes: codes });
 });
 
-router.post('/2fa/regenerate-backup-codes', authenticateToken, async (req: Request, res: Response) => {
+router.post('/2fa/regenerate-backup-codes', authenticateToken, sensitiveActionLimiter, async (req: Request, res: Response) => {
   const { password } = req.body;
   if (!password) { res.status(400).json({ error: 'Password required' }); return; }
   const user = await prepare('SELECT * FROM users WHERE id = $1').get(req.user!.userId) as User | undefined;
@@ -266,7 +278,7 @@ router.post('/app-passwords', authenticateToken, async (req: Request, res: Respo
     res.status(400).json({ error: 'Label is required' });
     return;
   }
-  if (!token || typeof token !== 'string' || token.length < 16) {
+  if (!token || typeof token !== 'string' || token.length < 16 || token.length > 256) {
     res.status(400).json({ error: 'Valid token is required' });
     return;
   }
@@ -299,6 +311,7 @@ router.delete('/app-passwords/:id', authenticateToken, async (req: Request, res:
     res.status(404).json({ error: 'App password not found' });
     return;
   }
+  invalidateWebDAVAuthCache(userId);
 
   res.json({ message: 'App password revoked successfully' });
 });

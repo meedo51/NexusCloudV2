@@ -5,8 +5,9 @@ import * as syncProtocol from 'y-protocols/sync';
 import * as awarenessProtocol from 'y-protocols/awareness';
 import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
-import jwt from 'jsonwebtoken';
 import { prepare } from '../database';
+import { authenticateUpgradeRequest } from '../middleware/auth';
+import { getOwnedDocument } from './access';
 
 const messageSync = 0;
 const messageAwareness = 1;
@@ -130,47 +131,43 @@ async function getOrCreateRoom(docId: string): Promise<DocRoom> {
  * Initialize WebSocket Server for collaborative Yjs document editing
  */
 export function setupYjsWebSocket(server: http.Server) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 });
 
   server.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url || '', `http://${request.headers.host || 'localhost'}`);
     
     // Intercept /api/documents-ws or /api/documents-ws/:docId
-    if (url.pathname.startsWith('/api/documents-ws')) {
-      wss.handleUpgrade(request, socket, head, (ws) => {
-        wss.emit('connection', ws, request);
-      });
-    }
-  });
+    if (!url.pathname.startsWith('/api/documents-ws')) return;
 
-  wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
-    const url = new URL(req.url || '', `http://${req.headers.host || 'localhost'}`);
-    
-    // Parse docId from pathname (e.g., /api/documents-ws/nexusdoc-<id> or query param)
+    const reject = (status: string) => {
+      socket.write(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
+      socket.destroy();
+    };
+
+    // Parse docId from pathname (/api/documents-ws/nexusdoc-<id>) or ?docId=
     let docId = url.searchParams.get('docId') || '';
     if (!docId) {
       const pathParts = url.pathname.split('/').filter(Boolean);
       const lastPart = pathParts[pathParts.length - 1];
-      if (lastPart && lastPart !== 'documents-ws') {
-        docId = lastPart.replace(/^nexusdoc-/, '');
-      }
+      if (lastPart && lastPart !== 'documents-ws') docId = lastPart.replace(/^nexusdoc-/, '');
     }
 
-    if (!docId) {
-      ws.close(1008, 'Missing document ID');
-      return;
-    }
+    // Authenticate and authorise BEFORE completing the upgrade.
+    const user = authenticateUpgradeRequest(request);
+    if (!user) return reject('401 Unauthorized');
+    if (!docId) return reject('400 Bad Request');
 
-    // Authenticate token from query param or cookies
-    const token = url.searchParams.get('token') || '';
-    if (token) {
-      try {
-        jwt.verify(token, process.env.JWT_SECRET || 'nexuscloud-dev-secret-change-in-production');
-      } catch {
-        // Allow connection if dev environment or continue with read-only
-      }
-    }
+    getOwnedDocument(user.userId, docId)
+      .then((doc) => {
+        if (!doc) return reject('403 Forbidden');
+        wss.handleUpgrade(request, socket, head, (ws) => {
+          wss.emit('connection', ws, request, doc.id as string);
+        });
+      })
+      .catch(() => reject('500 Internal Server Error'));
+  });
 
+  wss.on('connection', async (ws: WebSocket, _req: http.IncomingMessage, docId: string) => {
     const room = await getOrCreateRoom(docId);
     room.conns.add(ws);
 

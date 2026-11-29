@@ -321,6 +321,11 @@ export const documentsApi = {
   templates: () => api.get<DocumentTemplate[]>('/documents/templates').then(r => r.data),
 };
 
+/** Share passwords go in a header (URI-encoded so non-Latin passwords work), never in the URL. */
+function sharePasswordHeader(password?: string): Record<string, string> {
+  return password ? { 'X-Share-Password': encodeURIComponent(password) } : {};
+}
+
 export const shareApi = {
   create: (fileId: string, password?: string, expiresInDays?: number | null, permission?: string, allowUpload?: boolean, customLogo?: string, customTitle?: string, customTheme?: string, maxDownloads?: number, watermarkEnabled?: boolean, neverExpire?: boolean, expiresAt?: string | null) =>
     api.post<ShareLink>('/shares', { fileId, password, expiresInDays, permission, allowUpload, customLogo, customTitle, customTheme, maxDownloads, watermarkEnabled, neverExpire, expiresAt }).then(r => r.data),
@@ -329,19 +334,18 @@ export const shareApi = {
   list: () => api.get<ShareLink[]>('/shares/my').then(r => r.data),
   delete: (id: string) => api.delete(`/shares/${id}`).then(r => r.data),
   access: (token: string, password?: string) =>
-    publicApi.get<ShareAccessResponse>(`/shares/access/${token}`, { params: { password } }).then(r => r.data),
+    publicApi.get<ShareAccessResponse>(`/shares/access/${token}`, { headers: sharePasswordHeader(password) }).then(r => r.data),
   accessFolder: (token: string, password?: string, folderId?: string) =>
-    publicApi.get<{ permission: string; allowUpload: boolean; files: any[] }>(`/shares/access/${token}/files`, { params: { password, folderId } }).then(r => r.data),
+    publicApi.get<{ permission: string; allowUpload: boolean; files: any[] }>(`/shares/access/${token}/files`, { params: { folderId }, headers: sharePasswordHeader(password) }).then(r => r.data),
   download: (token: string, password?: string) =>
-    publicApi.get(`/shares/download/${token}`, { params: { password }, responseType: 'blob' }).then(r => r.data),
+    publicApi.get(`/shares/download/${token}`, { headers: sharePasswordHeader(password), responseType: 'blob' }).then(r => r.data),
   downloadFile: (token: string, fileId: string, password?: string) =>
-    publicApi.get(`/shares/download/${token}/file/${fileId}`, { params: { password }, responseType: 'blob' }).then(r => r.data),
+    publicApi.get(`/shares/download/${token}/file/${fileId}`, { headers: sharePasswordHeader(password), responseType: 'blob' }).then(r => r.data),
   upload: (token: string, file: File, password?: string) => {
     const form = new FormData();
     form.append('file', file);
     return publicApi.post(`/shares/upload/${token}`, form, {
-      params: { password },
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers: { 'Content-Type': 'multipart/form-data', ...sharePasswordHeader(password) },
     }).then(r => r.data);
   },
 };

@@ -50,6 +50,8 @@ router.delete('/conversations/:id', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const { id } = req.params;
 
+  const conv = await prepare('SELECT id FROM ai_conversations WHERE id = $1 AND userId = $2').get(id, userId);
+  if (!conv) return res.status(404).json({ error: 'Conversation not found' });
   await prepare('DELETE FROM ai_messages WHERE conversationId = $1').run(id);
   await prepare('DELETE FROM ai_conversations WHERE id = $1 AND userId = $2').run(id, userId);
   res.json({ success: true });

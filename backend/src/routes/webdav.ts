@@ -9,6 +9,14 @@ const ENABLE_WEBDAV = process.env.ENABLE_WEBDAV !== 'false';
 
 const router = Router();
 
+// Short-lived cache of successful WebDAV Basic-auth checks (see authenticateWebDAV).
+const authCache = new Map<string, { userId: string; username: string; expires: number }>();
+/** Drop cached WebDAV logins (call after password / app-password / 2FA changes). */
+export function invalidateWebDAVAuthCache(userId?: string): void {
+  if (!userId) { authCache.clear(); return; }
+  for (const [k, v] of authCache) if (v.userId === userId) authCache.delete(k);
+}
+
 // WebDAV settings info (registered before catch-all so it's always reachable)
 router.get('/info', authenticateToken, async (req: Request, res: Response) => {
   const user = req.user!;
@@ -31,38 +39,82 @@ if (ENABLE_WEBDAV) {
     const { ResourceType, HTTPMethods, Errors } = wfs;
 
     // Authenticate webdav user from Basic Auth
-    async function authenticateWebDAV(auth: any): Promise<{ userId: string; username: string } | null> {
+    // --- Brute-force protection and auth cache --------------------------------
+    // Basic auth is re-sent on every WebDAV request; running bcrypt for each one
+    // (once per app password!) is slow and blocks the event loop, and there was
+    // no limit on guesses. Successful logins are cached briefly, failures are
+    // counted per IP+username and per IP, and lock out for 15 minutes.
+    const crypto = require('crypto');
+    const AUTH_CACHE_TTL_MS = 60 * 1000;
+    const FAIL_WINDOW_MS = 15 * 60 * 1000;
+    const MAX_FAILS_PER_ACCOUNT = 10;
+    const MAX_FAILS_PER_IP = 50;
+    const failures = new Map<string, { count: number; first: number }>();
+
+    const cacheKey = (u: string, p: string) => crypto.createHash('sha256').update(`${u}\u0000${p}`).digest('hex');
+    const isLocked = (key: string, max: number) => {
+      const f = failures.get(key);
+      if (!f) return false;
+      if (Date.now() - f.first > FAIL_WINDOW_MS) { failures.delete(key); return false; }
+      return f.count >= max;
+    };
+    const recordFailure = (key: string) => {
+      const f = failures.get(key);
+      if (!f || Date.now() - f.first > FAIL_WINDOW_MS) failures.set(key, { count: 1, first: Date.now() });
+      else f.count++;
+    };
+    setInterval(() => {
+      const now = Date.now();
+      for (const [k, v] of authCache) if (v.expires < now) authCache.delete(k);
+      for (const [k, v] of failures) if (now - v.first > FAIL_WINDOW_MS) failures.delete(k);
+    }, 5 * 60 * 1000).unref();
+
+    async function authenticateWebDAV(auth: any, req?: Request): Promise<{ userId: string; username: string } | null> {
       if (!auth || !auth.username || !auth.password) return null;
+      if (String(auth.password).length > 256 || String(auth.username).length > 256) return null;
+      const ip = String(req?.ip || 'unknown');
+      const accountKey = `${ip}|${String(auth.username).toLowerCase()}`;
+      if (isLocked(accountKey, MAX_FAILS_PER_ACCOUNT) || isLocked(ip, MAX_FAILS_PER_IP)) return null;
+
+      const ck = cacheKey(auth.username, auth.password);
+      const cached = authCache.get(ck);
+      if (cached && cached.expires > Date.now()) return { userId: cached.userId, username: cached.username };
+
+      const result = await verifyWebDAVCredentials(auth);
+      if (result) {
+        authCache.set(ck, { ...result, expires: Date.now() + AUTH_CACHE_TTL_MS });
+        failures.delete(accountKey);
+      } else {
+        recordFailure(accountKey);
+        recordFailure(ip);
+      }
+      return result;
+    }
+
+    async function verifyWebDAVCredentials(auth: any): Promise<{ userId: string; username: string } | null> {
       const bcrypt = require('bcryptjs');
       const user = await prepare('SELECT * FROM users WHERE email = $? OR username = $?').get(auth.username, auth.username) as any;
       if (!user) return null;
 
       const isMfaEnabled = !!(user.two_factor_enabled || user.twoFactorEnabled);
 
-      // 1. Check if the provided password matches the user's primary account password
-      if (bcrypt.compareSync(auth.password, user.passwordHash)) {
-        // If MFA is enabled, explicitly reject primary password connection
-        if (isMfaEnabled) {
-          return null;
-        }
+      // 1. Primary account password (rejected when MFA is enabled: use an app password)
+      if (await bcrypt.compare(auth.password, user.passwordHash)) {
+        if (isMfaEnabled) return null;
         return { userId: user.id, username: user.username };
       }
 
-      // 2. Check if the password matches a valid hash in app_passwords
+      // 2. App-specific passwords
       const appPasswords = await prepare('SELECT * FROM app_passwords WHERE userId = $?').all(user.id) as any[];
-      if (appPasswords && appPasswords.length > 0) {
-        for (const ap of appPasswords) {
-          const hash = ap.tokenHash || ap.tokenhash;
-          if (hash && bcrypt.compareSync(auth.password, hash)) {
-            // Bypass MFA requirement, attach user context, and asynchronously update last_used_at
-            prepare('UPDATE app_passwords SET lastUsedAt = NOW() WHERE id = $?').run(ap.id).catch((err: any) => {
-              console.error('Failed to update app_password lastUsedAt:', err);
-            });
-            return { userId: user.id, username: user.username };
-          }
+      for (const ap of appPasswords || []) {
+        const hash = ap.tokenHash || ap.tokenhash;
+        if (hash && await bcrypt.compare(auth.password, hash)) {
+          prepare('UPDATE app_passwords SET lastUsedAt = NOW() WHERE id = $?').run(ap.id).catch((err: any) => {
+            console.error('Failed to update app_password lastUsedAt:', err);
+          });
+          return { userId: user.id, username: user.username };
         }
       }
-
       return null;
     }
 
@@ -81,7 +133,7 @@ if (ENABLE_WEBDAV) {
     async function handlePropfind(req: Request, res: Response, path: string, depth: string) {
       const auth = parseBasicAuth(req);
       if (!auth) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
-      const user = await authenticateWebDAV(auth);
+      const user = await authenticateWebDAV(auth, req);
       if (!user) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
 
       const resource = await resolveWebDAVPath(path, user.userId);
@@ -109,7 +161,7 @@ if (ENABLE_WEBDAV) {
     async function handleGet(req: Request, res: Response, path: string) {
       const auth = parseBasicAuth(req);
       if (!auth) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
-      const user = await authenticateWebDAV(auth);
+      const user = await authenticateWebDAV(auth, req);
       if (!user) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
       const resource = await resolveWebDAVPath(path, user.userId);
       if (!resource || resource.fileEntry.isFolder) { res.status(404).end(); return; }
@@ -122,7 +174,7 @@ if (ENABLE_WEBDAV) {
     async function handlePut(req: Request, res: Response, path: string) {
       const auth = parseBasicAuth(req);
       if (!auth) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
-      const user = await authenticateWebDAV(auth);
+      const user = await authenticateWebDAV(auth, req);
       if (!user) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
 
       const parts = path.split('/').filter(Boolean);
@@ -168,7 +220,7 @@ if (ENABLE_WEBDAV) {
     async function handleDelete(req: Request, res: Response, path: string) {
       const auth = parseBasicAuth(req);
       if (!auth) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
-      const user = await authenticateWebDAV(auth);
+      const user = await authenticateWebDAV(auth, req);
       if (!user) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
       const resource = await resolveWebDAVPath(path, user.userId);
       if (!resource) { res.status(404).end(); return; }
@@ -191,7 +243,7 @@ if (ENABLE_WEBDAV) {
     async function handleMkcol(req: Request, res: Response, path: string) {
       const auth = parseBasicAuth(req);
       if (!auth) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
-      const user = await authenticateWebDAV(auth);
+      const user = await authenticateWebDAV(auth, req);
       if (!user) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
       const parts = path.split('/').filter(Boolean);
       const folderName = parts.pop() || 'folder';
@@ -218,7 +270,7 @@ if (ENABLE_WEBDAV) {
       const dest = decodeURIComponent(destUrl.pathname).replace('/webdav', '');
       const auth = parseBasicAuth(req);
       if (!auth) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
-      const user = await authenticateWebDAV(auth);
+      const user = await authenticateWebDAV(auth, req);
       if (!user) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
       const source = await resolveWebDAVPath(sourcePath, user.userId);
       if (!source) { res.status(404).end(); return; }
@@ -249,7 +301,7 @@ if (ENABLE_WEBDAV) {
       const dest = decodeURIComponent(destUrl.pathname).replace('/webdav', '');
       const auth = parseBasicAuth(req);
       if (!auth) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
-      const user = await authenticateWebDAV(auth);
+      const user = await authenticateWebDAV(auth, req);
       if (!user) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
       const source = await resolveWebDAVPath(sourcePath, user.userId);
       if (!source) { res.status(404).end(); return; }

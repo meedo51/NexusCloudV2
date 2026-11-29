@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { prepare } from '../database';
 import { authenticateToken } from '../middleware/auth';
+import { getAccessibleFile } from '../services/access';
 
 const router = Router();
 router.use(authenticateToken);
@@ -76,6 +77,8 @@ router.delete('/playlists/:id', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const { id } = req.params;
 
+  const playlist = await prepare('SELECT id FROM media_playlists WHERE id = $1 AND userId = $2').get(id, userId);
+  if (!playlist) return res.status(404).json({ error: 'Playlist not found' });
   await prepare('DELETE FROM media_playlist_items WHERE playlistId = $1').run(id);
   await prepare('DELETE FROM media_playlists WHERE id = $1 AND userId = $2').run(id, userId);
   res.json({ success: true });
@@ -89,6 +92,7 @@ router.post('/playlists/:id/items', async (req: Request, res: Response) => {
 
   const playlist = await prepare('SELECT id FROM media_playlists WHERE id = $1 AND userId = $2').get(id, userId);
   if (!playlist) return res.status(404).json({ error: 'Playlist not found' });
+  if (!(await getAccessibleFile(userId, fileId))) return res.status(404).json({ error: 'File not found' });
 
   const maxPos = await prepare('SELECT COALESCE(MAX(position), -1)::int as maxp FROM media_playlist_items WHERE playlistId = $1').get(id) as any;
   const pos = (maxPos?.maxp ?? -1) + 1;

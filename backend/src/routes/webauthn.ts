@@ -5,6 +5,7 @@ import {
   generateAuthenticationOptions, verifyAuthentication, isPasskeyEnabled,
 } from '../services/webauthn';
 import { setAuthCookies } from '../middleware/auth';
+import { authIpLimiter, loginLimiter } from '../middleware/security';
 
 const router = Router();
 
@@ -48,7 +49,7 @@ router.delete('/credentials/:id', authenticateToken, async (req: Request, res: R
   }
 });
 
-router.post('/auth-options', async (req: Request, res: Response) => {
+router.post('/auth-options', authIpLimiter, async (req: Request, res: Response) => {
   try {
     const { username } = req.body;
     if (!username) { res.status(400).json({ error: 'Username required' }); return; }
@@ -59,7 +60,7 @@ router.post('/auth-options', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/authenticate', async (req: Request, res: Response) => {
+router.post('/authenticate', authIpLimiter, loginLimiter, async (req: Request, res: Response) => {
   try {
     const { token, user } = await verifyAuthentication(req.body);
     setAuthCookies(res, { userId: user.id, username: user.username, isAdmin: user.isAdmin });

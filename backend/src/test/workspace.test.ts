@@ -26,19 +26,19 @@ describe('Team Workspaces with RBAC', () => {
     // Register admin user
     await request(app)
       .post('/api/auth/register')
-      .send({ username: 'alice', email: 'alice@test.com', password: 'pass123' });
+      .send({ username: 'alice', email: 'alice@test.com', password: 'pass1234' });
     const adminLogin = await request(app)
       .post('/api/auth/login')
-      .send({ username: 'alice', password: 'pass123' });
+      .send({ username: 'alice', password: 'pass1234' });
     adminToken = adminLogin.body.token;
 
     // Register member user
     await request(app)
       .post('/api/auth/register')
-      .send({ username: 'bob', email: 'bob@test.com', password: 'pass123' });
+      .send({ username: 'bob', email: 'bob@test.com', password: 'pass1234' });
     const memberLogin = await request(app)
       .post('/api/auth/login')
-      .send({ username: 'bob', password: 'pass123' });
+      .send({ username: 'bob', password: 'pass1234' });
     memberToken = memberLogin.body.token;
   });
 
@@ -278,10 +278,10 @@ describe('Team Workspaces with RBAC', () => {
       // Register a third user
       await request(app)
         .post('/api/auth/register')
-        .send({ username: 'charlie', email: 'charlie@test.com', password: 'pass123' });
+        .send({ username: 'charlie', email: 'charlie@test.com', password: 'pass1234' });
       const charlieLogin = await request(app)
         .post('/api/auth/login')
-        .send({ username: 'charlie', password: 'pass123' });
+        .send({ username: 'charlie', password: 'pass1234' });
       const charlieToken = charlieLogin.body.token;
 
       const create = await request(app)

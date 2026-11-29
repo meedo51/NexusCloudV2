@@ -5,7 +5,12 @@ const { exec } = require('child_process');
 const app = express();
 const PORT = 9001;
 
-const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || 'your_webhook_secret_here';
+const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || '';
+// Refuse to run with a missing/weak secret: anyone could trigger deployments.
+if (WEBHOOK_SECRET.length < 32 || WEBHOOK_SECRET === 'your_webhook_secret_here') {
+    console.error('FATAL: WEBHOOK_SECRET must be set to a random value of at least 32 characters.');
+    process.exit(1);
+}
 const DEPLOY_SCRIPT = '/root/NexusCloudV2/deploy.sh';
 
 app.use(express.json({
@@ -21,10 +26,9 @@ function verifySignature(req) {
     
     const hmac = crypto.createHmac('sha256', WEBHOOK_SECRET);
     const digest = 'sha256=' + hmac.update(req.rawBody).digest('hex');
-    return crypto.timingSafeEqual(
-        Buffer.from(signature),
-        Buffer.from(digest)
-    );
+    const a = Buffer.from(String(signature));
+    const b = Buffer.from(digest);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 app.post('/webhook', (req, res) => {

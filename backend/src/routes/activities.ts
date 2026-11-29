@@ -9,14 +9,16 @@ router.use(authenticateToken);
 router.get('/', async (req: Request, res: Response) => {
   const { action, itemType, limit = '50', offset = '0', startDate, endDate } = req.query;
   const userId = req.user!.userId;
-  const isAdmin = req.query.admin === 'true';
+  // `?admin=true` only widens the scope for real administrators (checked in the DB).
+  let isAdmin = false;
+  if (req.query.admin === 'true') {
+    const me = await prepare('SELECT isAdmin FROM users WHERE id = $?').get(userId) as any;
+    if (!me?.isAdmin) { res.status(403).json({ error: 'Admin access required' }); return; }
+    isAdmin = true;
+  }
 
   let sql = 'SELECT * FROM activity_logs WHERE 1=1';
   const params: any[] = [];
-
-  if (isAdmin) {
-    await prepare('SELECT * FROM users WHERE id = $?').get(userId) as any;
-  }
 
   if (!isAdmin) {
     sql += ' AND userId = $?';

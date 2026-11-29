@@ -2,7 +2,7 @@ import { EventEmitter } from 'events';
 import { Response } from 'express';
 import { WebSocket, WebSocketServer } from 'ws';
 import http from 'http';
-import jwt from 'jsonwebtoken';
+import { authenticateUpgradeRequest } from '../middleware/auth';
 
 export interface TranscodeProgressPayload {
   fileId: string;
@@ -81,50 +81,26 @@ class TranscodeEventsHub extends EventEmitter {
 
 export const transcodeEvents = new TranscodeEventsHub();
 
-const JWT_SECRET = process.env.JWT_SECRET || 'nexuscloud-dev-secret-change-in-production';
-
 export function setupTranscodeWebSocket(server: http.Server) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 });
 
   server.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url || '', `http://${request.headers.host || 'localhost'}`);
-    if (url.pathname.startsWith('/api/transcode-ws')) {
-      const authHeader = request.headers['authorization'];
-      const token = url.searchParams.get('token') || (authHeader && authHeader.split(' ')[1]);
+    if (!url.pathname.startsWith('/api/transcode-ws')) return;
 
-      if (!token) {
-        socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-        socket.destroy();
-        return;
-      }
-
-      try {
-        jwt.verify(token, JWT_SECRET);
-      } catch {
-        socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-        socket.destroy();
-        return;
-      }
-
-      wss.handleUpgrade(request, socket, head, (ws) => {
-        wss.emit('connection', ws, request);
-      });
+    const user = authenticateUpgradeRequest(request);
+    if (!user) {
+      socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+      socket.destroy();
+      return;
     }
+
+    wss.handleUpgrade(request, socket, head, (ws) => {
+      wss.emit('connection', ws, request, user.userId);
+    });
   });
 
-  wss.on('connection', (ws: WebSocket, req: http.IncomingMessage) => {
-    const url = new URL(req.url || '', `http://${req.headers.host || 'localhost'}`);
-    const authHeader = req.headers['authorization'];
-    const token = url.searchParams.get('token') || (authHeader && authHeader.split(' ')[1]) || '';
-    let userId = 'anonymous';
-
-    if (token) {
-      try {
-        const decoded: any = jwt.verify(token, JWT_SECRET);
-        userId = decoded.userId || decoded.id || 'anonymous';
-      } catch {}
-    }
-
+  wss.on('connection', (ws: WebSocket, _req: http.IncomingMessage, userId: string) => {
     transcodeEvents.addWSClient(userId, ws);
     ws.send(JSON.stringify({ type: 'connected', userId }));
   });

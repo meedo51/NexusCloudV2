@@ -1,101 +1,195 @@
 import { Request, Response, NextFunction } from 'express';
+import type { IncomingMessage } from 'http';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { JwtPayload } from '../types';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'nexuscloud-dev-secret-change-in-production';
-export const JWT_ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || '1h';
+const DEV_FALLBACK_SECRET = 'nexuscloud-dev-secret-change-in-production';
+export const JWT_SECRET = process.env.JWT_SECRET || DEV_FALLBACK_SECRET;
+export const JWT_ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
 export const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '30d';
+export const TWO_FACTOR_PENDING_EXPIRES_IN = '5m';
 export const REFRESH_COOKIE_NAME = 'nexuscloud_refresh';
 export const CSRF_COOKIE_NAME = 'nexuscloud_csrf';
+/**
+ * Read-only "media" session cookie. httpOnly, SameSite=Lax, and only honoured
+ * on GET/HEAD requests. It lets <img>/<video>/<a download> tags fetch the
+ * signed-in user's own files without putting a bearer token in the URL.
+ */
+export const MEDIA_COOKIE_NAME = 'nexuscloud_media';
 const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true';
+const COOKIE_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30;
+
+/** Token types. Access tokens issued before this change have no `type` claim. */
+export type TokenType = 'access' | 'refresh' | 'media' | '2fa_pending';
 
 declare global {
   namespace Express {
     interface Request {
       user?: JwtPayload;
+      /** How the current request was authenticated. */
+      authVia?: 'bearer' | 'query' | 'media-cookie';
     }
   }
 }
 
-export function authenticateToken(req: Request, res: Response, next: NextFunction): void {
-  const authHeader = req.headers['authorization'];
-  let token = authHeader && authHeader.split(' ')[1];
-
-  // If Authorization header is undefined, check query string for token
-  if (!token && req.query?.token) {
-    token = Array.isArray(req.query.token)
-      ? String(req.query.token[0])
-      : String(req.query.token);
+const configuredSecret = process.env.JWT_SECRET || '';
+if (configuredSecret.length < 32 || configuredSecret === DEV_FALLBACK_SECRET
+  || configuredSecret.startsWith('change-this') || configuredSecret.startsWith('generate-with')) {
+  if (process.env.NODE_ENV === 'production' && !process.env.VITEST) {
+    // Forging tokens is trivial with a known secret, so never run production like this.
+    console.error('FATAL: JWT_SECRET is missing or set to a default value. Set a random 64+ character secret.');
+    process.exit(1);
+  } else {
+    console.warn('WARNING: JWT_SECRET is not set to a strong random value (acceptable only for development).');
   }
+}
 
-  if (!token) {
-    res.status(401).json({ error: 'Authentication required' });
-    return;
-  }
+function cleanPayload(payload: any): JwtPayload {
+  const { exp, iat, type, jti, nbf, ...clean } = payload || {};
+  return { userId: clean.userId, username: clean.username, isAdmin: !!clean.isAdmin };
+}
 
+/**
+ * Verify a JWT and require it to be of the expected type.
+ * Legacy tokens without a `type` claim are treated as access tokens.
+ */
+export function verifyTokenOfType(token: string, expected: TokenType): JwtPayload | null {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
-    req.user = decoded;
-    // Migration/compatibility: if a valid bearer token arrives without the
-    // new httpOnly refresh cookie, plant cookies now so the SPA can refresh
-    // on subsequent requests instead of being forced to log in again.
-    if (!req.cookies || !req.cookies[REFRESH_COOKIE_NAME]) {
-      setAuthCookies(res, decoded);
-    }
-    next();
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
+    const actual: TokenType = decoded?.type || 'access';
+    if (actual !== expected) return null;
+    if (!decoded.userId) return null;
+    return cleanPayload(decoded);
   } catch {
-    res.status(401).json({ error: 'Invalid or expired token' });
+    return null;
   }
+}
+
+export const verifyAccessToken = (token: string) => verifyTokenOfType(token, 'access');
+
+function readCookie(cookieHeader: string | undefined, name: string): string {
+  const raw = cookieHeader || '';
+  const match = raw.split(';').map(s => s.trim()).find(c => c.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : '';
+}
+
+function bearerFrom(header: string | string[] | undefined): string {
+  const h = Array.isArray(header) ? header[0] : header;
+  if (!h) return '';
+  const [scheme, value] = h.split(' ');
+  return scheme && /^bearer$/i.test(scheme) && value ? value : '';
+}
+
+const isSafeMethod = (method?: string) => method === 'GET' || method === 'HEAD';
+
+/**
+ * Authenticate an Express request.
+ *  - `Authorization: Bearer <access token>`: any method.
+ *  - `?token=<access token>`: GET/HEAD only (needed by EventSource/<img>); redacted from logs.
+ *  - media cookie: GET/HEAD only.
+ * Refresh tokens and 2FA-pending tokens are never accepted here.
+ */
+export function authenticateToken(req: Request, res: Response, next: NextFunction): void {
+  const bearer = bearerFrom(req.headers['authorization']);
+  if (bearer) {
+    const user = verifyAccessToken(bearer);
+    if (!user) { res.status(401).json({ error: 'Invalid or expired token' }); return; }
+    req.user = user;
+    req.authVia = 'bearer';
+    return next();
+  }
+
+  if (isSafeMethod(req.method)) {
+    const q = req.query?.token;
+    const queryToken = q ? String(Array.isArray(q) ? q[0] : q) : '';
+    if (queryToken) {
+      const user = verifyAccessToken(queryToken);
+      if (!user) { res.status(401).json({ error: 'Invalid or expired token' }); return; }
+      req.user = user;
+      req.authVia = 'query';
+      return next();
+    }
+    const mediaCookie = readCookie(req.headers['cookie'], MEDIA_COOKIE_NAME);
+    if (mediaCookie) {
+      const user = verifyTokenOfType(mediaCookie, 'media');
+      if (user) {
+        req.user = user;
+        req.authVia = 'media-cookie';
+        return next();
+      }
+    }
+  }
+
+  res.status(401).json({ error: 'Authentication required' });
 }
 
 export const requireAuth = authenticateToken;
 export const verifyToken = authenticateToken;
 
+/**
+ * Authenticate a WebSocket upgrade request (browsers cannot set headers on
+ * WebSockets, so a `?token=` access token or the media cookie are accepted).
+ */
+export function authenticateUpgradeRequest(req: IncomingMessage): JwtPayload | null {
+  const url = new URL(req.url || '', 'http://localhost');
+  const token = bearerFrom(req.headers['authorization']) || url.searchParams.get('token') || '';
+  if (token) return verifyAccessToken(token);
+  const mediaCookie = readCookie(req.headers['cookie'], MEDIA_COOKIE_NAME);
+  return mediaCookie ? verifyTokenOfType(mediaCookie, 'media') : null;
+}
+
+export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+  if (!req.user?.isAdmin) { res.status(403).json({ error: 'Admin access required' }); return; }
+  next();
+}
+
 export function generateToken(payload: JwtPayload): string {
-  const { exp, iat, ...clean } = payload as any;
-  return jwt.sign(clean, JWT_SECRET, { expiresIn: JWT_ACCESS_EXPIRES_IN as any });
+  return jwt.sign({ ...cleanPayload(payload), type: 'access' }, JWT_SECRET, { expiresIn: JWT_ACCESS_EXPIRES_IN as any });
+}
+
+/** Short-lived token proving only that the password step of a 2FA login succeeded. */
+export function generateTwoFactorPendingToken(payload: JwtPayload): string {
+  return jwt.sign({ ...cleanPayload(payload), type: '2fa_pending' }, JWT_SECRET, { expiresIn: TWO_FACTOR_PENDING_EXPIRES_IN as any });
 }
 
 export function generateRefreshToken(payload: JwtPayload): string {
-  const { exp, iat, ...clean } = payload as any;
-  return jwt.sign({ ...clean, type: 'refresh', jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN as any });
+  return jwt.sign({ ...cleanPayload(payload), type: 'refresh', jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN as any });
 }
 
+function generateMediaToken(payload: JwtPayload): string {
+  return jwt.sign({ ...cleanPayload(payload), type: 'media' }, JWT_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN as any });
+}
+
+/** Issue refresh + CSRF + media cookies. Only call after a full successful login or refresh. */
 export function setAuthCookies(res: Response, payload: JwtPayload): void {
-  const { exp, iat, ...clean } = payload as any;
-  const refreshToken = generateRefreshToken(clean);
+  const clean = cleanPayload(payload);
   const csrfToken = crypto.randomBytes(32).toString('hex');
-  const cookieBase = {
-    secure: COOKIE_SECURE,
-    sameSite: 'lax' as const,
-    path: '/',
-  };
-  res.cookie(REFRESH_COOKIE_NAME, refreshToken, { ...cookieBase, httpOnly: true, maxAge: 1000 * 60 * 60 * 24 * 30 });
-  res.cookie(CSRF_COOKIE_NAME, csrfToken, { ...cookieBase, httpOnly: false, maxAge: 1000 * 60 * 60 * 24 * 30 });
+  const cookieBase = { secure: COOKIE_SECURE, sameSite: 'lax' as const, path: '/' };
+  res.cookie(REFRESH_COOKIE_NAME, generateRefreshToken(clean), { ...cookieBase, httpOnly: true, maxAge: COOKIE_MAX_AGE_MS });
+  res.cookie(MEDIA_COOKIE_NAME, generateMediaToken(clean), { ...cookieBase, httpOnly: true, maxAge: COOKIE_MAX_AGE_MS });
+  res.cookie(CSRF_COOKIE_NAME, csrfToken, { ...cookieBase, httpOnly: false, maxAge: COOKIE_MAX_AGE_MS });
 }
 
 export function clearAuthCookies(res: Response): void {
   res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+  res.clearCookie(MEDIA_COOKIE_NAME, { path: '/' });
   res.clearCookie(CSRF_COOKIE_NAME, { path: '/' });
 }
 
 export function getCsrfCookie(req: Request): string {
-  const raw = req.headers['cookie'] || '';
-  const match = raw.split(';').map(s => s.trim()).find(c => c.startsWith(`${CSRF_COOKIE_NAME}=`));
-  return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : '';
+  return readCookie(req.headers['cookie'], CSRF_COOKIE_NAME);
 }
 
 export function getRefreshTokenCookie(req: Request): string {
-  const raw = req.headers['cookie'] || '';
-  const match = raw.split(';').map(s => s.trim()).find(c => c.startsWith(`${REFRESH_COOKIE_NAME}=`));
-  return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : '';
+  return readCookie(req.headers['cookie'], REFRESH_COOKIE_NAME);
 }
 
 export function csrfProtect(req: Request, res: Response, next: NextFunction): void {
   const cookieToken = getCsrfCookie(req);
   const headerToken = req.headers['x-csrf-token'] as string | undefined;
-  if (!cookieToken || !headerToken || cookieToken !== headerToken) {
+  if (!cookieToken || !headerToken || cookieToken.length !== headerToken.length
+    || !crypto.timingSafeEqual(Buffer.from(cookieToken), Buffer.from(headerToken))) {
     res.status(403).json({ error: 'Invalid CSRF token' });
     return;
   }

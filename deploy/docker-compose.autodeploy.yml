@@ -1,3 +1,6 @@
+# Auto-deploy stack (previously misplaced at .github/workflows/deploy.yml, where GitHub
+# tried to parse it as an Actions workflow). Use with:
+#   docker compose -f deploy/docker-compose.autodeploy.yml --project-directory . up -d
 services:
   postgres:
     image: postgres:16-alpine
@@ -5,7 +8,7 @@ services:
     environment:
       - POSTGRES_DB=nexuscloud
       - POSTGRES_USER=${DB_USER:-nexuscloud}
-      - POSTGRES_PASSWORD=${DB_PASSWORD:-changeme}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set}
       - POSTGRES_INITDB_ARGS=--encoding=UTF-8
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -16,8 +19,6 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    ports:
-      - "${DB_PORT:-5432}:5432"  # Moved here from webhook
     networks:
       - nexuscloud-net
 
@@ -29,14 +30,14 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=4000
-      - JWT_SECRET=${JWT_SECRET:-change-this-to-a-random-secret-in-production}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
       - DB_HOST=postgres
       - DB_PORT=5432
       - DB_NAME=nexuscloud
       - DB_USER=${DB_USER:-nexuscloud}
-      - DB_PASSWORD=${DB_PASSWORD:-changeme}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set}
       - DB_SSL=false
-      - DATABASE_URL=postgresql://${DB_USER:-nexuscloud}:${DB_PASSWORD:-changeme}@postgres:5432/nexuscloud
+      - DATABASE_URL=postgresql://${DB_USER:-nexuscloud}:${DB_PASSWORD}@postgres:5432/nexuscloud
       - UPLOAD_DIR=/app/uploads
       - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:9000,http://localhost:3000}
       - MAX_FILE_SIZE=${MAX_FILE_SIZE:-52428800}
@@ -54,7 +55,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - ${BACKEND_PORT:-5000}:4000
+      - 127.0.0.1:${BACKEND_PORT:-5000}:4000
     volumes:
       - uploads:/app/uploads
     networks:
@@ -69,7 +70,7 @@ services:
     container_name: nexuscloud-frontend
     restart: unless-stopped
     ports:
-      - ${FRONTEND_PORT:-9000}:80
+      - 127.0.0.1:${FRONTEND_PORT:-9000}:80
     networks:
       - nexuscloud-net
 
@@ -81,15 +82,18 @@ services:
     container_name: nexuscloud-webhook
     restart: unless-stopped
     environment:
-      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET:?WEBHOOK_SECRET must be set (32+ random chars)}
       - PORT=9001
     volumes:
+      # SECURITY: the Docker socket gives this container root-equivalent control of the host.
+      # Keep the handler minimal, the secret strong, and the port bound to loopback (expose it
+      # only through the host nginx at a hard-to-guess path, ideally IP-restricted to GitHub hooks).
       - /var/run/docker.sock:/var/run/docker.sock
       - /root/NexusCloudV2/deploy.sh:/root/NexusCloudV2/deploy.sh:ro
       - /root/NexusCloudV2:/root/NexusCloudV2:ro
       - ./simple-webhook.js:/app/simple-webhook.js:ro  # Mount webhook handler
     ports:
-      - "9001:9001"
+      - "127.0.0.1:9001:9001"
     networks:
       - nexuscloud-net
 

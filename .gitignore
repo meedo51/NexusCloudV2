@@ -8,3 +8,20 @@ data/
 .cache
 *.zip
 *.tsbuildinfo
+
+# --- Secrets (never commit) ---
+.env.*
+!.env.example
+!.env.webhook.example
+frontend/.env
+
+# --- Database dumps / backups contain user data, password hashes and 2FA secrets ---
+*.sql
+!backend/migrations/*.sql
+*.dump
+*.bundle
+*.tar.gz
+backups/
+
+# Local operator notes (live-environment details)
+*.local.md

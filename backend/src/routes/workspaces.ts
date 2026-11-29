@@ -91,6 +91,7 @@ router.post('/:id/invite', async (req: Request, res: Response) => {
   const { email, role } = req.body;
   const userId = req.user!.userId;
   if (!email) { res.status(400).json({ error: 'Email is required' }); return; }
+  if (role !== undefined && !['admin', 'member', 'viewer'].includes(role)) { res.status(400).json({ error: 'Invalid role' }); return; }
   // Check permission
   const membership = await prepare('SELECT * FROM workspace_members WHERE workspaceId = $? AND userId = $?').get(id, userId) as any;
   const ws = await prepare('SELECT * FROM workspaces WHERE id = $?').get(id) as any;

@@ -110,6 +110,8 @@ router.delete('/:id', authenticateToken, async (req: Request, res: Response) => 
 router.get('/:id/versions', authenticateToken, async (req: Request, res: Response) => {
   const userId = req.user!.userId as string;
   const docId = req.params.id as string;
+  const owned = await prepare('SELECT id FROM documents WHERE id = $1 AND ownerId = $2').get(docId, userId);
+  if (!owned) return res.status(404).json({ error: 'Document not found' });
   const versions = await prepare(
     'SELECT * FROM document_versions WHERE documentId = $1 ORDER BY versionNumber DESC'
   ).all(docId);
@@ -121,14 +123,16 @@ router.post('/:id/restore', authenticateToken, async (req: Request, res: Respons
   const userId = req.user!.userId as string;
   const docId = req.params.id as string;
   const { versionId } = req.body as { versionId: string };
+  const owned = await prepare('SELECT id FROM documents WHERE id = $1 AND ownerId = $2').get(docId, userId);
+  if (!owned) return res.status(404).json({ error: 'Document not found' });
   const version = await prepare(
     'SELECT * FROM document_versions WHERE id = $1 AND documentId = $2'
   ).get(versionId, docId) as any;
   if (!version) return res.status(404).json({ error: 'Version not found' });
   const updated = await prepare(
     `UPDATE documents SET content = $1, updateVector = $2, wordCount = $3, version = version + 1, updatedAt = NOW()
-     WHERE id = $4 RETURNING *`
-  ).get(version.content || '', version.updateVector || null, version.wordCount, docId);
+     WHERE id = $4 AND ownerId = $5 RETURNING *`
+  ).get(version.content || '', version.updateVector || null, version.wordCount, docId, userId);
   res.json(updated);
 });
 

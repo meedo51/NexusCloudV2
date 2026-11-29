@@ -6,7 +6,10 @@ import fs from 'fs';
 import os from 'os';
 import net from 'net';
 import { prepare, logActivity } from '../database';
+import crypto from 'crypto';
 import { authenticateToken } from '../middleware/auth';
+import { authIpLimiter, validatePasswordPolicy } from '../middleware/security';
+import { invalidateWebDAVAuthCache } from './webdav';
 import { User, UserPublic, FileEntry, ActivityLogEntry, FileTypeConfig } from '../types';
 
 const ADMIN_IP_WHITELIST = (process.env.ADMIN_IP_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -39,21 +42,51 @@ function ipInCidr(ip: string, cidr: string): boolean {
 
 const router = Router();
 
-router.post('/seed-admin', async (_req: Request, res: Response) => {
+/**
+ * One-time bootstrap of the first administrator.
+ * Disabled unless ADMIN_SEED_TOKEN is set in the environment, requires that
+ * token in the `X-Admin-Seed-Token` header, refuses once any admin exists,
+ * and never uses a default password.
+ */
+router.post('/seed-admin', authIpLimiter, async (req: Request, res: Response) => {
+  const seedToken = process.env.ADMIN_SEED_TOKEN || '';
+  if (seedToken.length < 32) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
+  const provided = String(req.headers['x-admin-seed-token'] || '');
+  if (provided.length !== seedToken.length || !crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(seedToken))) {
+    res.status(403).json({ error: 'Invalid seed token' });
+    return;
+  }
   try {
-    const existing = await prepare("SELECT id FROM users WHERE username = 'admin'").get();
-    if (existing) {
-      res.json({ message: 'Admin user already exists', created: false });
+    const existingAdmin = await prepare('SELECT id FROM users WHERE isAdmin = TRUE').get();
+    if (existingAdmin) {
+      res.status(409).json({ error: 'An administrator already exists', created: false });
       return;
     }
-
+    const { username = 'admin', email, password } = req.body || {};
+    const policyError = validatePasswordPolicy(password);
+    if (policyError || String(password).length < 12) {
+      res.status(400).json({ error: 'A password of at least 12 characters is required' });
+      return;
+    }
+    if (!email || typeof email !== 'string') {
+      res.status(400).json({ error: 'email is required' });
+      return;
+    }
+    const taken = await prepare('SELECT id FROM users WHERE username = $1 OR email = $2').get(username, email);
+    if (taken) {
+      res.status(409).json({ error: 'Username or email already exists' });
+      return;
+    }
     const id = uuidv4();
-    const passwordHash = bcrypt.hashSync('admin123', 10);
+    const passwordHash = bcrypt.hashSync(password, 12);
     await prepare(
       'INSERT INTO users (id, username, email, passwordHash, displayName, storageQuotaBytes, isAdmin, createdAt) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())'
-    ).run(id, 'admin', 'admin@nexuscloud.app', passwordHash, 'Administrator', 10737418240, true);
-
-    res.status(201).json({ message: 'Default admin user created', created: true });
+    ).run(id, username, email, passwordHash, 'Administrator', 10737418240, true);
+    await logActivity({ userId: id, action: 'admin_seeded', ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+    res.status(201).json({ message: 'Administrator created. Remove ADMIN_SEED_TOKEN from the environment now.', created: true });
   } catch (err: any) {
     console.error('Seed admin error:', err);
     res.status(500).json({ error: 'Failed to seed admin user' });
@@ -64,8 +97,15 @@ router.use(authenticateToken);
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
 
-function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  // Re-check the database so a demoted admin loses access immediately,
+  // not only when their access token expires.
   if (!req.user!.isAdmin) {
+    res.status(403).json({ error: 'Admin access required' });
+    return;
+  }
+  const row = await prepare('SELECT isAdmin FROM users WHERE id = $1').get(req.user!.userId) as any;
+  if (!row || !row.isAdmin) {
     res.status(403).json({ error: 'Admin access required' });
     return;
   }
@@ -207,6 +247,8 @@ router.post('/users', async (req: Request, res: Response) => {
       res.status(400).json({ error: 'Username, email, and password are required' });
       return;
     }
+    const policyError = validatePasswordPolicy(password);
+    if (policyError) { res.status(400).json({ error: policyError }); return; }
 
     const existing = await prepare('SELECT id FROM users WHERE username = $1 OR email = $2').get(username, email);
     if (existing) {
@@ -268,10 +310,13 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     const newAdmin = isAdmin !== undefined ? isAdmin : existing.isAdmin;
 
     if (password) {
+      const policyError = validatePasswordPolicy(password);
+      if (policyError) { res.status(400).json({ error: policyError }); return; }
       const passwordHash = bcrypt.hashSync(password, 10);
       await prepare(
         'UPDATE users SET username = $1, email = $2, displayName = $3, storageQuotaBytes = $4, isAdmin = $5, passwordHash = $6 WHERE id = $7'
       ).run(newUsername, newEmail, newDisplayName, newQuota, newAdmin, passwordHash, id);
+      invalidateWebDAVAuthCache(id);
     } else {
       await prepare(
         'UPDATE users SET username = $1, email = $2, displayName = $3, storageQuotaBytes = $4, isAdmin = $5 WHERE id = $6'
@@ -316,6 +361,7 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     await prepare('DELETE FROM documents WHERE ownerId = $1').run(id);
     await prepare('DELETE FROM activity_logs WHERE userId = $1').run(id);
     await prepare('DELETE FROM users WHERE id = $1').run(id);
+    invalidateWebDAVAuthCache(id);
 
     await logActivity({
       userId: req.user!.userId,

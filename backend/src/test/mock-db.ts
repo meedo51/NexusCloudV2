@@ -89,7 +89,8 @@ export function resetTables(): void {
 }
 
 export function getTable(name: string): Row[] {
-  return tables[name] || [];
+  if (!tables[name]) tables[name] = [];
+  return tables[name];
 }
 
 // Convert $? and ? to $N (same as database.ts)

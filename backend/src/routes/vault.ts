@@ -110,7 +110,9 @@ router.delete('/:id', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const { id } = req.params;
 
-  await prepare('DELETE FROM vault_items WHERE vaultId = $1').run(id);
+  const vault = await prepare('SELECT id FROM encrypted_vaults WHERE id = $1 AND userId = $2').get(id, userId);
+  if (!vault) return res.status(404).json({ error: 'Vault not found' });
+  await prepare('DELETE FROM vault_items WHERE vaultId = $1 AND userId = $2').run(id, userId);
   await prepare('DELETE FROM encrypted_vaults WHERE id = $1 AND userId = $2').run(id, userId);
   res.json({ success: true });
 });

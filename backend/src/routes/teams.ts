@@ -89,6 +89,8 @@ router.delete('/boards/:id', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const { id } = req.params;
 
+  const board = await prepare('SELECT id FROM kanban_boards WHERE id = $1 AND userId = $2').get(id, userId);
+  if (!board) return res.status(404).json({ error: 'Board not found' });
   await prepare('DELETE FROM kanban_cards WHERE boardId = $1').run(id);
   await prepare('DELETE FROM kanban_columns WHERE boardId = $1').run(id);
   await prepare('DELETE FROM kanban_boards WHERE id = $1 AND userId = $2').run(id, userId);
@@ -119,6 +121,10 @@ router.post('/boards/:boardId/columns', async (req: Request, res: Response) => {
 
 router.delete('/columns/:id', async (req: Request, res: Response) => {
   const { id } = req.params;
+  const col = await prepare(
+    'SELECT c.id FROM kanban_columns c JOIN kanban_boards b ON b.id = c.boardId WHERE c.id = $1 AND b.userId = $2'
+  ).get(id, req.user!.userId);
+  if (!col) return res.status(404).json({ error: 'Column not found' });
   await prepare('DELETE FROM kanban_cards WHERE columnId = $1').run(id);
   await prepare('DELETE FROM kanban_columns WHERE id = $1').run(id);
   res.json({ success: true });
@@ -133,6 +139,8 @@ router.post('/boards/:boardId/cards', async (req: Request, res: Response) => {
 
   const board = await prepare('SELECT id FROM kanban_boards WHERE id = $1 AND userId = $2').get(boardId, userId);
   if (!board) return res.status(404).json({ error: 'Board not found' });
+  const column = await prepare('SELECT id FROM kanban_columns WHERE id = $1 AND boardId = $2').get(columnId, boardId);
+  if (!column) return res.status(400).json({ error: 'Column does not belong to this board' });
 
   const maxPos = await prepare('SELECT COALESCE(MAX(position), -1)::int as maxp FROM kanban_cards WHERE columnId = $1').get(columnId) as any;
   const pos = (maxPos?.maxp ?? -1) + 1;
@@ -162,6 +170,15 @@ router.post('/boards/:boardId/cards', async (req: Request, res: Response) => {
 router.put('/cards/:id', async (req: Request, res: Response) => {
   const { id } = req.params;
   const { columnId, title, description, position, priority, dueDate, tags, checklists, fileIds, assignedTo } = req.body;
+
+  const card = await prepare(
+    'SELECT k.id, k.boardId FROM kanban_cards k JOIN kanban_boards b ON b.id = k.boardId WHERE k.id = $1 AND b.userId = $2'
+  ).get(id, req.user!.userId) as any;
+  if (!card) return res.status(404).json({ error: 'Card not found' });
+  if (columnId) {
+    const column = await prepare('SELECT id FROM kanban_columns WHERE id = $1 AND boardId = $2').get(columnId, card.boardId);
+    if (!column) return res.status(400).json({ error: 'Column does not belong to this board' });
+  }
 
   const updated = await prepare(`
     UPDATE kanban_cards
@@ -198,6 +215,10 @@ router.put('/cards/:id', async (req: Request, res: Response) => {
 
 router.delete('/cards/:id', async (req: Request, res: Response) => {
   const { id } = req.params;
+  const card = await prepare(
+    'SELECT k.id FROM kanban_cards k JOIN kanban_boards b ON b.id = k.boardId WHERE k.id = $1 AND b.userId = $2'
+  ).get(id, req.user!.userId);
+  if (!card) return res.status(404).json({ error: 'Card not found' });
   await prepare('DELETE FROM kanban_cards WHERE id = $1').run(id);
   res.json({ success: true });
 });

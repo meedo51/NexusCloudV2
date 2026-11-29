@@ -43,7 +43,7 @@ router.get('/:fileId', async (req: Request, res: Response) => {
       const ext = path.extname(candidate).toLowerCase();
       const contentType = ext === '.webp' ? 'image/webp' : ext === '.png' ? 'image/png' : 'image/jpeg';
       res.setHeader('Content-Type', contentType);
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cache-Control', 'private, max-age=86400');
       res.sendFile(path.resolve(candidate));
       return;
     }
@@ -54,7 +54,7 @@ router.get('/:fileId', async (req: Request, res: Response) => {
 
   if (fs.existsSync(thumbPath)) {
     res.setHeader('Content-Type', 'image/webp');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'private, max-age=86400');
     res.sendFile(thumbPath);
     return;
   }
@@ -70,7 +70,7 @@ router.get('/:fileId', async (req: Request, res: Response) => {
         .toFile(thumbPath)
         .then(() => {
           res.setHeader('Content-Type', 'image/webp');
-          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.setHeader('Cache-Control', 'private, max-age=86400');
           res.sendFile(thumbPath);
         })
         .catch(() => res.status(500).json({ error: 'Thumbnail generation failed' }));

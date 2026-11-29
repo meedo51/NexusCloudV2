@@ -3,7 +3,8 @@ import { v4 as uuidv4 } from 'uuid';
 import bcrypt from 'bcryptjs';
 import path from 'path';
 import fs from 'fs';
-import { prepare, logActivity, isFileTypeAllowed } from '../database';
+import { prepare, logActivity, isFileTypeAllowed, checkQuota, recalculateUsedStorage } from '../database';
+import { sharePasswordLimiter } from '../middleware/security';
 import { authenticateToken } from '../middleware/auth';
 import { fixOriginalName, fileFilter } from '../middleware/upload';
 import { triggerAutomations } from './automations';
@@ -16,6 +17,17 @@ function generateToken(): string {
   return uuidv4().replace(/-/g, '') + uuidv4().replace(/-/g, '');
 }
 
+
+/**
+ * Share passwords travel in the `X-Share-Password` header (never the URL, so
+ * they do not end up in proxy/access logs or browser history).
+ */
+function sharePasswordFrom(req: Request): string | undefined {
+  const h = req.headers['x-share-password'];
+  const v = Array.isArray(h) ? h[0] : h;
+  if (!v) return undefined;
+  try { return decodeURIComponent(String(v)); } catch { return String(v); }
+}
 
 async function verifyShareAccess(token: string, password: string | undefined): Promise<{ share: ShareLink; error?: { status: number; message: string } }> {
   const share = await prepare('SELECT * FROM share_links WHERE token = $?').get(token) as any;
@@ -99,7 +111,7 @@ router.post('/', authenticateToken, async (req: Request, res: Response) => {
   );
 
   const share = await prepare('SELECT * FROM share_links WHERE id = $?').get(id);
-  await logActivity({ userId, action: 'share_create', itemType: isFolder ? 'folder' : 'file', itemId: fileId, itemName: file.originalName, details: { shareId: id, token, expiresAt: finalExpiresAt, permission, allowUpload }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+  await logActivity({ userId, action: 'share_create', itemType: isFolder ? 'folder' : 'file', itemId: fileId, itemName: file.originalName, details: { shareId: id, expiresAt: finalExpiresAt, permission, allowUpload }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
   triggerAutomations(userId, 'share_create', { file, share }).catch(() => {});
   res.status(201).json(share);
 });
@@ -210,9 +222,9 @@ router.delete('/:id', authenticateToken, async (req: Request, res: Response) => 
   res.json({ message: 'Share link deleted' });
 });
 
-router.get('/access/:token', async (req: Request, res: Response) => {
+router.get('/access/:token', sharePasswordLimiter, async (req: Request, res: Response) => {
   const token = req.params.token as string;
-  const password: string | undefined = req.query.password as string | undefined;
+  const password = sharePasswordFrom(req);
 
   const { share, error } = await verifyShareAccess(token, password);
   if (error) {
@@ -235,7 +247,7 @@ router.get('/access/:token', async (req: Request, res: Response) => {
   try {
     const owner = await prepare('SELECT userId FROM files WHERE id = $?').get(share.fileId) as any;
     if (owner) {
-      await logActivity({ userId: owner.userId, action: 'share_access', itemType: file.isFolder ? 'folder' : 'file', itemId: share.fileId, itemName: file.originalName, details: { shareToken: token }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+      await logActivity({ userId: owner.userId, action: 'share_access', itemType: file.isFolder ? 'folder' : 'file', itemId: share.fileId, itemName: file.originalName, details: { shareId: share.id }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
     }
   } catch {}
 
@@ -291,10 +303,10 @@ router.get('/access/:token', async (req: Request, res: Response) => {
   });
 });
 
-router.get('/access/:token/files', async (req: Request, res: Response) => {
+router.get('/access/:token/files', sharePasswordLimiter, async (req: Request, res: Response) => {
   const token = req.params.token as string;
-  const query = req.query as { password?: string; folderId?: string };
-  const password = query.password;
+  const query = req.query as { folderId?: string };
+  const password = sharePasswordFrom(req);
   const folderId = query.folderId;
 
   const { share, error } = await verifyShareAccess(token, password);
@@ -326,10 +338,9 @@ router.get('/access/:token/files', async (req: Request, res: Response) => {
   });
 });
 
-router.get('/download/:token', async (req: Request, res: Response) => {
+router.get('/download/:token', sharePasswordLimiter, async (req: Request, res: Response) => {
   const token = req.params.token as string;
-  const query = req.query as { password?: string };
-  const password = query.password;
+  const password = sharePasswordFrom(req);
 
   const { share, error } = await verifyShareAccess(token, password);
   if (error) {
@@ -395,11 +406,10 @@ router.get('/download/:token', async (req: Request, res: Response) => {
   res.sendFile(file.path);
 });
 
-router.get('/download/:token/file/:fileId', async (req: Request, res: Response) => {
+router.get('/download/:token/file/:fileId', sharePasswordLimiter, async (req: Request, res: Response) => {
   const token = req.params.token as string;
   const fileId = req.params.fileId as string;
-  const query = req.query as { password?: string };
-  const password = query.password;
+  const password = sharePasswordFrom(req);
 
   const { share, error } = await verifyShareAccess(token, password);
   if (error) {
@@ -447,10 +457,9 @@ router.get('/download/:token/file/:fileId', async (req: Request, res: Response) 
   res.sendFile(file.path);
 });
 
-router.post('/upload/:token', async (req: Request, res: Response) => {
+router.post('/upload/:token', sharePasswordLimiter, async (req: Request, res: Response) => {
   const token = req.params.token as string;
-  const query = req.query as { password?: string };
-  const password = query.password;
+  const password = sharePasswordFrom(req);
 
   const { share, error } = await verifyShareAccess(token, password);
   if (error) {
@@ -482,6 +491,12 @@ router.post('/upload/:token', async (req: Request, res: Response) => {
     if (!uploadedFile) { res.status(400).json({ error: 'No file provided' }); return; }
 
     const ownerId = file.userId;
+    const quota = await checkQuota(ownerId, uploadedFile.size);
+    if (!quota.allowed) {
+      fs.unlinkSync(uploadedFile.path);
+      res.status(403).json({ error: 'Owner storage quota exceeded' });
+      return;
+    }
     const userDir = path.join(UPLOAD_DIR_PATH, ownerId);
     if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
 
@@ -502,9 +517,10 @@ router.post('/upload/:token', async (req: Request, res: Response) => {
       INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt)
       VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, NOW(), NOW())
     `).run(newId, safeName, originalName, uploadedFile.mimetype || 'application/octet-stream', uploadedFile.size, newPath, share.fileId, ownerId, false);
+    await recalculateUsedStorage(ownerId).catch(() => {});
 
     try {
-      await logActivity({ userId: ownerId, action: 'share_upload', itemType: 'file', itemId: newId, itemName: originalName, details: { shareToken: token }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+      await logActivity({ userId: ownerId, action: 'share_upload', itemType: 'file', itemId: newId, itemName: originalName, details: { shareId: share.id }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
     } catch {}
 
     const { sendPush } = await import('../services/push');

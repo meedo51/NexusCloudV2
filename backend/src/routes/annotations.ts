@@ -2,13 +2,15 @@ import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { prepare } from '../database';
 import { authenticateToken } from '../middleware/auth';
+import { getAccessibleFile } from '../services/access';
 
 const router = Router();
 router.use(authenticateToken);
 
 // Get all annotations for a file
 router.get('/file/:fileId', async (req: Request, res: Response) => {
-  const { fileId } = req.params;
+  const fileId = req.params.fileId as string;
+  if (!(await getAccessibleFile(req.user!.userId, fileId))) return res.status(404).json({ error: 'File not found' });
 
   const annotations = await prepare(`
     SELECT a.*, u.displayName, u.username
@@ -35,10 +37,11 @@ router.get('/file/:fileId', async (req: Request, res: Response) => {
 // Create new pinpoint annotation
 router.post('/file/:fileId', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
-  const { fileId } = req.params;
+  const fileId = req.params.fileId as string;
   const { targetType = 'image', position = {}, content } = req.body;
 
   if (!content?.trim()) return res.status(400).json({ error: 'Annotation content is required' });
+  if (!(await getAccessibleFile(userId, fileId))) return res.status(404).json({ error: 'File not found' });
 
   const id = uuidv4();
   const ann = await prepare(`
@@ -75,11 +78,14 @@ router.delete('/:id', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const { id } = req.params;
 
+  const ann = await prepare('SELECT id, userId, fileId FROM file_annotations WHERE id = $1').get(id) as any;
+  if (!ann) return res.status(404).json({ error: 'Annotation not found or permission denied' });
+  if (ann.userId !== userId) {
+    const file = await prepare('SELECT userId FROM files WHERE id = $1').get(ann.fileId) as any;
+    if (!file || file.userId !== userId) return res.status(404).json({ error: 'Annotation not found or permission denied' });
+  }
   await prepare('DELETE FROM annotation_replies WHERE annotationId = $1').run(id);
-  const result = await prepare(`
-    DELETE FROM file_annotations
-    WHERE id = $1 AND (userId = $2 OR EXISTS(SELECT 1 FROM files f WHERE f.id = file_annotations.fileId AND f.userId = $2))
-  `).run(id, userId);
+  await prepare('DELETE FROM file_annotations WHERE id = $1').run(id);
 
   res.json({ success: true });
 });
@@ -92,8 +98,8 @@ router.post('/:id/replies', async (req: Request, res: Response) => {
 
   if (!content?.trim()) return res.status(400).json({ error: 'Reply content is required' });
 
-  const ann = await prepare('SELECT id FROM file_annotations WHERE id = $1').get(id);
-  if (!ann) return res.status(404).json({ error: 'Annotation not found' });
+  const ann = await prepare('SELECT id, fileId FROM file_annotations WHERE id = $1').get(id) as any;
+  if (!ann || !(await getAccessibleFile(userId, ann.fileId))) return res.status(404).json({ error: 'Annotation not found' });
 
   const replyId = uuidv4();
   const reply = await prepare(`

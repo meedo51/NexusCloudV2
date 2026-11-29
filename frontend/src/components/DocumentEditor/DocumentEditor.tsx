@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, useEffect, useMemo } from 'react';
 import { useEditor, EditorContent, BubbleMenu } from '@tiptap/react';
 import * as Y from 'yjs';
 import { IndexeddbPersistence } from 'y-indexeddb';
+import { getAccessToken } from '../../services/tokenStore';
 import { WebsocketProvider } from 'y-websocket';
 import Collaboration from '@tiptap/extension-collaboration';
 import CollaborationCursor from '@tiptap/extension-collaboration-cursor';
@@ -90,11 +91,20 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = window.location.host;
     const wsUrl = `${protocol}//${host}/api/documents-ws`;
-    const token = localStorage.getItem('token') || '';
+    const token = getAccessToken() || '';
 
     const provider = new WebsocketProvider(wsUrl, `nexusdoc-${document.id}`, ydoc, {
       params: token ? { token, docId: document.id } : { docId: document.id },
       connect: typeof navigator !== 'undefined' ? navigator.onLine : true,
+    });
+
+    // Access tokens are short-lived: refresh the URL param before every reconnect
+    // (the server also accepts the httpOnly media cookie as a fallback).
+    provider.on('status', ({ status }: { status: string }) => {
+      if (status !== 'connected') {
+        const fresh = getAccessToken();
+        provider.params = fresh ? { token: fresh, docId: document.id } : { docId: document.id };
+      }
     });
 
     return provider;

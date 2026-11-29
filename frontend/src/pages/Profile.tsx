@@ -75,8 +75,8 @@ function Profile() {
       toast.error('Fill in both password fields');
       return;
     }
-    if (newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
+    if (newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
       return;
     }
     setSaving(true);
@@ -307,7 +307,7 @@ function Profile() {
                 type={showPassword ? 'text' : 'password'}
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
-                placeholder="New password (min 6 chars)"
+                placeholder="New password (min 8 chars)"
                 className="w-full px-3 py-2.5 pr-10 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
               />
               <button

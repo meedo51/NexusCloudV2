@@ -130,6 +130,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearAuth();
     setToken(null);
     setUser(null);
+    // Private files and API responses cached by the service worker must not
+    // outlive the session (shared devices, or reading them after logout).
+    if (typeof caches !== 'undefined') {
+      for (const name of ['uploads', 'api-files', 'api-share', 'api-misc']) {
+        caches.delete(name).catch(() => {});
+      }
+    }
   }, []);
 
   const refreshUser = useCallback(async () => {

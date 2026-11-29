@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import archiver from 'archiver';
 import AdmZip from 'adm-zip';
+import zlib from 'zlib';
 import { prepare, checkQuota, recalculateUsedStorage, logActivity, logFileDeletion, pruneFileDeletions, isFileTypeAllowed } from '../database';
 import { authenticateToken } from '../middleware/auth';
 import { upload, UPLOAD_DIR_PATH, fixOriginalName } from '../middleware/upload';
@@ -800,6 +801,40 @@ router.post('/batch/copy', async (req: Request, res: Response) => {
   res.json({ message: `${ids.length} items copied successfully` });
 });
 
+const EXTRACT_MAX_ENTRIES = parseInt(process.env.EXTRACT_MAX_ENTRIES || '5000', 10);
+const EXTRACT_MAX_TOTAL_BYTES = parseInt(process.env.EXTRACT_MAX_TOTAL_BYTES || String(2 * 1024 * 1024 * 1024), 10);
+const EXTRACT_MAX_RATIO = 200; // uncompressed / compressed, per entry (zip-bomb guard)
+
+/**
+ * Decompress one entry with a hard output cap, so a forged size header cannot
+ * make us inflate gigabytes into memory. Only stored (0) and deflate (8) are supported.
+ */
+function readZipEntryCapped(entry: any, maxBytes: number): Buffer {
+  if (entry.header.encrypted || (entry.header.flags & 0x1)) throw Object.assign(new Error('Encrypted archives are not supported'), { status: 400 });
+  const raw: Buffer = entry.getCompressedData();
+  const method = entry.header.method;
+  let out: Buffer;
+  if (method === 0) out = raw;
+  else if (method === 8) {
+    try { out = zlib.inflateRawSync(raw, { maxOutputLength: Math.max(1, maxBytes) }); }
+    catch { throw Object.assign(new Error('Archive entry exceeds the allowed size or is corrupt'), { status: 413 }); }
+  } else throw Object.assign(new Error(`Unsupported compression method ${method}`), { status: 400 });
+  if (out.length > maxBytes) throw Object.assign(new Error('Archive entry exceeds the allowed size'), { status: 413 });
+  return out;
+}
+
+/** Split a zip entry path into safe name segments, or null if it is unsafe. */
+function safeZipSegments(entryName: string): string[] | null {
+  const normalized = entryName.replace(/\\/g, '/');
+  if (normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) return null;
+  const parts = normalized.split('/').filter(Boolean);
+  if (parts.length === 0 || parts.length > 64) return null;
+  for (const p of parts) {
+    if (p === '.' || p === '..' || /[\u0000-\u001f]/.test(p) || p.length > 255) return null;
+  }
+  return parts;
+}
+
 router.post('/:id/extract', async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const { destFolderId } = req.body;
@@ -808,35 +843,101 @@ router.post('/:id/extract', async (req: Request, res: Response) => {
   if (!file || file.isFolder) { res.status(404).json({ error: 'File not found' }); return; }
   if (!file.mimeType.startsWith('application/zip') && !file.mimeType.startsWith('application/x-zip') && !file.name.endsWith('.zip')) { res.status(400).json({ error: 'Not a supported archive file' }); return; }
   if (!fs.existsSync(file.path)) { res.status(404).json({ error: 'File not found on disk' }); return; }
-  try {
-    const zip = new AdmZip(file.path);
-    const entries = zip.getEntries();
-    const created: any[] = [];
-    for (const entry of entries) {
-      if (entry.isDirectory) {
-        const folderId = uuidv4();
-        const now = new Date().toISOString();
-        const folderName = entry.entryName.replace(/\/$/, '').split('/').pop() || 'folder';
-        await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(folderId, folderName, folderName, 'application/folder', 0, '', destFolderId || null, userId, true, now, now);
-        created.push({ id: folderId, name: folderName, isFolder: true });
-      } else {
-        const fileId = uuidv4();
-        const now = new Date().toISOString();
-        const originalName = entry.entryName.split('/').pop() || entry.entryName;
-        const ext = path.extname(originalName);
-        const safeName = `${fileId}${ext}`;
-        const userDir = path.join(UPLOAD_DIR_PATH, userId);
-        if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
-        const filePath = path.join(userDir, safeName).replace(/\\/g, '/');
-        fs.writeFileSync(filePath, entry.getData());
-        const mimeType = ext === '.md' ? 'text/markdown' : ext === '.html' ? 'text/html' : ext === '.css' ? 'text/css' : ext === '.js' ? 'text/javascript' : ext === '.json' ? 'application/json' : ext === '.py' ? 'text/x-python' : ext === '.ts' || ext === '.tsx' ? 'text/typescript' : ext === '.txt' ? 'text/plain' : 'application/octet-stream';
-        await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(fileId, safeName, originalName, mimeType, entry.header.size, filePath, destFolderId || null, userId, false, now, now);
-        created.push({ id: fileId, name: originalName, isFolder: false });
-      }
+
+  // Destination must be a folder the caller owns (or the root).
+  if (destFolderId) {
+    const dest = await prepare('SELECT id FROM files WHERE id = $? AND userId = $? AND isFolder = TRUE AND deletedAt IS NULL').get(destFolderId, userId);
+    if (!dest) { res.status(404).json({ error: 'Destination folder not found' }); return; }
+  }
+
+  let zip: AdmZip;
+  try { zip = new AdmZip(file.path); } catch { res.status(400).json({ error: 'Archive is corrupt or unreadable' }); return; }
+  const entries = zip.getEntries().filter(e => !e.entryName.startsWith('__MACOSX/'));
+
+  // ---- Validate the whole archive BEFORE writing anything ----
+  if (entries.length > EXTRACT_MAX_ENTRIES) {
+    res.status(413).json({ error: `Archive has too many entries (max ${EXTRACT_MAX_ENTRIES})` }); return;
+  }
+  let declaredTotal = 0;
+  for (const entry of entries) {
+    if (!safeZipSegments(entry.entryName)) { res.status(400).json({ error: `Unsafe path in archive: ${entry.entryName.slice(0, 200)}` }); return; }
+    if (entry.isDirectory) continue;
+    const size = entry.header.size;
+    const compressed = entry.header.compressedSize || 1;
+    if (size / compressed > EXTRACT_MAX_RATIO && size > 10 * 1024 * 1024) {
+      res.status(413).json({ error: 'Archive rejected: suspicious compression ratio (possible zip bomb)' }); return;
     }
+    const ext = path.extname(entry.entryName).toLowerCase();
+    if (ext && !(await isFileTypeAllowed(ext))) {
+      res.status(403).json({ error: `Archive contains ${ext} files, which are disabled by the administrator` }); return;
+    }
+    declaredTotal += size;
+  }
+  const quota = await checkQuota(userId, declaredTotal);
+  if (declaredTotal > EXTRACT_MAX_TOTAL_BYTES || !quota.allowed) {
+    res.status(413).json({ error: 'Extracted contents would exceed your storage quota or the extraction size limit' }); return;
+  }
+
+  const userDir = path.join(UPLOAD_DIR_PATH, userId);
+  if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
+  const created: any[] = [];
+  const writtenPaths: string[] = [];
+  const folderIds = new Map<string, string>(); // "a/b" -> folder id
+  let actualTotal = 0;
+
+  const ensureFolder = async (segments: string[]): Promise<string | null> => {
+    let parent: string | null = destFolderId || null;
+    for (let i = 0; i < segments.length; i++) {
+      const key = segments.slice(0, i + 1).join('/');
+      let fid = folderIds.get(key);
+      if (!fid) {
+        fid = uuidv4();
+        const now = new Date().toISOString();
+        await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`)
+          .run(fid, segments[i], segments[i], 'application/folder', 0, '', parent, userId, true, now, now);
+        folderIds.set(key, fid);
+        created.push({ id: fid, name: segments[i], isFolder: true });
+      }
+      parent = fid;
+    }
+    return parent;
+  };
+
+  try {
+    for (const entry of entries) {
+      const segments = safeZipSegments(entry.entryName)!;
+      if (entry.isDirectory) { await ensureFolder(segments); continue; }
+      const originalName = fixOriginalName(segments[segments.length - 1]);
+      const parentId = await ensureFolder(segments.slice(0, -1));
+      // Never trust the declared size by more than 1 MiB.
+      const data = readZipEntryCapped(entry, Math.min(entry.header.size + 1024 * 1024, quota.remaining - actualTotal, EXTRACT_MAX_TOTAL_BYTES - actualTotal));
+      // Declared sizes can lie: enforce limits on what was really decompressed.
+      actualTotal += data.length;
+      if (actualTotal > declaredTotal + 1024 * 1024 || actualTotal > EXTRACT_MAX_TOTAL_BYTES || actualTotal > quota.remaining) {
+        throw Object.assign(new Error('Archive contents exceed the declared size or your quota'), { status: 413 });
+      }
+      const fileId = uuidv4();
+      const ext = path.extname(originalName);
+      const filePath = path.join(userDir, `${fileId}${ext}`).replace(/\\/g, '/');
+      fs.writeFileSync(filePath, data);
+      writtenPaths.push(filePath);
+      const now = new Date().toISOString();
+      const lower = ext.toLowerCase();
+      const mimeType = lower === '.md' ? 'text/markdown' : lower === '.html' ? 'text/html' : lower === '.css' ? 'text/css' : lower === '.js' ? 'text/javascript' : lower === '.json' ? 'application/json' : lower === '.py' ? 'text/x-python' : lower === '.ts' || lower === '.tsx' ? 'text/typescript' : lower === '.txt' ? 'text/plain' : 'application/octet-stream';
+      await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`)
+        .run(fileId, `${fileId}${ext}`, originalName, mimeType, data.length, filePath, parentId, userId, false, now, now);
+      created.push({ id: fileId, name: originalName, isFolder: false });
+    }
+  } catch (err: any) {
+    // Roll back everything this request created.
+    for (const p of writtenPaths) { try { fs.unlinkSync(p); } catch {} }
+    for (const c of created) { await prepare('DELETE FROM files WHERE id = $? AND userId = $?').run(c.id, userId).catch(() => {}); }
     await recalculateUsedStorage(userId);
-    res.json({ message: `Extracted ${entries.length} entries`, files: created });
-  } catch (err: any) { res.status(500).json({ error: `Extraction failed: ${err.message}` }); }
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Extraction failed' });
+    return;
+  }
+  await recalculateUsedStorage(userId);
+  res.json({ message: `Extracted ${entries.length} entries`, files: created });
 });
 
 export default router;

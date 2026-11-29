@@ -6,7 +6,6 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import rateLimit from 'express-rate-limit';
 import path from 'path';
 import fs from 'fs';
 import http from 'http';
@@ -16,6 +15,8 @@ import { prepare, initializeDatabase, logFileDeletion } from './database';
 import { setupYjsWebSocket } from './services/yjs-ws';
 import { setupTranscodeWebSocket } from './services/transcode-events';
 import { authenticateToken } from './middleware/auth';
+import { shareLimiter, redactUrl, trustProxySetting } from './middleware/security';
+import { getAccessibleFile } from './services/access';
 import authRoutes from './routes/auth';
 import pushRoutes from './routes/push';
 import webauthnRoutes from './routes/webauthn';
@@ -45,7 +46,7 @@ import { extractText, shouldExtract } from './services/text-extractor';
 const app = express();
 const PORT = parseInt(process.env.PORT || '4000', 10);
 
-app.set('trust proxy', true);
+app.set('trust proxy', trustProxySetting());
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cookieParser());
@@ -57,11 +58,12 @@ app.use(cors({
   },
   credentials: true,
 }));
+// Never write bearer tokens or share passwords from query strings to the logs.
+morgan.token('url', (req: any) => redactUrl(req.originalUrl || req.url || ''));
 app.use(morgan('short'));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-const shareLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 50, message: { error: 'Too many requests, please try again later' }, validate: { trustProxy: false } });
 
 const ENABLE_WEBDAV = process.env.ENABLE_WEBDAV !== 'false';
 const ENABLE_FULLTEXT_SEARCH = process.env.ENABLE_FULLTEXT_SEARCH !== 'false';
@@ -214,14 +216,34 @@ setInterval(async () => {
   } catch (err) { console.error('Weekly summary error:', err); }
 }, WEEKLY_SUMMARY_INTERVAL_MS);
 
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
-const uploadDir = process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads');
+// Uploaded files: authenticated, and only the owner (or a workspace member with
+// access to the file) may read them. Never served as a public static directory.
+const uploadDir = path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
 if (!fs.existsSync(uploadDir)) {
   try { fs.mkdirSync(uploadDir, { recursive: true }); } catch {}
 }
-if (uploadDir !== path.join(__dirname, '../uploads')) {
-  app.use('/uploads', express.static(uploadDir));
-}
+app.get('/uploads/*', authenticateToken, async (req, res) => {
+  let rel: string;
+  try { rel = decodeURIComponent(req.path.replace(/^\/uploads\//, '')); } catch { res.status(400).end(); return; }
+  const abs = path.resolve(uploadDir, rel);
+  if (!abs.startsWith(uploadDir + path.sep)) { res.status(404).json({ error: 'Not found' }); return; }
+  const segments = path.relative(uploadDir, abs).split(path.sep);
+  // Internal directories are never exposed through this route.
+  if (['temp', 'thumbnails', 'anonymous'].includes(segments[0]) || segments.length !== 2) {
+    res.status(404).json({ error: 'Not found' }); return;
+  }
+  const userId = req.user!.userId;
+  let allowed = segments[0] === userId;
+  if (!allowed) {
+    const row = await prepare('SELECT id FROM files WHERE path = $? OR path = $?').get(abs, abs.replace(/\\/g, '/')) as any;
+    allowed = !!(row && await getAccessibleFile(userId, row.id));
+  }
+  if (!allowed || !fs.existsSync(abs)) { res.status(404).json({ error: 'Not found' }); return; }
+  res.setHeader('Cache-Control', 'private, max-age=3600');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+  res.sendFile(abs);
+});
 
 app.get('/api/health', (_req, res) => { res.json({ status: 'ok', timestamp: new Date().toISOString() }); });
 
@@ -265,10 +287,33 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   res.status(status).json({ error: err.message || 'Internal server error' });
 });
 
+/** Loudly report insecure defaults at boot (does not stop the server). */
+async function runSecuritySelfCheck() {
+  const weakDbPasswords = ['changeme', 'nexuscloud_dev_pass', 'password', 'postgres', ''];
+  if (weakDbPasswords.includes(process.env.DB_PASSWORD || '')) {
+    console.error('SECURITY WARNING: DB_PASSWORD is a default/weak value. Rotate it (see SECURITY.md).');
+  }
+  if (process.env.ADMIN_SEED_TOKEN) {
+    console.warn('SECURITY WARNING: ADMIN_SEED_TOKEN is set. Remove it once the first admin exists.');
+  }
+  try {
+    const bcrypt = await import('bcryptjs');
+    const admins = await prepare('SELECT username, passwordHash FROM users WHERE isAdmin = TRUE').all() as any[];
+    for (const a of admins) {
+      if (a.passwordHash && await bcrypt.compare('admin123', a.passwordHash)) {
+        console.error(`SECURITY WARNING: admin account "${a.username}" still uses the default password. Change it immediately.`);
+      }
+    }
+  } catch (err) {
+    console.warn('Security self-check skipped:', (err as Error).message);
+  }
+}
+
 async function start() {
   try {
     await initializeDatabase();
     console.log('Database connected and initialized');
+    await runSecuritySelfCheck();
     const server = http.createServer(app);
     setupYjsWebSocket(server);
     setupTranscodeWebSocket(server);
