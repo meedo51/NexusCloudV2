@@ -5,12 +5,14 @@ import {
   FiHome, FiShare2, FiChevronRight, FiChevronDown, FiPlus, FiX, FiUser,
   FiTrash2, FiStar, FiActivity, FiUpload, FiShield, FiServer, FiFileText,
   FiGrid, FiDownload, FiFolder, FiSettings, FiUsers, FiSliders,
+  FiImage, FiDatabase, FiLock, FiZap, FiBookOpen, FiEdit3, FiHardDrive
 } from 'react-icons/fi';
 import { filesApi, workspacesApi } from '../services/api';
 import { FileItem, FavoriteEntry, Workspace } from '../types';
 import toast from 'react-hot-toast';
 import FolderIcon from './Icons/FolderIcon';
 import { useAuth } from '../contexts/AuthContext';
+import StorageCapacityIndicator from './StorageCapacityIndicator';
 
 interface SidebarProps {
   onClose: () => void;
@@ -24,7 +26,7 @@ export default function Sidebar({ onClose }: SidebarProps) {
   const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    home: true, tools: false, folders: false, admin: false,
+    home: true, studio: true, tools: false, folders: false, admin: false,
   });
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
@@ -109,7 +111,7 @@ export default function Sidebar({ onClose }: SidebarProps) {
                   isActive('/studio') ? 'glass text-cyan shadow-sm' : 'text-white/50 hover:text-white hover:bg-white/5'
                 }`}>
                 <FiGrid size={16} />
-                <span>Studio</span>
+                <span>Studio Hub</span>
               </button>
               <button onClick={() => navigate('/trash')}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${
@@ -117,6 +119,89 @@ export default function Sidebar({ onClose }: SidebarProps) {
                 }`}>
                 <FiTrash2 size={16} />
                 <span>Trash</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Studio Ecosystem Section */}
+        <div className="mb-1">
+          <div className="flex items-center justify-between px-3 py-2 group">
+            <button
+              onClick={() => setExpanded(prev => ({ ...prev, studio: !prev.studio }))}
+              className="flex items-center gap-1.5 text-[10px] font-medium text-white/30 uppercase tracking-wider hover:text-white/50 transition-colors"
+            >
+              <span>Studio Apps</span>
+              <span className="text-white/10 group-hover:text-white/20 transition-colors">
+                {expanded.studio ? <FiChevronDown size={10} /> : <FiChevronRight size={10} />}
+              </span>
+            </button>
+          </div>
+          {expanded.studio && (
+            <div className="space-y-0.5">
+              {[
+                { icon: FiFileText, label: 'NexusDocs', path: '/documents' },
+                { icon: FiBookOpen, label: 'NexusPDF', path: '/pdf' },
+                { icon: FiImage, label: 'Media Studio', path: '/media' },
+                { icon: FiDatabase, label: 'Data Studio', path: '/database' },
+                { icon: FiUsers, label: 'Teams & Kanban', path: '/teams' },
+                { icon: FiEdit3, label: 'Canvas Whiteboard', path: '/canvas' },
+                { icon: FiLock, label: 'Encrypted Vault', path: '/vault' },
+                { icon: FiZap, label: 'Automations', path: '/automations' },
+                { icon: FiHardDrive, label: 'Backups', path: '/backups' },
+              ].map(item => (
+                <button
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs transition-all ${
+                    isActive(item.path) || location.pathname.startsWith(item.path)
+                      ? 'glass text-cyan shadow-sm font-medium'
+                      : 'text-white/50 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <item.icon size={15} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Cloud Peers Section */}
+        <div className="mb-1">
+          <div className="flex items-center justify-between px-3 py-2 group">
+            <button
+              onClick={() => setExpanded(prev => ({ ...prev, cloud: !prev.cloud }))}
+              className="flex items-center gap-1.5 text-[10px] font-medium text-white/30 uppercase tracking-wider hover:text-white/50 transition-colors"
+            >
+              <span>Cloud Peers</span>
+              <span className="text-white/10 group-hover:text-white/20 transition-colors">
+                {expanded.cloud !== false ? <FiChevronDown size={10} /> : <FiChevronRight size={10} />}
+              </span>
+            </button>
+          </div>
+          {expanded.cloud !== false && (
+            <div className="space-y-0.5">
+              <button
+                onClick={() => navigate('/gdrive')}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${
+                  isActive('/gdrive') || location.pathname.startsWith('/gdrive')
+                    ? 'glass text-cyan shadow-sm font-semibold'
+                    : 'text-white/60 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+                  <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+                  <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/>
+                  <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
+                  <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.25z" fill="#00832d"/>
+                  <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.25z" fill="#2684fc"/>
+                  <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+                </svg>
+                <span>Google Drive</span>
+                <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded-full bg-cyan/10 text-cyan border border-cyan/20">
+                  Studio
+                </span>
               </button>
             </div>
           )}
@@ -295,9 +380,12 @@ export default function Sidebar({ onClose }: SidebarProps) {
         )}
       </nav>
 
-      <div className="p-3 border-t border-white/5">
-        <div className="glass rounded-xl p-3 text-center">
-          <p className="text-xs text-white/30">NexusCloud v2.0</p>
+      <div className="p-3 border-t border-white/5 space-y-2">
+        <div className="glass rounded-xl p-3">
+          <StorageCapacityIndicator compact />
+        </div>
+        <div className="text-center">
+          <p className="text-[10px] text-white/30">NexusCloud v2.0</p>
         </div>
       </div>
     </aside>

@@ -34,10 +34,36 @@ if (ENABLE_WEBDAV) {
     async function authenticateWebDAV(auth: any): Promise<{ userId: string; username: string } | null> {
       if (!auth || !auth.username || !auth.password) return null;
       const bcrypt = require('bcryptjs');
-      const user = await prepare('SELECT * FROM users WHERE email = $?').get(auth.username) as any;
+      const user = await prepare('SELECT * FROM users WHERE email = $? OR username = $?').get(auth.username, auth.username) as any;
       if (!user) return null;
-      if (!bcrypt.compareSync(auth.password, user.passwordHash)) return null;
-      return { userId: user.id, username: user.username };
+
+      const isMfaEnabled = !!(user.two_factor_enabled || user.twoFactorEnabled);
+
+      // 1. Check if the provided password matches the user's primary account password
+      if (bcrypt.compareSync(auth.password, user.passwordHash)) {
+        // If MFA is enabled, explicitly reject primary password connection
+        if (isMfaEnabled) {
+          return null;
+        }
+        return { userId: user.id, username: user.username };
+      }
+
+      // 2. Check if the password matches a valid hash in app_passwords
+      const appPasswords = await prepare('SELECT * FROM app_passwords WHERE userId = $?').all(user.id) as any[];
+      if (appPasswords && appPasswords.length > 0) {
+        for (const ap of appPasswords) {
+          const hash = ap.tokenHash || ap.tokenhash;
+          if (hash && bcrypt.compareSync(auth.password, hash)) {
+            // Bypass MFA requirement, attach user context, and asynchronously update last_used_at
+            prepare('UPDATE app_passwords SET lastUsedAt = NOW() WHERE id = $?').run(ap.id).catch((err: any) => {
+              console.error('Failed to update app_password lastUsedAt:', err);
+            });
+            return { userId: user.id, username: user.username };
+          }
+        }
+      }
+
+      return null;
     }
 
     class NexusCloudWebDAVResource {

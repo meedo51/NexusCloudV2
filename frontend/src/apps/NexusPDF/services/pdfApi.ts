@@ -1,4 +1,5 @@
 import api from '../../../services/api';
+import { readFileBlob } from '../../../services/offlineOps';
 
 export interface HighlightData {
   id: string;
@@ -37,8 +38,13 @@ export interface PDFPreferences {
 }
 
 async function getFileUrl(fileId: string): Promise<string> {
-  const resp = await api.get(`/files/${fileId}/download`, { responseType: 'blob' });
-  return URL.createObjectURL(resp.data as Blob);
+  try {
+    const blob = await readFileBlob(fileId, 'application/pdf');
+    return URL.createObjectURL(blob);
+  } catch {
+    const resp = await api.get(`/files/${fileId}/download`, { responseType: 'blob' });
+    return URL.createObjectURL(resp.data as Blob);
+  }
 }
 
 async function getMetadata(fileId: string) {

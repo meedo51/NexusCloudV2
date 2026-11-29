@@ -51,6 +51,29 @@ export interface SyncState {
   error: string | null;
 }
 
+export interface CachedBlob {
+  fileId: string;
+  size: number;
+  mimeType: string;
+  updatedAt: string;
+}
+
+export interface OfflineDocument {
+  id: string;
+  title: string;
+  content: string;
+  updatedAt: string;
+  pending?: boolean;
+}
+
+export interface OfflineCanvas {
+  id: string;
+  title: string;
+  data: string;
+  updatedAt: string;
+  pending?: boolean;
+}
+
 class NexusCloudDB extends Dexie {
   files!: Table<CachedFile, string>;
   shares!: Table<ShareLink, string>;
@@ -59,6 +82,9 @@ class NexusCloudDB extends Dexie {
   syncState!: Table<SyncState, string>;
   settings!: Table<{ key: string; value: unknown }, string>;
   conflicts!: Table<ConflictRecord, string>;
+  cachedBlobs!: Table<CachedBlob, string>;
+  offlineDocuments!: Table<OfflineDocument, string>;
+  offlineCanvases!: Table<OfflineCanvas, string>;
 
   constructor() {
     super('nexuscloud-offline');
@@ -72,6 +98,14 @@ class NexusCloudDB extends Dexie {
     });
     this.version(2).stores({
       conflicts: '++id, entityId, createdAt',
+    });
+    this.version(3).stores({
+      cachedBlobs: 'fileId, size, mimeType, updatedAt',
+      offlineDocuments: 'id, title, updatedAt',
+      offlineCanvases: 'id, title, updatedAt',
+    });
+    this.version(4).stores({
+      files: 'id, folderId, parentId, isFolder, updatedAt, deletedAt, name',
     });
   }
 }

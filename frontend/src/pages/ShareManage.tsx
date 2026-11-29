@@ -6,7 +6,8 @@ import { ShareLink } from '../types';
 import toast from 'react-hot-toast';
 import QRCodeModal from '../components/QRCodeModal';
 
-function formatDate(dateStr: string): string {
+function formatDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return 'Never';
   return new Date(dateStr).toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit',
   });
@@ -71,7 +72,7 @@ export default function ShareManage() {
     document.body.removeChild(textarea);
   };
 
-  const isExpired = (expiresAt: string) => new Date(expiresAt) < new Date();
+  const isExpired = (expiresAt: string | null | undefined) => (expiresAt ? new Date(expiresAt) < new Date() : false);
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -116,15 +117,26 @@ export default function ShareManage() {
                       {share.isFolder && <FiFolder size={14} className="text-cyan/60 flex-shrink-0" />}
                       {share.originalName || share.fileName || 'Unknown file'}
                     </h4>
-                    {isExpired(share.expiresAt) && (
+                    {isExpired(share.expiresAt) ? (
                       <span className="px-2 py-0.5 rounded-full bg-coral/20 text-coral text-[10px] font-medium">Expired</span>
-                    )}
+                    ) : !share.expiresAt ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan/15 border border-cyan/30 text-cyan text-[10px] font-semibold">
+                        <span className="text-xs font-bold leading-none">∞</span>
+                        <span>Never</span>
+                      </span>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-white/40">
                     {share.size && <span>{formatSize(share.size)}</span>}
                     <span className="flex items-center gap-1">
                       <FiClock size={10} />
-                      {formatDate(share.expiresAt)}
+                      {share.expiresAt ? (
+                        formatDate(share.expiresAt)
+                      ) : (
+                        <span className="inline-flex items-center gap-0.5 text-cyan font-medium">
+                          <span className="font-bold">∞</span> Never
+                        </span>
+                      )}
                     </span>
                     <span className="flex items-center gap-1">
                       <FiDownload size={10} />

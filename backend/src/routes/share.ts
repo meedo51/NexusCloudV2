@@ -5,7 +5,8 @@ import path from 'path';
 import fs from 'fs';
 import { prepare, logActivity, isFileTypeAllowed } from '../database';
 import { authenticateToken } from '../middleware/auth';
-import { fixOriginalName } from '../middleware/upload';
+import { fixOriginalName, fileFilter } from '../middleware/upload';
+import { triggerAutomations } from './automations';
 import { FileEntry, ShareLink } from '../types';
 
 const router = Router();
@@ -17,9 +18,12 @@ function generateToken(): string {
 
 
 async function verifyShareAccess(token: string, password: string | undefined): Promise<{ share: ShareLink; error?: { status: number; message: string } }> {
-  const share = await prepare('SELECT * FROM share_links WHERE token = $?').get(token) as ShareLink | undefined;
+  const share = await prepare('SELECT * FROM share_links WHERE token = $?').get(token) as any;
   if (!share) return { share: null!, error: { status: 404, message: 'Share link not found' } };
-  if (new Date(share.expiresAt) < new Date()) return { share, error: { status: 410, message: 'Share link has expired' } };
+  if (share.expiresAt && new Date(share.expiresAt) < new Date()) return { share, error: { status: 410, message: 'Share link has expired' } };
+  if (share.maxDownloads && share.maxDownloads > 0 && share.downloads >= share.maxDownloads) {
+    return { share, error: { status: 410, message: 'Share link download limit reached' } };
+  }
   if (share.passwordHash) {
     if (!password) return { share, error: { status: 403, message: 'Password required' } };
     if (!await bcrypt.compare(password, share.passwordHash)) return { share, error: { status: 403, message: 'Invalid password' } };
@@ -28,7 +32,11 @@ async function verifyShareAccess(token: string, password: string | undefined): P
 }
 
 router.post('/', authenticateToken, async (req: Request, res: Response) => {
-  const { fileId, password, expiresInDays = 7, permission = 'download', allowUpload = false } = req.body;
+  const {
+    fileId, password, expiresInDays, expiresAt: inputExpiresAt, expires_at: inputExpires_at,
+    neverExpire, permission = 'download', allowUpload = false,
+    customLogo, customTitle, customTheme, maxDownloads = 0, watermarkEnabled = false
+  } = req.body;
   const userId = req.user!.userId;
 
   if (!fileId) {
@@ -51,8 +59,26 @@ router.post('/', authenticateToken, async (req: Request, res: Response) => {
   const id = uuidv4();
   const token = generateToken();
 
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + (parseInt(expiresInDays) || 7));
+  let finalExpiresAt: string | null = null;
+  if (neverExpire === true || inputExpiresAt === null || inputExpires_at === null || expiresInDays === null || expiresInDays === 'never') {
+    finalExpiresAt = null;
+  } else if (inputExpiresAt) {
+    finalExpiresAt = new Date(inputExpiresAt).toISOString();
+  } else if (inputExpires_at) {
+    finalExpiresAt = new Date(inputExpires_at).toISOString();
+  } else if (expiresInDays !== undefined) {
+    const days = parseInt(expiresInDays, 10);
+    if (days > 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      finalExpiresAt = d.toISOString();
+    } else {
+      finalExpiresAt = null;
+    }
+  } else {
+    // If expiration is omitted or not provided, allow null (permanent)
+    finalExpiresAt = null;
+  }
 
   let passwordHash: string | null = null;
   if (password) {
@@ -60,13 +86,95 @@ router.post('/', authenticateToken, async (req: Request, res: Response) => {
   }
 
   await prepare(`
-    INSERT INTO share_links (id, fileId, token, passwordHash, expiresAt, createdAt, downloads, isFolder, permission, allowUpload)
-    VALUES ($?, $?, $?, $?, $?, NOW(), 0, $?, $?, $?)
-  `).run(id, fileId, token, passwordHash, expiresAt.toISOString(), isFolder, permission, allowUpload);
+    INSERT INTO share_links (
+      id, fileId, token, passwordHash, expiresAt, createdAt, downloads,
+      isFolder, permission, allowUpload, customLogo, customTitle, customTheme, maxDownloads, watermarkEnabled
+    )
+    VALUES ($?, $?, $?, $?, $?, NOW(), 0, $?, $?, $?, $?, $?, $?, $?, $?)
+  `).run(
+    id, fileId, token, passwordHash, finalExpiresAt,
+    isFolder, permission, allowUpload,
+    customLogo || null, customTitle || null, customTheme || null,
+    parseInt(maxDownloads, 10) || 0, !!watermarkEnabled
+  );
 
   const share = await prepare('SELECT * FROM share_links WHERE id = $?').get(id);
-  await logActivity({ userId, action: 'share_create', itemType: isFolder ? 'folder' : 'file', itemId: fileId, itemName: file.originalName, details: { shareId: id, token, expiresAt, permission, allowUpload }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+  await logActivity({ userId, action: 'share_create', itemType: isFolder ? 'folder' : 'file', itemId: fileId, itemName: file.originalName, details: { shareId: id, token, expiresAt: finalExpiresAt, permission, allowUpload }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+  triggerAutomations(userId, 'share_create', { file, share }).catch(() => {});
   res.status(201).json(share);
+});
+
+router.put('/:id', authenticateToken, async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const userId = req.user!.userId;
+  const {
+    password, expiresInDays, expiresAt: inputExpiresAt, expires_at: inputExpires_at,
+    neverExpire, permission, allowUpload,
+    customLogo, customTitle, customTheme, maxDownloads, watermarkEnabled
+  } = req.body;
+
+  const share = await prepare(`
+    SELECT sl.*, f.userId as fileOwnerId
+    FROM share_links sl
+    JOIN files f ON sl.fileId = f.id
+    WHERE sl.id = $? AND f.userId = $?
+  `).get(id, userId) as any;
+
+  if (!share) {
+    res.status(404).json({ error: 'Share link not found' });
+    return;
+  }
+
+  // Calculate new expiresAt if provided
+  let newExpiresAt: string | null = share.expiresAt;
+  if (neverExpire === true || inputExpiresAt === null || inputExpires_at === null || expiresInDays === null || expiresInDays === 'never') {
+    newExpiresAt = null;
+  } else if (inputExpiresAt !== undefined) {
+    newExpiresAt = inputExpiresAt ? new Date(inputExpiresAt).toISOString() : null;
+  } else if (inputExpires_at !== undefined) {
+    newExpiresAt = inputExpires_at ? new Date(inputExpires_at).toISOString() : null;
+  } else if (expiresInDays !== undefined) {
+    const days = parseInt(expiresInDays, 10);
+    if (days > 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      newExpiresAt = d.toISOString();
+    } else {
+      newExpiresAt = null;
+    }
+  }
+
+  let newPasswordHash: string | null = share.passwordHash;
+  if (password !== undefined) {
+    if (password && typeof password === 'string' && password.trim()) {
+      newPasswordHash = await bcrypt.hash(password.trim(), 10);
+    } else {
+      newPasswordHash = null;
+    }
+  }
+
+  const newPermission = permission !== undefined ? permission : share.permission;
+  const newAllowUpload = allowUpload !== undefined ? !!allowUpload : share.allowUpload;
+  const newCustomLogo = customLogo !== undefined ? (customLogo || null) : share.customLogo;
+  const newCustomTitle = customTitle !== undefined ? (customTitle || null) : share.customTitle;
+  const newCustomTheme = customTheme !== undefined ? (customTheme || null) : share.customTheme;
+  const newMaxDownloads = maxDownloads !== undefined ? (parseInt(maxDownloads, 10) || 0) : share.maxDownloads;
+  const newWatermark = watermarkEnabled !== undefined ? !!watermarkEnabled : share.watermarkEnabled;
+
+  await prepare(`
+    UPDATE share_links
+    SET expiresAt = $?, passwordHash = $?, permission = $?, allowUpload = $?,
+        customLogo = $?, customTitle = $?, customTheme = $?, maxDownloads = $?,
+        watermarkEnabled = $?
+    WHERE id = $?
+  `).run(
+    newExpiresAt, newPasswordHash, newPermission, newAllowUpload,
+    newCustomLogo, newCustomTitle, newCustomTheme, newMaxDownloads,
+    newWatermark, id
+  );
+
+  const updatedShare = await prepare('SELECT * FROM share_links WHERE id = $?').get(id);
+  res.json(updatedShare);
 });
 
 router.get('/my', authenticateToken, async (req: Request, res: Response) => {
@@ -141,6 +249,12 @@ router.get('/access/:token', async (req: Request, res: Response) => {
       },
       permission: share.permission,
       allowUpload: share.allowUpload,
+      customLogo: share.customLogo || null,
+      customTitle: share.customTitle || null,
+      customTheme: share.customTheme || null,
+      watermarkEnabled: !!share.watermarkEnabled,
+      maxDownloads: share.maxDownloads || 0,
+      downloads: share.downloads || 0,
       files: children.map(c => ({
         id: c.id,
         name: c.originalName,
@@ -168,6 +282,12 @@ router.get('/access/:token', async (req: Request, res: Response) => {
     },
     downloadUrl: `/api/share/download/${token}`,
     expiresAt: share.expiresAt,
+    customLogo: share.customLogo || null,
+    customTitle: share.customTitle || null,
+    customTheme: share.customTheme || null,
+    watermarkEnabled: !!share.watermarkEnabled,
+    maxDownloads: share.maxDownloads || 0,
+    downloads: share.downloads || 0,
   });
 });
 
@@ -350,7 +470,11 @@ router.post('/upload/:token', async (req: Request, res: Response) => {
   }
 
   const multer = require('multer');
-  const upload = multer({ dest: path.join(UPLOAD_DIR_PATH, 'temp') }).single('file');
+  const upload = multer({
+    dest: path.join(UPLOAD_DIR_PATH, 'temp'),
+    limits: { fileSize: 500 * 1024 * 1024 },
+    fileFilter,
+  }).single('file');
 
   upload(req, res, async (err: any) => {
     if (err) { res.status(400).json({ error: 'Upload failed' }); return; }

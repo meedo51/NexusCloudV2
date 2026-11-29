@@ -34,18 +34,28 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center p-4">
       <div className="gradient-mesh" />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="glass-strong rounded-3xl p-8 w-full max-w-sm"
       >
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-2">
+        <div className="mb-4">
+          <Link
+            to="/home"
+            className="text-xs text-white/50 hover:text-cyan transition-colors inline-flex items-center gap-1.5"
+          >
+            ← Back to NexusCloud Home
+          </Link>
+        </div>
+
+        <div className="text-center mb-6">
+          <h1 className="text-3xl font-bold mb-1">
             <span className="text-gradient">NexusCloud</span>
           </h1>
-          <p className="text-white/40 text-sm">Create your account</p>
+          <p className="text-cyan text-xs font-semibold uppercase tracking-wider mb-2">Local-First Cloud Workspace</p>
+          <p className="text-white/40 text-xs">Create your sovereign storage & Google Drive sync account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -92,6 +102,12 @@ export default function Register() {
           Already have an account?{' '}
           <Link to="/login" className="text-cyan hover:underline">Sign in</Link>
         </p>
+
+        <div className="flex items-center justify-center gap-4 mt-6 text-xs text-white/30">
+          <Link to="/privacy" className="hover:text-white/60 transition-colors">Privacy Policy</Link>
+          <span>•</span>
+          <Link to="/terms" className="hover:text-white/60 transition-colors">Terms of Service</Link>
+        </div>
       </motion.div>
     </div>
   );

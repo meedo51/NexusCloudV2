@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { webdavApi } from '../services/api';
 import { WebDAVInfo } from '../types';
+import { AppPasswordsManager } from '../components/AppPasswordsManager';
 
 export default function WebDAVSettings() {
   const [info, setInfo] = useState<WebDAVInfo | null>(null);
@@ -44,7 +45,9 @@ export default function WebDAVSettings() {
               </div>
               <div>
                 <label className="text-xs text-white/40">Password</label>
-                <p className="text-white/70 bg-white/5 px-3 py-2 rounded-lg mt-1">Use your NexusCloud account password</p>
+                <p className="text-white/70 bg-white/5 px-3 py-2 rounded-lg mt-1">
+                  NexusCloud password (or App-Specific Password if 2FA is enabled)
+                </p>
               </div>
             </div>
           </div>
@@ -68,6 +71,11 @@ export default function WebDAVSettings() {
           </div>
         </div>
       )}
+
+      {/* App Passwords Manager */}
+      <div className="glass p-6 rounded-2xl">
+        <AppPasswordsManager />
+      </div>
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import { useState, useCallback } from 'react';
-import { useDropzone } from 'react-dropzone';
+import { useDropzone, FileRejection } from 'react-dropzone';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiUpload, FiFile, FiX, FiCheck, FiHardDrive } from 'react-icons/fi';
 import { filesApi } from '../services/api';
 import * as offline from '../services/offlineOps';
 import toast from 'react-hot-toast';
+import useAllowedFileTypes from '../hooks/useAllowedFileTypes';
 
 interface UploadZoneProps {
   folderId?: string;
@@ -22,8 +23,18 @@ export default function UploadZone({ folderId, onUploadComplete }: UploadZonePro
   const [uploads, setUploads] = useState<UploadFile[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
+  const { acceptObject, acceptString } = useAllowedFileTypes();
 
-  const onDrop = useCallback(async (accepted: File[]) => {
+  const onDrop = useCallback(async (accepted: File[], rejected: FileRejection[]) => {
+    if (rejected && rejected.length > 0) {
+      rejected.forEach((r) => {
+        const errorMsg = r.errors?.[0]?.message || 'File type not allowed';
+        toast.error(`${r.file.name}: ${errorMsg}`);
+      });
+    }
+
+    if (accepted.length === 0) return;
+
     const totalSize = accepted.reduce((sum, f) => sum + f.size, 0);
     const offlineMode = !offline.isOnline();
     if (!offlineMode) {
@@ -67,8 +78,9 @@ export default function UploadZone({ folderId, onUploadComplete }: UploadZonePro
     });
   }, [folderId, onUploadComplete, uploads.length]);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
     onDrop,
+    accept: acceptObject,
     onDragEnter: () => setIsDragOver(true),
     onDragLeave: () => setIsDragOver(false),
   });
@@ -80,22 +92,29 @@ export default function UploadZone({ folderId, onUploadComplete }: UploadZonePro
       <div
         {...getRootProps()}
         className={`relative overflow-hidden rounded-2xl border-2 border-dashed transition-all cursor-pointer
-          ${quotaExceeded ? 'border-coral bg-coral/5' :
-            isDragActive || isDragOver
+          ${quotaExceeded || isDragReject
+            ? 'border-coral bg-coral/5'
+            : isDragActive || isDragOver
             ? 'border-cyan bg-cyan/5 neon-glow'
             : 'border-white/10 hover:border-cyan/30 hover:bg-white/5'
           }`}
       >
-        <input {...getInputProps()} />
+        <input {...getInputProps(acceptString ? { accept: acceptString } : {})} />
         <div className="flex flex-col items-center justify-center py-8 px-4">
           <motion.div
             animate={{ y: isDragActive ? -8 : 0, scale: isDragActive ? 1.1 : 1 }}
-            className="w-14 h-14 rounded-2xl bg-cyan/10 flex items-center justify-center mb-3"
+            className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-3 ${
+              isDragReject ? 'bg-coral/10 text-coral' : 'bg-cyan/10 text-cyan'
+            }`}
           >
-            <FiUpload size={24} className="text-cyan" />
+            <FiUpload size={24} className={isDragReject ? 'text-coral' : 'text-cyan'} />
           </motion.div>
           <p className="text-lg font-medium">
-            {isDragActive ? 'Drop files here' : 'Drag & drop files here'}
+            {isDragReject
+              ? 'Unsupported file type'
+              : isDragActive
+              ? 'Drop files here'
+              : 'Drag & drop files here'}
           </p>
           <p className="text-sm text-white/40 mt-1">or click to browse</p>
         </div>

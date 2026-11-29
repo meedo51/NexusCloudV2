@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiX, FiDownload, FiFileText, FiZoomIn, FiZoomOut, FiRotateCw, FiMaximize2 } from 'react-icons/fi';
 import { FileItem } from '../types';
-import { filesApi } from '../services/api';
+import * as offline from '../services/offlineOps';
 
 interface FilePreviewProps {
   file: FileItem;
@@ -14,6 +14,7 @@ type PreviewMode = 'image' | 'pdf' | 'text' | 'unsupported';
 export default function FilePreview({ file, onClose }: FilePreviewProps) {
   const [textContent, setTextContent] = useState<string | null>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [localImageUrl, setLocalImageUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -26,20 +27,31 @@ export default function FilePreview({ file, onClose }: FilePreviewProps) {
   const previewMode: PreviewMode = isImage ? 'image' : isPdf ? 'pdf' : isText ? 'text' : 'unsupported';
 
   useEffect(() => {
+    let activePdfUrl: string | null = null;
+    let activeImgUrl: string | null = null;
+
     if (isText) {
-      filesApi.preview(file.id).then((res: any) => {
-        setTextContent(res.content);
+      offline.readFileContent(file.id).then(text => {
+        setTextContent(text);
       }).catch(() => {});
     }
     if (isPdf) {
-      filesApi.download(file.id).then((blob: Blob) => {
-        setPdfUrl(URL.createObjectURL(blob));
+      offline.readFileBlob(file.id, 'application/pdf').then(blob => {
+        activePdfUrl = URL.createObjectURL(blob);
+        setPdfUrl(activePdfUrl);
+      }).catch(() => {});
+    }
+    if (isImage) {
+      offline.readFileBlob(file.id, file.mimeType || 'image/png').then(blob => {
+        activeImgUrl = URL.createObjectURL(blob);
+        setLocalImageUrl(activeImgUrl);
       }).catch(() => {});
     }
     return () => {
-      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+      if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
+      if (activeImgUrl) URL.revokeObjectURL(activeImgUrl);
     };
-  }, [file, isText, isPdf]);
+  }, [file.id, isText, isPdf, isImage, file.mimeType]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -53,17 +65,12 @@ export default function FilePreview({ file, onClose }: FilePreviewProps) {
 
   const handleDownload = async () => {
     try {
-      const blob = await filesApi.download(file.id);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.originalName;
-      a.click();
-      URL.revokeObjectURL(url);
+      await offline.downloadLocalFile(file.id, file.originalName || file.name, file.mimeType);
     } catch {}
   };
 
-  const imageUrl = `/uploads/${file.path.split('uploads/')[1] || file.name}`;
+  const fallbackImageUrl = `/uploads/${file.path.split('uploads/')[1] || file.name}`;
+  const imageUrl = localImageUrl || fallbackImageUrl;
 
   return (
     <AnimatePresence>

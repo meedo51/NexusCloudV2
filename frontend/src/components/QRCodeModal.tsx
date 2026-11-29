@@ -12,7 +12,7 @@ interface QRCodeModalProps {
   subtitle?: string;
   type: 'share' | 'upload';
   meta?: {
-    expiresAt?: string;
+    expiresAt?: string | null;
     passwordProtected?: boolean;
     downloads?: number;
     permission?: string;

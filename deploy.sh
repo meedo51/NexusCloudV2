@@ -22,6 +22,29 @@ log_message() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
 }
 
+# Function to ensure host OS dependencies (ffmpeg on AlmaLinux via EPEL / RPM Fusion)
+ensure_host_dependencies() {
+    log_message "${YELLOW}Verifying host dependencies (ffmpeg)...${NC}"
+    if ! command -v ffmpeg &> /dev/null; then
+        log_message "${YELLOW}ffmpeg not found on host. Installing via EPEL / RPM Fusion...${NC}"
+        if command -v dnf &> /dev/null; then
+            dnf install -y epel-release || true
+            dnf --enablerepo=crb enable || true
+            dnf install -y --nogpgcheck https://mirrors.rpmfusion.org/free/el/rpmfusion-free-release-$(rpm -E %rhel).noarch.rpm || true
+            dnf install -y ffmpeg ffmpeg-free || true
+        elif command -v yum &> /dev/null; then
+            yum install -y epel-release || true
+            yum install -y ffmpeg || true
+        fi
+    fi
+
+    if command -v ffmpeg &> /dev/null; then
+        log_message "${GREEN}ffmpeg verified on host: $(ffmpeg -version | head -n1)${NC}"
+    else
+        log_message "${YELLOW}Warning: ffmpeg could not be verified automatically on host.${NC}"
+    fi
+}
+
 # Function to check if deployment is needed
 check_for_updates() {
     log_message "${YELLOW}Checking for updates...${NC}"
@@ -136,6 +159,9 @@ run_migrations() {
 # Main deployment process
 main() {
     log_message "${GREEN}=== Starting NexusCloud Auto-Deployment ===${NC}"
+    
+    # Ensure OS dependencies like ffmpeg
+    ensure_host_dependencies
     
     # Check for updates
     if ! check_for_updates; then

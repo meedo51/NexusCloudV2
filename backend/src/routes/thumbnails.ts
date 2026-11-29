@@ -8,8 +8,13 @@ import { FileEntry } from '../types';
 const router = Router();
 router.use(authenticateToken);
 
-const THUMB_DIR = process.env.THUMBNAIL_DIR || path.join(process.cwd(), 'data', 'thumbnails');
-if (!fs.existsSync(THUMB_DIR)) fs.mkdirSync(THUMB_DIR, { recursive: true });
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads');
+const THUMB_DIR = process.env.THUMBNAIL_DIR || path.join(UPLOAD_DIR, 'thumbnails');
+if (!fs.existsSync(THUMB_DIR)) {
+  try {
+    fs.mkdirSync(THUMB_DIR, { recursive: true });
+  } catch {}
+}
 
 router.get('/:fileId', async (req: Request, res: Response) => {
   const { fileId } = req.params;
@@ -20,6 +25,28 @@ router.get('/:fileId', async (req: Request, res: Response) => {
   if (!file || file.isFolder) {
     res.status(404).json({ error: 'File not found' });
     return;
+  }
+
+  // Candidate locations for custom or video poster thumbnails
+  const candidatePosterPaths: string[] = [
+    file.thumbnailPath || '',
+    file.thumbnailPath ? path.resolve(file.thumbnailPath) : '',
+    file.thumbnailPath ? path.join(__dirname, '../..', file.thumbnailPath) : '',
+    path.join(THUMB_DIR, `${fileId}_poster.jpg`),
+    path.join(UPLOAD_DIR, 'thumbnails', `${fileId}_poster.jpg`),
+    path.join(process.cwd(), 'data', 'thumbnails', `${fileId}_poster.jpg`),
+    path.join(__dirname, '../uploads', 'thumbnails', `${fileId}_poster.jpg`),
+  ].filter(Boolean);
+
+  for (const candidate of candidatePosterPaths) {
+    if (fs.existsSync(candidate)) {
+      const ext = path.extname(candidate).toLowerCase();
+      const contentType = ext === '.webp' ? 'image/webp' : ext === '.png' ? 'image/png' : 'image/jpeg';
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.sendFile(path.resolve(candidate));
+      return;
+    }
   }
 
   const thumbSuffix = size === 'small' ? '200' : '800';

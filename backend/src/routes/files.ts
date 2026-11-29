@@ -7,7 +7,10 @@ import AdmZip from 'adm-zip';
 import { prepare, checkQuota, recalculateUsedStorage, logActivity, logFileDeletion, pruneFileDeletions, isFileTypeAllowed } from '../database';
 import { authenticateToken } from '../middleware/auth';
 import { upload, UPLOAD_DIR_PATH, fixOriginalName } from '../middleware/upload';
+import { triggerAutomations } from './automations';
 import { FileEntry } from '../types';
+import { queueVideoTranscode } from '../services/video-transcode-queue';
+import { transcodeEvents } from '../services/transcode-events';
 
 function sendFile(res: Response, filePath: string, filename: string) {
   const encoded = encodeURIComponent(filename);
@@ -18,6 +21,23 @@ function sendFile(res: Response, filePath: string, filename: string) {
 const router = Router();
 router.use(authenticateToken);
 
+const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+function isUUID(str: string): boolean {
+  return typeof str === 'string' && UUID_REGEX.test(str);
+}
+
+router.param('id', (req: Request, res: Response, next, id) => {
+  if (!isUUID(id)) {
+    if (req.method === 'DELETE') {
+      res.json({ message: 'File deleted' });
+      return;
+    }
+    res.status(404).json({ error: 'File not found' });
+    return;
+  }
+  next();
+});
+
 async function checkConflict(id: string, userId: string, clientVersion?: number): Promise<{ conflict: false } | { conflict: true; serverFile: FileEntry }> {
   if (clientVersion === undefined || clientVersion === null) return { conflict: false };
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $?').get(id, userId) as FileEntry | undefined;
@@ -25,6 +45,18 @@ async function checkConflict(id: string, userId: string, clientVersion?: number)
   if (file.version !== clientVersion) return { conflict: true, serverFile: file };
   return { conflict: false };
 }
+
+router.get('/allowed-types', async (_req: Request, res: Response) => {
+  try {
+    const types = await prepare(
+      'SELECT id, extension, mimeType, name, category, enabled, isCustom, icon FROM file_type_config WHERE enabled = TRUE ORDER BY category, extension'
+    ).all() as any[];
+    res.json(types);
+  } catch (err: any) {
+    console.error('Fetch allowed types error:', err);
+    res.status(500).json({ error: 'Failed to fetch allowed file types' });
+  }
+});
 
 router.get('/sync', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
@@ -119,9 +151,63 @@ router.post('/trash/purge', async (req: Request, res: Response) => {
 router.get('/search', async (req: Request, res: Response) => {
   const { q, type } = req.query;
   const userId = req.user!.userId;
-  if (!q) { res.json([]); return; }
+  if (!q || typeof q !== 'string' || !q.trim()) { res.json([]); return; }
+  const queryStr = q.trim();
+  const searchQ = `%${queryStr}%`;
+
+  try {
+    let sql = `
+      SELECT f.*,
+        (
+          COALESCE(ts_rank(fc.searchVector, websearch_to_tsquery('english', $?)), 0) * 1.5 +
+          COALESCE(ts_rank(to_tsvector('english', COALESCE(f.originalName, '') || ' ' || COALESCE(f.name, '')), websearch_to_tsquery('english', $?)), 0) * 2.0 +
+          CASE WHEN f.originalName ILIKE $? OR f.name ILIKE $? THEN 1.0 ELSE 0.0 END
+        ) AS rank,
+        CASE 
+          WHEN fc.searchVector IS NOT NULL AND fc.searchVector @@ websearch_to_tsquery('english', $?)
+          THEN ts_headline('english', fc.contentText, websearch_to_tsquery('english', $?), 'StartSel=<b>, StopSel=</b>, MaxWords=30, MinWords=15, ShortWord=3, HighlightAll=FALSE')
+          ELSE NULL
+        END AS snippet
+      FROM files f
+      LEFT JOIN file_contents fc ON f.id = fc.fileId
+      WHERE f.userId = $? AND f.deletedAt IS NULL
+        AND (
+          to_tsvector('english', COALESCE(f.originalName, '') || ' ' || COALESCE(f.name, '')) @@ websearch_to_tsquery('english', $?)
+          OR f.originalName ILIKE $?
+          OR f.name ILIKE $?
+          OR (fc.searchVector IS NOT NULL AND fc.searchVector @@ websearch_to_tsquery('english', $?))
+        )
+    `;
+    const params: any[] = [
+      queryStr, queryStr, searchQ, searchQ,
+      queryStr, queryStr,
+      userId,
+      queryStr, searchQ, searchQ, queryStr
+    ];
+    if (type) { sql += ' AND f.mimeType LIKE $?'; params.push(`${type}%`); }
+    sql += ' ORDER BY rank DESC, f.isFolder DESC, f.createdAt DESC LIMIT 100';
+
+    const files = await prepare(sql).all(...params) as any[];
+    const results = [];
+    for (const f of files) {
+      const breadcrumb: { id: string; name: string }[] = [];
+      let current = f.folderId;
+      while (current) {
+        const parent = await prepare('SELECT id, name FROM files WHERE id = $? AND userId = $?').get(current, userId) as any;
+        if (!parent) break;
+        breadcrumb.unshift({ id: parent.id, name: parent.name });
+        current = parent.folderId;
+      }
+      results.push({ ...f, parentPath: breadcrumb });
+    }
+    res.json(results);
+    return;
+  } catch (err) {
+    console.warn('Files search fallback:', err);
+  }
+
   let sql = 'SELECT * FROM files WHERE userId = $? AND deletedAt IS NULL AND (name ILIKE $? OR originalName ILIKE $?)';
-  const params: any[] = [userId, `%${q}%`, `%${q}%`];
+  const params: any[] = [userId, searchQ, searchQ];
   if (type) { sql += ' AND mimeType LIKE $?'; params.push(`${type}%`); }
   sql += ' ORDER BY isFolder DESC, createdAt DESC LIMIT 100';
   const files = await prepare(sql).all(...params) as FileEntry[];
@@ -191,16 +277,53 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
     res.status(403).json({ error: `Upload of ${ext} files is disabled by administrator` });
     return;
   }
-  const { folderId } = req.body;
+  const { folderId, parentId } = req.body;
+  const effectiveFolderId = parentId !== undefined
+    ? (typeof parentId === 'string' && parentId.trim() ? parentId.trim() : null)
+    : (folderId || null);
   const userId = req.user!.userId;
   const q = await checkQuota(userId, req.file.size);
   if (!q.allowed) { fs.unlinkSync(req.file.path); res.status(403).json({ error: `Storage quota exceeded. ${q.remaining} bytes remaining` }); return; }
   const id = uuidv4();
   const file = req.file;
-  const fileEntry = { id, name: file.filename, originalName, mimeType: file.mimetype, size: file.size, path: file.path.replace(/\\/g, '/'), folderId: folderId || null, userId, isFolder: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-  await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(id, fileEntry.name, fileEntry.originalName, fileEntry.mimeType, fileEntry.size, fileEntry.path, fileEntry.folderId, fileEntry.userId, false, fileEntry.createdAt, fileEntry.updatedAt);
+  const isVideo = file.mimetype.startsWith('video/') ||
+    ['.mkv', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mp4', '.m4v'].includes(ext);
+  const transcodeStatus = isVideo ? 'pending' : 'ready';
+
+  const fileEntry: FileEntry = {
+    id,
+    name: file.filename,
+    originalName,
+    mimeType: file.mimetype,
+    size: file.size,
+    path: file.path.replace(/\\/g, '/'),
+    folderId: effectiveFolderId,
+    userId,
+    isFolder: false,
+    deletedAt: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    version: 1,
+    transcodeStatus,
+  };
+
+  await prepare(`
+    INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, transcode_status, createdAt, updatedAt) 
+    VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)
+  `).run(id, fileEntry.name, fileEntry.originalName, fileEntry.mimeType, fileEntry.size, fileEntry.path, fileEntry.folderId, fileEntry.userId, false, transcodeStatus, fileEntry.createdAt, fileEntry.updatedAt);
   await recalculateUsedStorage(userId);
   await logActivity({ userId, action: 'upload', itemType: 'file', itemId: String(id), itemName: fileEntry.originalName, details: { size: fileEntry.size, mimeType: fileEntry.mimeType }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+  triggerAutomations(userId, 'file_upload', { file: fileEntry }).catch(() => {});
+
+  if (isVideo) {
+    queueVideoTranscode({
+      fileId: id,
+      userId,
+      inputPath: fileEntry.path,
+      originalName: fileEntry.originalName,
+    }).catch(err => console.warn('[Upload] Failed to queue video transcode:', err));
+  }
+
   res.status(201).json(fileEntry);
 });
 
@@ -215,10 +338,17 @@ router.post('/folder', async (req: Request, res: Response) => {
   res.status(201).json(folder);
 });
 
-router.post('/create', async (req: Request, res: Response) => {
-  const { name, content, folderId, clientId } = req.body;
+const handleCreateFile = async (req: Request, res: Response) => {
+  const { name, content, parentId, folderId, clientId } = req.body;
   const userId = req.user!.userId;
   if (!name) { res.status(400).json({ error: 'File name is required' }); return; }
+
+  // Validation: ensure parentId is an optional string or null if provided
+  if (parentId !== undefined && parentId !== null && typeof parentId !== 'string') {
+    res.status(400).json({ error: 'parentId must be a string or null' });
+    return;
+  }
+
   const ext = path.extname(name).toLowerCase();
   if (ext && !(await isFileTypeAllowed(ext))) {
     res.status(403).json({ error: `Creation of ${ext} files is disabled by administrator` });
@@ -235,11 +365,53 @@ router.post('/create', async (req: Request, res: Response) => {
   fs.writeFileSync(filePath, content || '', 'utf-8');
   const mimeType = name.endsWith('.md') ? 'text/markdown' : name.endsWith('.html') ? 'text/html' : name.endsWith('.css') ? 'text/css' : name.endsWith('.js') ? 'text/javascript' : name.endsWith('.json') ? 'application/json' : name.endsWith('.py') ? 'text/x-python' : name.endsWith('.ts') || name.endsWith('.tsx') ? 'text/typescript' : name.endsWith('.jsx') ? 'text/javascript' : name.endsWith('.yaml') || name.endsWith('.yml') ? 'text/yaml' : name.endsWith('.xml') ? 'text/xml' : name.endsWith('.sql') ? 'text/sql' : name.endsWith('.sh') ? 'text/x-shellscript' : 'text/plain';
   const now = new Date().toISOString();
-  await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(id, safeName, name, mimeType, byteLen, filePath, folderId || null, userId, false, now, now);
+
+  // Resolve target directory ID from parentId (preferred) or folderId
+  const rawParentId = parentId !== undefined ? parentId : folderId;
+  const effectiveParentId = typeof rawParentId === 'string' && rawParentId.trim() ? rawParentId.trim() : null;
+
+  await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(id, safeName, name, mimeType, byteLen, filePath, effectiveParentId, userId, false, now, now);
   await recalculateUsedStorage(userId);
-  const created = await prepare('SELECT * FROM files WHERE id = $?').get(id);
-  await logActivity({ userId, action: 'create', itemType: 'file', itemId: id, itemName: name, details: { folderId: folderId || null }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
-  res.status(201).json(created);
+  const created = await prepare('SELECT * FROM files WHERE id = $?').get(id) as FileEntry;
+  await logActivity({ userId, action: 'create', itemType: 'file', itemId: id, itemName: name, details: { folderId: effectiveParentId, parentId: effectiveParentId }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+  triggerAutomations(userId, 'file_upload', { file: created }).catch(() => {});
+  res.status(201).json({
+    ...created,
+    folderId: created.folderId || effectiveParentId,
+    parentId: created.folderId || effectiveParentId,
+  });
+};
+
+router.post('/', handleCreateFile);
+router.post('/create', handleCreateFile);
+
+// SSE endpoint for live video transcode progress updates
+router.get('/transcode/events', (req: Request, res: Response) => {
+  const userId = req.user!.userId;
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+
+  res.write(`data: ${JSON.stringify({ type: 'connected', userId })}\n\n`);
+
+  transcodeEvents.addSSEClient(userId, res);
+});
+
+// Endpoint to query current transcode status
+router.get('/:id/transcode-status', async (req: Request, res: Response) => {
+  const id = req.params.id as string;
+  const userId = req.user!.userId;
+  const file = await prepare('SELECT id, transcode_status, thumbnail_path FROM files WHERE id = $? AND userId = $?').get(id, userId) as any;
+  if (!file) {
+    res.status(404).json({ error: 'File not found' });
+    return;
+  }
+  res.json({
+    fileId: file.id,
+    status: file.transcodeStatus || 'ready',
+    thumbnailUrl: file.thumbnailPath ? `/api/thumbnail/${file.id}` : null,
+  });
 });
 
 router.get('/:id/content', async (req: Request, res: Response) => {
@@ -359,6 +531,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
   await softDeleteEntry(id, userId, deletedAt);
   await recalculateUsedStorage(userId);
   await logActivity({ userId, action: 'delete', itemType: 'file', itemId: id, itemName: file.originalName || file.name, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+  triggerAutomations(userId, 'file_delete', { fileId: id, file }).catch(() => {});
   res.json({ message: 'File moved to trash', deletedAt });
 });
 

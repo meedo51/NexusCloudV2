@@ -49,20 +49,24 @@ router.put('/:id', authenticateToken, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.userId as string;
     const docId = req.params.id as string;
-    const { content, name, wordCount, characterCount } = req.body as {
-      content?: string; name?: string; wordCount?: number; characterCount?: number;
+    const { content, name, wordCount, characterCount, updateVector } = req.body as {
+      content?: string; name?: string; wordCount?: number; characterCount?: number; updateVector?: string;
     };
     const existing = await prepare(
       'SELECT * FROM documents WHERE id = $? AND ownerId = $?'
     ).get(docId, userId) as any;
     if (!existing) return res.status(404).json({ error: 'Document not found' });
 
-    // Save version backup (best-effort)
+    const vectorBuffer = updateVector
+      ? Buffer.from(updateVector, 'base64')
+      : (existing.updateVector || null);
+
+    // Save version backup with binary Yjs update vector
     try {
       await prepare(
-        `INSERT INTO document_versions (documentId, content, versionNumber, wordCount, savedBy)
-         VALUES ($?, $?, $?, $?, $?)`
-      ).run(docId, existing.content, existing.version, existing.wordCount, userId);
+        `INSERT INTO document_versions (documentId, content, updateVector, versionNumber, wordCount, savedBy)
+         VALUES ($?, $?, $?, $?, $?, $?)`
+      ).run(docId, existing.content || '', vectorBuffer, existing.version, existing.wordCount, userId);
     } catch (verr: any) {
       console.error('Version backup failed (non-fatal):', verr.message);
     }
@@ -71,6 +75,7 @@ router.put('/:id', authenticateToken, async (req: Request, res: Response) => {
     const updated = await prepare(
       `UPDATE documents SET
         content = COALESCE($?, content),
+        updateVector = COALESCE($?, updateVector),
         name = COALESCE($?, name),
         wordCount = COALESCE($?, wordCount),
         characterCount = COALESCE($?, characterCount),
@@ -78,9 +83,13 @@ router.put('/:id', authenticateToken, async (req: Request, res: Response) => {
         updatedAt = NOW()
        WHERE id = $? RETURNING *`
     ).get(
-      content ?? null, name ?? null,
-      wordCount ?? null, characterCount ?? null,
-      newVersion, docId
+      content ?? null,
+      vectorBuffer,
+      name ?? null,
+      wordCount ?? null,
+      characterCount ?? null,
+      newVersion,
+      docId
     );
     res.json(updated);
   } catch (err: any) {
@@ -117,9 +126,9 @@ router.post('/:id/restore', authenticateToken, async (req: Request, res: Respons
   ).get(versionId, docId) as any;
   if (!version) return res.status(404).json({ error: 'Version not found' });
   const updated = await prepare(
-    `UPDATE documents SET content = $1, wordCount = $2, version = version + 1, updatedAt = NOW()
-     WHERE id = $3 RETURNING *`
-  ).get(version.content, version.wordCount, docId);
+    `UPDATE documents SET content = $1, updateVector = $2, wordCount = $3, version = version + 1, updatedAt = NOW()
+     WHERE id = $4 RETURNING *`
+  ).get(version.content || '', version.updateVector || null, version.wordCount, docId);
   res.json(updated);
 });
 

@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { QuotaInfo, NotificationPreferences, PushConfig } from '../types';
 import { subscribePush, unsubscribePush, getNotificationPreferences, updateNotificationPreferences, sendTestNotification, getPushConfig } from '../services/push';
 import { registerPasskey, listPasskeys, removePasskey, getWebAuthnConfig } from '../services/webauthn';
+import { AppPasswordsManager } from '../components/AppPasswordsManager';
 import toast from 'react-hot-toast';
 
 function formatSize(bytes: number): string {
@@ -470,6 +471,10 @@ function Profile() {
               className={`px-3 py-1.5 rounded-xl text-xs transition ${user?.two_factor_enabled ? 'bg-cyan/20 text-cyan hover:bg-cyan/30' : 'bg-white/10 text-white/60 hover:bg-white/20'}`}>
               {user?.two_factor_enabled ? 'Manage' : 'Setup'}
             </button>
+          </div>
+
+          <div className="border-t border-white/10 pt-4 mt-4">
+            <AppPasswordsManager />
           </div>
         </div>
       </motion.div>

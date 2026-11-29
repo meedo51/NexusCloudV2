@@ -1,7 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiMenu, FiX, FiUser, FiShield, FiChevronDown } from 'react-icons/fi';
+import { FiMenu, FiX, FiUser, FiShield, FiChevronDown, FiZap } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
+import AIAssistantModal from './AIAssistantModal';
+import GoogleDriveModal from './GoogleDriveModal';
+import SearchBar from './SearchBar';
+
+import SyncStatusBadge from './SyncStatusBadge';
 
 interface TopBarProps {
   onToggleSidebar: () => void;
@@ -12,6 +17,8 @@ export default function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
   const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [googleDriveModalOpen, setGoogleDriveModalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,24 +41,56 @@ export default function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
   };
 
   return (
-    <header className="glass-strong px-4 md:px-6 py-3 flex items-center justify-between gap-4 z-20">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onToggleSidebar}
-          className="p-2 rounded-xl hover:bg-white/5 transition-colors text-cyan hidden md:block"
-        >
-          {sidebarOpen ? <FiX size={20} /> : <FiMenu size={20} />}
-        </button>
-        <h1 className="text-xl font-bold">
-          <span className="text-gradient">NexusCloud</span>
-        </h1>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl glass text-sm text-white/60">
-          <FiMenu size={14} className="text-cyan/60" />
-          <span className="text-white/40">Right-click for menu</span>
+    <>
+      <header className="glass-strong px-4 md:px-6 py-3 flex items-center justify-between gap-4 z-20">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onToggleSidebar}
+            className="p-2 rounded-xl hover:bg-white/5 transition-colors text-cyan hidden md:block"
+          >
+            {sidebarOpen ? <FiX size={20} /> : <FiMenu size={20} />}
+          </button>
+          <h1 className="text-xl font-bold">
+            <span className="text-gradient">NexusCloud</span>
+          </h1>
         </div>
+
+        {/* Global Search Bar */}
+        <div className="hidden lg:block flex-1 max-w-md mx-4">
+          <SearchBar className="w-full" placeholder="Search files & contents..." />
+        </div>
+
+        <div className="flex items-center gap-3">
+          {/* Local-First & Sync Status Badge */}
+          <SyncStatusBadge />
+
+          {/* Google Drive Remote Peer */}
+          <button
+            onClick={() => navigate('/gdrive')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/80 hover:text-white transition-all shadow-sm"
+            title="Google Drive Studio & Cloud Commander"
+          >
+            <svg className="w-3.5 h-3.5" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+              <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+              <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/>
+              <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
+              <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.25z" fill="#00832d"/>
+              <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.25z" fill="#2684fc"/>
+              <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+            </svg>
+            <span className="hidden sm:inline">Google Drive</span>
+          </button>
+
+          {/* Global NexusAI Button */}
+          <button
+            onClick={() => setAiModalOpen(true)}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan/20 via-purple-500/20 to-pink-500/20 border border-cyan/30 text-xs font-semibold text-cyan hover:scale-105 transition-all shadow-md shadow-cyan/10"
+          >
+            <FiZap className="text-cyan animate-pulse" size={14} />
+            <span className="bg-gradient-to-r from-cyan via-purple-300 to-pink-300 bg-clip-text text-transparent">
+              NexusAI
+            </span>
+          </button>
 
         <div className="flex items-center gap-2 relative" ref={dropdownRef}>
           <button
@@ -114,5 +153,8 @@ export default function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
         </div>
       </div>
     </header>
+    <AIAssistantModal isOpen={aiModalOpen} onClose={() => setAiModalOpen(false)} />
+    <GoogleDriveModal isOpen={googleDriveModalOpen} onClose={() => setGoogleDriveModalOpen(false)} />
+  </>
   );
 }

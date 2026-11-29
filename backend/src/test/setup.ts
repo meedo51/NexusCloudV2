@@ -20,6 +20,7 @@ vi.mock('../database', async () => {
     checkQuota: mockDb.checkQuota,
     logActivity: mockDb.logActivity,
     pruneVersions: mockDb.pruneVersions,
+    isFileTypeAllowed: mockDb.isFileTypeAllowed,
     pool: mockDb.pool,
     default: { prepare: mockDb.prepare },
   };

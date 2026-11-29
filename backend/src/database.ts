@@ -24,6 +24,11 @@ function convertParams(sql: string): string {
 }
 
 const COLUMN_ALIASES: Record<string, string> = {
+  transcode_status: 'transcodeStatus',
+  thumbnail_path: 'thumbnailPath',
+  tokenhash: 'tokenHash',
+  lastusedat: 'lastUsedAt',
+  updatevector: 'updateVector',
   passwordhash: 'passwordHash',
   displayname: 'displayName',
   storagequotabytes: 'storageQuotaBytes',
@@ -74,6 +79,32 @@ const COLUMN_ALIASES: Record<string, string> = {
   scrollposition: 'scrollPosition',
   readingmode: 'readingMode',
   sidebaropen: 'sidebarOpen',
+  playlistid: 'playlistId',
+  boardid: 'boardId',
+  columnid: 'columnId',
+  targettype: 'targetType',
+  annotationid: 'annotationId',
+  conversationid: 'conversationId',
+  contextfileid: 'contextFileId',
+  vaultid: 'vaultId',
+  encryptedname: 'encryptedName',
+  encrypteddata: 'encryptedData',
+  triggertype: 'triggerType',
+  triggerconfig: 'triggerConfig',
+  lastrunat: 'lastRunAt',
+  runcount: 'runCount',
+  ruleid: 'ruleId',
+  executedat: 'executedAt',
+  customlogo: 'customLogo',
+  customtitle: 'customTitle',
+  customtheme: 'customTheme',
+  maxdownloads: 'maxDownloads',
+  watermarkenabled: 'watermarkEnabled',
+  appstate: 'appState',
+  duedate: 'dueDate',
+  fileids: 'fileIds',
+  assignedto: 'assignedTo',
+  addedat: 'addedAt',
 };
 
 function toCamelCase(rows: any[]): any[] {
@@ -140,12 +171,20 @@ export async function initializeDatabase(): Promise<void> {
       )
     `);
     await client.query(`
+      DO $$ BEGIN
+        CREATE TYPE transcode_status AS ENUM ('pending', 'processing', 'ready');
+      EXCEPTION WHEN duplicate_object THEN null;
+      END $$;
+    `);
+    await client.query(`ALTER TABLE files ADD COLUMN IF NOT EXISTS transcode_status transcode_status DEFAULT 'ready'`);
+    await client.query(`ALTER TABLE files ADD COLUMN IF NOT EXISTS thumbnail_path TEXT`);
+    await client.query(`
       CREATE TABLE IF NOT EXISTS share_links (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         fileId UUID NOT NULL,
         token VARCHAR(64) UNIQUE NOT NULL,
         passwordHash TEXT,
-        expiresAt TIMESTAMPTZ NOT NULL,
+        expiresAt TIMESTAMPTZ,
         createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         downloads INTEGER NOT NULL DEFAULT 0,
         isFolder BOOLEAN NOT NULL DEFAULT FALSE,
@@ -222,6 +261,17 @@ export async function initializeDatabase(): Promise<void> {
       )
     `);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_expires ON webauthn_challenges (expiresAt)`);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS app_passwords (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        tokenHash TEXT NOT NULL,
+        label VARCHAR(255) NOT NULL DEFAULT '',
+        lastUsedAt TIMESTAMPTZ,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_app_passwords_userId ON app_passwords(userId)`);
     await client.query(`
       CREATE TABLE IF NOT EXISTS file_versions (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -333,7 +383,8 @@ export async function initializeDatabase(): Promise<void> {
       CREATE TABLE IF NOT EXISTS document_versions (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         documentId UUID NOT NULL,
-        content TEXT NOT NULL,
+        content TEXT NOT NULL DEFAULT '',
+        updateVector BYTEA,
         versionNumber INTEGER NOT NULL,
         wordCount INTEGER NOT NULL DEFAULT 0,
         savedBy UUID NOT NULL,
@@ -577,6 +628,240 @@ export async function initializeDatabase(): Promise<void> {
 
     // Migrations for existing tables
     await client.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS isAdmin BOOLEAN NOT NULL DEFAULT FALSE');
+    await client.query('ALTER TABLE share_links ALTER COLUMN expiresAt DROP NOT NULL').catch(() => client.query('ALTER TABLE share_links ALTER COLUMN "expiresAt" DROP NOT NULL')).catch(() => {});
+    await client.query('ALTER TABLE share_links ADD COLUMN IF NOT EXISTS customLogo TEXT');
+    await client.query('ALTER TABLE share_links ADD COLUMN IF NOT EXISTS customTitle TEXT');
+    await client.query('ALTER TABLE share_links ADD COLUMN IF NOT EXISTS customTheme VARCHAR(50)');
+    await client.query('ALTER TABLE share_links ADD COLUMN IF NOT EXISTS maxDownloads INTEGER DEFAULT 0');
+    await client.query('ALTER TABLE share_links ADD COLUMN IF NOT EXISTS watermarkEnabled BOOLEAN DEFAULT FALSE');
+    await client.query('ALTER TABLE document_versions ADD COLUMN IF NOT EXISTS updateVector BYTEA');
+    await client.query('ALTER TABLE documents ADD COLUMN IF NOT EXISTS updateVector BYTEA');
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS app_passwords (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        tokenHash TEXT NOT NULL,
+        label VARCHAR(255) NOT NULL DEFAULT '',
+        lastUsedAt TIMESTAMPTZ,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query('CREATE INDEX IF NOT EXISTS idx_app_passwords_userId ON app_passwords(userId)');
+
+    // 1. Media Playlists & Bookmarks
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS media_playlists (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS media_playlist_items (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        playlistId UUID NOT NULL,
+        fileId UUID NOT NULL,
+        position INTEGER NOT NULL DEFAULT 0,
+        addedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS video_bookmarks (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        fileId UUID NOT NULL,
+        userId UUID NOT NULL,
+        timestamp REAL NOT NULL,
+        label TEXT DEFAULT '',
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    // 2. NexusCanvas
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS canvas_documents (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        fileId UUID,
+        name TEXT NOT NULL,
+        userId UUID NOT NULL,
+        elements JSONB DEFAULT '[]',
+        appState JSONB DEFAULT '{}',
+        version INTEGER DEFAULT 1,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    // 3. NexusTeams Kanban
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS kanban_boards (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        workspaceId UUID,
+        userId UUID NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS kanban_columns (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        boardId UUID NOT NULL,
+        title TEXT NOT NULL,
+        position INTEGER NOT NULL DEFAULT 0,
+        color TEXT DEFAULT '#00F0FF',
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS kanban_cards (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        columnId UUID NOT NULL,
+        boardId UUID NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        position INTEGER NOT NULL DEFAULT 0,
+        priority VARCHAR(20) DEFAULT 'medium',
+        dueDate TIMESTAMPTZ,
+        tags JSONB DEFAULT '[]',
+        checklists JSONB DEFAULT '[]',
+        fileIds JSONB DEFAULT '[]',
+        assignedTo UUID,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    // 4. Universal Pinpoint Annotations
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS file_annotations (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        fileId UUID NOT NULL,
+        userId UUID NOT NULL,
+        targetType VARCHAR(20) NOT NULL DEFAULT 'image',
+        position JSONB NOT NULL DEFAULT '{}',
+        content TEXT NOT NULL,
+        resolved BOOLEAN DEFAULT FALSE,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS annotation_replies (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        annotationId UUID NOT NULL,
+        userId UUID NOT NULL,
+        content TEXT NOT NULL,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    // 5. NexusAI Conversations & Messages
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS ai_conversations (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL,
+        title TEXT NOT NULL,
+        scope VARCHAR(20) DEFAULT 'drive',
+        contextFileId UUID,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS ai_messages (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        conversationId UUID NOT NULL,
+        role VARCHAR(20) NOT NULL,
+        content TEXT NOT NULL,
+        sources JSONB DEFAULT '[]',
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    // 6. Zero-Knowledge Encrypted Vaults
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS encrypted_vaults (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL,
+        name TEXT NOT NULL,
+        salt TEXT NOT NULL,
+        verifier TEXT NOT NULL,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS vault_items (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        vaultId UUID NOT NULL,
+        userId UUID NOT NULL,
+        encryptedName TEXT NOT NULL,
+        encryptedData TEXT NOT NULL,
+        iv TEXT NOT NULL,
+        mimeType TEXT NOT NULL DEFAULT 'application/octet-stream',
+        size BIGINT DEFAULT 0,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    // 7. NexusFlow Automation Engine
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS automation_rules (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        triggerType VARCHAR(50) NOT NULL,
+        triggerConfig JSONB DEFAULT '{}',
+        conditions JSONB DEFAULT '[]',
+        actions JSONB DEFAULT '[]',
+        enabled BOOLEAN DEFAULT TRUE,
+        lastRunAt TIMESTAMPTZ,
+        runCount INTEGER DEFAULT 0,
+        createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS automation_logs (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        ruleId UUID NOT NULL,
+        userId UUID NOT NULL,
+        status VARCHAR(20) NOT NULL,
+        details JSONB DEFAULT '{}',
+        executedAt TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+
+    // 8. System Backups
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS system_backups (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        userId UUID NOT NULL,
+        filename TEXT NOT NULL,
+        size BIGINT NOT NULL,
+        type VARCHAR(20) DEFAULT 'manual',
+        status VARCHAR(20) DEFAULT 'completed',
+        createdAt TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+
+    // Additional Indexes
+    await client.query('CREATE INDEX IF NOT EXISTS idx_media_playlists_userId ON media_playlists(userId)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_media_playlist_items_playlistId ON media_playlist_items(playlistId)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_video_bookmarks_fileId ON video_bookmarks(fileId)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_canvas_documents_userId ON canvas_documents(userId)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_kanban_boards_userId ON kanban_boards(userId)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_kanban_cards_columnId ON kanban_cards(columnId)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_file_annotations_fileId ON file_annotations(fileId)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_ai_messages_convId ON ai_messages(conversationId)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_vault_items_vaultId ON vault_items(vaultId)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_automation_rules_userId ON automation_rules(userId)');
 
     await client.query('COMMIT');
     console.log('Database schema initialized');

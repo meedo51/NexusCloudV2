@@ -9,9 +9,13 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
 import fs from 'fs';
+import http from 'http';
 import cookieParser from 'cookie-parser';
 
 import { prepare, initializeDatabase, logFileDeletion } from './database';
+import { setupYjsWebSocket } from './services/yjs-ws';
+import { setupTranscodeWebSocket } from './services/transcode-events';
+import { authenticateToken } from './middleware/auth';
 import authRoutes from './routes/auth';
 import pushRoutes from './routes/push';
 import webauthnRoutes from './routes/webauthn';
@@ -27,6 +31,14 @@ import searchRoutes from './routes/search';
 import documentRoutes from './routes/documents';
 import pdfRoutes from './routes/pdf';
 import adminRoutes from './routes/admin';
+import mediaRoutes from './routes/media';
+import canvasRoutes from './routes/canvas';
+import teamsRoutes from './routes/teams';
+import annotationRoutes from './routes/annotations';
+import aiRoutes from './routes/ai';
+import vaultRoutes from './routes/vault';
+import automationRoutes from './routes/automations';
+import backupRoutes from './routes/backup';
 import { jobQueue } from './services/queue';
 import { extractText, shouldExtract } from './services/text-extractor';
 
@@ -49,7 +61,7 @@ app.use(morgan('short'));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-const shareLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 50, message: { error: 'Too many requests, please try again later' } });
+const shareLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 50, message: { error: 'Too many requests, please try again later' }, validate: { trustProxy: false } });
 
 const ENABLE_WEBDAV = process.env.ENABLE_WEBDAV !== 'false';
 const ENABLE_FULLTEXT_SEARCH = process.env.ENABLE_FULLTEXT_SEARCH !== 'false';
@@ -61,11 +73,24 @@ app.use('/api/files', fileRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/pdf', pdfRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/media', mediaRoutes);
+app.use('/api/canvas', canvasRoutes);
+app.use('/api/teams', teamsRoutes);
+app.use('/api/annotations', annotationRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/vault', vaultRoutes);
+app.use('/api/automations', automationRoutes);
+app.use('/api/backup', backupRoutes);
 app.use('/api/versions', versionRoutes);
 app.use('/api/activities', activityRoutes);
 app.use('/api/upload-requests', uploadRequestRoutes);
 app.use('/api/thumbnail', thumbnailRoutes);
+app.use('/api/thumbnails', thumbnailRoutes);
+app.get('/api/transcode-ws', authenticateToken, (_req, res) => {
+  res.status(426).json({ error: 'Upgrade Required: WebSocket connection expected' });
+});
 app.use('/api/share', shareLimiter, shareRoutes);
+app.use('/api/shares', shareLimiter, shareRoutes);
 app.use('/api/workspaces', workspaceRoutes);
 app.use('/api/search', searchRoutes);
 if (ENABLE_WEBDAV) app.use('/webdav', webdavRoutes);
@@ -140,11 +165,13 @@ setInterval(async () => {
       SELECT sl.id, sl.token, sl.expiresAt, f.originalName, f.userId
       FROM share_links sl
       JOIN files f ON sl.fileId = f.id
-      WHERE sl.expiresAt BETWEEN NOW() AND NOW() + INTERVAL '24 hours'
+      WHERE sl.expiresAt IS NOT NULL
+        AND sl.expiresAt BETWEEN NOW() AND NOW() + INTERVAL '24 hours'
         AND sl.expiryNotifiedAt IS NULL
       LIMIT 100
     `).all() as any[];
     for (const row of expiring) {
+      if (!row.expiresAt) continue;
       const hours = Math.max(1, Math.ceil((new Date(row.expiresAt).getTime() - Date.now()) / 3600000));
       await sendPush(row.userId, 'shareExpiration', {
         title: 'Share expiring soon',
@@ -187,9 +214,14 @@ setInterval(async () => {
   } catch (err) { console.error('Weekly summary error:', err); }
 }, WEEKLY_SUMMARY_INTERVAL_MS);
 
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 const uploadDir = process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-app.use('/uploads', express.static(uploadDir));
+if (!fs.existsSync(uploadDir)) {
+  try { fs.mkdirSync(uploadDir, { recursive: true }); } catch {}
+}
+if (uploadDir !== path.join(__dirname, '../uploads')) {
+  app.use('/uploads', express.static(uploadDir));
+}
 
 app.get('/api/health', (_req, res) => { res.json({ status: 'ok', timestamp: new Date().toISOString() }); });
 
@@ -214,18 +246,33 @@ app.get('/api/pwa/manifest', (_req, res) => {
   });
 });
 
+app.get('/api/file-types', async (_req, res) => {
+  try {
+    const types = await prepare(
+      'SELECT id, extension, mimeType, name, category, enabled, isCustom, icon FROM file_type_config WHERE enabled = TRUE ORDER BY category, extension'
+    ).all() as any[];
+    res.json(types);
+  } catch (err: any) {
+    res.status(500).json({ error: 'Failed to fetch file types' });
+  }
+});
+
 app.use((_req, res) => { res.status(404).json({ error: 'Not found' }); });
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err.stack);
-  res.status(err.status || 500).json({ error: err.message || 'Internal server error' });
+  const status = err.status || (err.name === 'MulterError' || err.message?.includes('not allowed') || err.message?.includes('disabled') ? 400 : 500);
+  res.status(status).json({ error: err.message || 'Internal server error' });
 });
 
 async function start() {
   try {
     await initializeDatabase();
     console.log('Database connected and initialized');
-    app.listen(PORT, '0.0.0.0', () => {
+    const server = http.createServer(app);
+    setupYjsWebSocket(server);
+    setupTranscodeWebSocket(server);
+    server.listen(PORT, '0.0.0.0', () => {
       console.log(`NexusCloud API running on port ${PORT}`);
     });
   } catch (err) {

@@ -7,6 +7,7 @@ import { FavoriteEntry } from '../types';
 import toast from 'react-hot-toast';
 import FileIcon from '../components/Icons/FileIcon';
 import FolderIcon from '../components/Icons/FolderIcon';
+import useFileActions from '../hooks/useFileActions';
 
 function formatSize(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -20,6 +21,7 @@ export default function FavoritesPage() {
   const navigate = useNavigate();
   const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const { handleDoubleClick } = useFileActions();
 
   const loadFavorites = useCallback(async () => {
     setLoading(true);
@@ -91,6 +93,7 @@ export default function FavoritesPage() {
                   transition={{ delay: i * 0.03 }}
                   className="flex items-center gap-4 px-4 py-3 hover:bg-white/5 transition-colors group cursor-pointer"
                   onClick={() => handleClick(fav)}
+                  onDoubleClick={(e) => fav.item && handleDoubleClick(fav.item, e)}
                 >
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0">
                     {fav.item.isFolder ? (

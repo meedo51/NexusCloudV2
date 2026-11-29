@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiLock, FiDownload, FiFile, FiAlertCircle, FiFolder, FiUpload, FiChevronRight, FiHome } from 'react-icons/fi';
 import { shareApi } from '../services/api';
+import { useAllowedFileTypes } from '../hooks/useAllowedFileTypes';
 import { ShareAccessResponse, SharedFolderFile } from '../types';
 import toast from 'react-hot-toast';
 
@@ -27,6 +28,7 @@ export default function SharedFile() {
   const [folderBreadcrumb, setFolderBreadcrumb] = useState<{ id: string; name: string }[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const { acceptString } = useAllowedFileTypes();
 
   const fetchAccess = async (pass?: string) => {
     if (!token) return;
@@ -202,20 +204,63 @@ export default function SharedFile() {
     const canDownload = data.permission === 'download' || data.permission === 'upload';
     const canUpload = data.allowUpload;
 
+    const themeGradient = data?.customTheme === 'emerald'
+      ? 'from-emerald-400 to-teal-500'
+      : data?.customTheme === 'purple'
+      ? 'from-purple-500 to-indigo-500'
+      : data?.customTheme === 'amber'
+      ? 'from-amber-400 to-orange-500'
+      : data?.customTheme === 'crimson'
+      ? 'from-rose-500 to-red-600'
+      : 'from-cyan to-cyan/80';
+
     return (
-      <div className="min-h-screen flex items-start justify-center p-4 pt-12">
+      <div className="min-h-screen flex flex-col items-center justify-start p-4 pt-8 relative">
         <div className="gradient-mesh" />
+
+        {/* Confidential Watermark Banner */}
+        {data?.watermarkEnabled && (
+          <div className="w-full max-w-2xl mb-4 py-1.5 px-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-center text-xs font-mono tracking-widest uppercase">
+            🔒 Confidential &amp; Protected View &middot; NexusCloud Secure Share
+          </div>
+        )}
+
+        {/* Enterprise Brand Header */}
+        {(data?.customLogo || data?.customTitle) && (
+          <div className="flex items-center gap-3 mb-6">
+            {data.customLogo && (
+              <img
+                src={data.customLogo}
+                alt="Brand Logo"
+                className="h-9 max-w-[140px] object-contain rounded-lg"
+                onError={e => { (e.target as HTMLElement).style.display = 'none'; }}
+              />
+            )}
+            {data.customTitle && (
+              <h1 className="text-xl font-bold text-white tracking-tight">{data.customTitle}</h1>
+            )}
+          </div>
+        )}
+
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
           className="glass-strong rounded-3xl p-6 w-full max-w-2xl">
-          <div className="flex items-center gap-3 mb-4">
-            <FiFolder size={24} className="text-cyan" />
-            <div>
-              <h2 className="text-lg font-bold">{data.folder?.name || 'Shared Folder'}</h2>
-              <p className="text-xs text-white/40">
-                {canUpload ? 'View, Download & Upload' : canDownload ? 'View & Download' : 'View Only'}
-                {data.expiresAt ? ` · Expires ${new Date(data.expiresAt).toLocaleDateString()}` : ''}
-              </p>
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3">
+              <FiFolder size={24} className="text-cyan" />
+              <div>
+                <h2 className="text-lg font-bold">{data.folder?.name || 'Shared Folder'}</h2>
+                <p className="text-xs text-white/40">
+                  {canUpload ? 'View, Download & Upload' : canDownload ? 'View & Download' : 'View Only'}
+                  {data.expiresAt ? ` · Expires ${new Date(data.expiresAt).toLocaleDateString()}` : ''}
+                </p>
+              </div>
             </div>
+
+            {data?.maxDownloads && data.maxDownloads > 0 ? (
+              <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan/10 border border-cyan/20 text-cyan">
+                Downloads: {data.downloads || 0} / {data.maxDownloads}
+              </span>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-1 text-xs text-white/40 mb-4 flex-wrap">
@@ -262,7 +307,7 @@ export default function SharedFile() {
 
           {canDownload && (
             <button onClick={handleDownload}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity mb-3">
+              className={`w-full py-2.5 rounded-xl bg-gradient-to-r ${themeGradient} text-space font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity mb-3`}>
               <FiDownload size={16} />
               Download All as ZIP
             </button>
@@ -274,7 +319,7 @@ export default function SharedFile() {
                 <FiUpload size={14} /> Upload to this folder
               </h3>
               <div className="flex items-center gap-2">
-                <input type="file" onChange={e => setSelectedFile(e.target.files?.[0] || null)}
+                <input type="file" accept={acceptString || undefined} onChange={e => setSelectedFile(e.target.files?.[0] || null)}
                   className="flex-1 text-sm text-white/60 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-cyan/10 file:text-cyan file:text-xs file:font-medium hover:file:bg-cyan/20" />
                 <button onClick={handleUpload} disabled={!selectedFile || uploading}
                   className="px-4 py-2 rounded-xl bg-cyan text-space text-sm font-semibold disabled:opacity-50 hover:opacity-90 transition-opacity">
@@ -288,21 +333,62 @@ export default function SharedFile() {
     );
   }
 
+  const themeGradient = data?.customTheme === 'emerald'
+    ? 'from-emerald-400 to-teal-500'
+    : data?.customTheme === 'purple'
+    ? 'from-purple-500 to-indigo-500'
+    : data?.customTheme === 'amber'
+    ? 'from-amber-400 to-orange-500'
+    : data?.customTheme === 'crimson'
+    ? 'from-rose-500 to-red-600'
+    : 'from-cyan to-cyan/80';
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center p-4">
       <div className="gradient-mesh" />
+
+      {/* Confidential Watermark Banner */}
+      {data?.watermarkEnabled && (
+        <div className="w-full max-w-sm mb-4 py-1 px-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-center text-[11px] font-mono uppercase tracking-wider">
+          🔒 Protected View &middot; Confidential
+        </div>
+      )}
+
+      {/* Enterprise Brand Header */}
+      {(data?.customLogo || data?.customTitle) && (
+        <div className="flex items-center gap-3 mb-5">
+          {data.customLogo && (
+            <img
+              src={data.customLogo}
+              alt="Brand Logo"
+              className="h-8 max-w-[120px] object-contain rounded-lg"
+              onError={e => { (e.target as HTMLElement).style.display = 'none'; }}
+            />
+          )}
+          {data.customTitle && (
+            <h1 className="text-lg font-bold text-white tracking-tight">{data.customTitle}</h1>
+          )}
+        </div>
+      )}
+
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
         className="glass-strong rounded-3xl p-8 w-full max-w-sm text-center">
         <div className="w-16 h-16 rounded-2xl bg-cyan/10 flex items-center justify-center mx-auto mb-4">
           <FiFile size={28} className="text-cyan" />
         </div>
         <h2 className="text-xl font-bold mb-1">{data?.file?.name}</h2>
-        <p className="text-white/60 text-sm mb-6">
+        <p className="text-white/60 text-sm mb-4">
           {data?.file?.mimeType} &middot; {data?.file?.size ? formatSize(data.file.size) : 'Unknown size'}
         </p>
 
+        {data?.maxDownloads && data.maxDownloads > 0 ? (
+          <p className="text-xs font-mono text-cyan mb-4">
+            Download Limit: {data.downloads || 0} / {data.maxDownloads} used
+          </p>
+        ) : null}
+
         <button onClick={handleDownload}
-          className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
+          className={`w-full py-3 rounded-xl bg-gradient-to-r ${themeGradient} text-space font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity`}>
           <FiDownload size={18} />
           Download File
         </button>

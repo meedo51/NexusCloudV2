@@ -89,6 +89,7 @@ export interface FileItem {
   size: number;
   path: string;
   folderId: string | null;
+  parentId?: string | null;
   userId: string;
   isFolder: boolean;
   deletedAt: string | null;
@@ -97,6 +98,8 @@ export interface FileItem {
   version: number;
   parentPath?: { id: string; name: string }[];
   itemCount?: number;
+  transcodeStatus?: 'pending' | 'processing' | 'ready';
+  thumbnailPath?: string | null;
 }
 
 export interface FileContent {
@@ -123,7 +126,8 @@ export interface ShareLink {
   fileId: string;
   token: string;
   passwordHash: string | null;
-  expiresAt: string;
+  expiresAt: string | null;
+  expires_at?: Date | string | null;
   createdAt: string;
   downloads: number;
   fileName?: string;
@@ -133,6 +137,11 @@ export interface ShareLink {
   isFolder: boolean;
   permission: 'view' | 'download' | 'upload';
   allowUpload: boolean;
+  customLogo?: string | null;
+  customTitle?: string | null;
+  customTheme?: string | null;
+  maxDownloads?: number;
+  watermarkEnabled?: boolean;
 }
 
 export interface SharedFolderFile {
@@ -154,6 +163,12 @@ export interface ShareAccessResponse {
   permission?: 'view' | 'download' | 'upload';
   allowUpload?: boolean;
   files?: SharedFolderFile[];
+  customLogo?: string | null;
+  customTitle?: string | null;
+  customTheme?: string | null;
+  watermarkEnabled?: boolean;
+  maxDownloads?: number;
+  downloads?: number;
 }
 
 export interface PushConfig {
@@ -167,6 +182,194 @@ export interface NotificationPreferences {
   shareExpiration: boolean;
   uploadComplete: boolean;
   weeklySummary: boolean;
+}
+
+export interface MediaPlaylist {
+  id: string;
+  userId: string;
+  name: string;
+  description: string;
+  itemCount?: number;
+  items?: MediaPlaylistItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MediaPlaylistItem {
+  itemId: string;
+  position: number;
+  addedAt: string;
+  fileId: string;
+  name: string;
+  originalName: string;
+  size: number;
+  mimeType: string;
+  path: string;
+}
+
+export interface VideoBookmark {
+  id: string;
+  fileId: string;
+  userId: string;
+  timestamp: number;
+  label?: string;
+  createdAt: string;
+}
+
+export interface CanvasDocument {
+  id: string;
+  fileId?: string | null;
+  name: string;
+  userId: string;
+  elements: any[];
+  appState: any;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KanbanBoard {
+  id: string;
+  workspaceId?: string | null;
+  userId: string;
+  title: string;
+  description?: string;
+  columns?: KanbanColumn[];
+  cards?: KanbanCard[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KanbanColumn {
+  id: string;
+  boardId: string;
+  title: string;
+  position: number;
+  color: string;
+  createdAt: string;
+}
+
+export interface KanbanCard {
+  id: string;
+  columnId: string;
+  boardId: string;
+  title: string;
+  description?: string;
+  position: number;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  dueDate?: string | null;
+  tags?: string[];
+  checklists?: { id: string; text: string; done: boolean }[];
+  fileIds?: string[];
+  assignedTo?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FileAnnotation {
+  id: string;
+  fileId: string;
+  userId: string;
+  targetType: 'image' | 'video' | 'code' | 'pdf' | 'general';
+  position: any;
+  content: string;
+  resolved: boolean;
+  displayName?: string;
+  username?: string;
+  replies?: AnnotationReply[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AnnotationReply {
+  id: string;
+  annotationId: string;
+  userId: string;
+  content: string;
+  displayName?: string;
+  username?: string;
+  createdAt: string;
+}
+
+export interface AIConversation {
+  id: string;
+  userId: string;
+  title: string;
+  scope: 'drive' | 'file';
+  contextFileId?: string | null;
+  messages?: AIMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AIMessage {
+  id: string;
+  conversationId: string;
+  role: 'user' | 'assistant';
+  content: string;
+  sources?: { fileId: string; fileName: string; snippet: string }[];
+  createdAt: string;
+}
+
+export interface EncryptedVault {
+  id: string;
+  userId: string;
+  name: string;
+  salt: string;
+  verifier?: string;
+  itemCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VaultItem {
+  id: string;
+  vaultId: string;
+  userId: string;
+  encryptedName: string;
+  encryptedData: string;
+  iv: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AutomationRule {
+  id: string;
+  userId: string;
+  name: string;
+  description: string;
+  triggerType: string;
+  triggerConfig: any;
+  conditions: any[];
+  actions: any[];
+  enabled: boolean;
+  lastRunAt?: string | null;
+  runCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AutomationLog {
+  id: string;
+  ruleId: string;
+  userId: string;
+  ruleName?: string;
+  triggerType?: string;
+  status: string;
+  details: any;
+  executedAt: string;
+}
+
+export interface SystemBackup {
+  id: string;
+  userId: string;
+  filename: string;
+  size: number;
+  type: string;
+  status: string;
+  createdAt: string;
 }
 
 export interface AuthResponse {
@@ -294,14 +497,20 @@ export interface WebDAVInfo {
 
 export interface SearchResult {
   id: string;
+  file_id?: string;
+  fileId?: string;
   name: string;
   originalName: string;
   mimeType: string;
   size: number;
   folderId: string | null;
   isFolder: boolean;
-  snippet?: string;
+  snippet?: string | null;
   rank?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  parentPath?: { id: string; name: string }[];
+  source?: 'local' | 'remote';
 }
 
 export interface SearchResponse {
@@ -313,6 +522,7 @@ export interface NexusDocument {
   id: string;
   name: string;
   content: string;
+  updateVector?: string | Uint8Array | null;
   ownerId: string;
   folderId: string | null;
   templateId: string | null;
@@ -329,6 +539,7 @@ export interface DocumentVersion {
   id: string;
   documentId: string;
   content: string;
+  updateVector?: string | Uint8Array | null;
   versionNumber: number;
   wordCount: number;
   savedBy: string;
@@ -375,6 +586,13 @@ export interface FileTypeConfig {
   enabled: boolean;
   isCustom: boolean;
   icon: string;
+  createdAt: string;
+}
+
+export interface AppPassword {
+  id: string;
+  label: string;
+  lastUsedAt: string | null;
   createdAt: string;
 }
 

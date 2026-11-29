@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiUpload, FiCheck, FiAlertCircle, FiClock, FiFile } from 'react-icons/fi';
 import { uploadRequestsApi } from '../services/api';
+import { useAllowedFileTypes } from '../hooks/useAllowedFileTypes';
 import { UploadRequest } from '../types';
 import toast from 'react-hot-toast';
 
@@ -14,6 +15,15 @@ export default function PublicUploadRequest() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const { acceptString } = useAllowedFileTypes();
+  const effectiveAccept = info?.allowedTypes
+    ? info.allowedTypes
+        .split(',')
+        .map(t => t.trim())
+        .filter(Boolean)
+        .map(t => (t.startsWith('.') ? t : `.${t}`))
+        .join(',')
+    : acceptString;
 
   useEffect(() => {
     if (!token) { setError('Invalid link'); setLoading(false); return; }
@@ -100,7 +110,7 @@ export default function PublicUploadRequest() {
                 )}
               </>
             )}
-            <input type="file" className="hidden" onChange={e => setSelectedFile(e.target.files?.[0] || null)} />
+            <input type="file" accept={effectiveAccept || undefined} className="hidden" onChange={e => setSelectedFile(e.target.files?.[0] || null)} />
           </label>
 
           <button onClick={handleUpload} disabled={!selectedFile || uploading}

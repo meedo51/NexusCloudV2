@@ -71,6 +71,8 @@ const tables: TableStore = {
   workspace_items: [],
   workspace_invites: [],
   file_contents: [],
+  app_passwords: [],
+  file_type_config: [],
 };
 
 // Stores original column name casing per table for toCamelCase to restore
@@ -146,31 +148,45 @@ function getParam(sqlSegment: string, params: any[]): any {
   return sq;
 }
 
+function evaluateCondition(cond: string, row: Row, params: any[]): boolean {
+  const m = cond.match(/(\w+(?:\.\w+)?)\s*(=|!=|<>|<|>|<=|>=|IS NOT NULL|IS NULL|LIKE|ILIKE)\s*(.+)/i);
+  if (!m) return true;
+  let col = m[1].replace(/^\w+\./i, '');
+  const op = m[2].toUpperCase();
+  const rhs = m[3].trim();
+
+  if (op === 'IS NULL') return getRowValue(row, col) == null;
+  if (op === 'IS NOT NULL') return getRowValue(row, col) != null;
+
+  const val = getParam(rhs, params);
+  const colVal = getRowValue(row, col);
+
+  if (op === '=') return String(colVal) === String(val);
+  if (op === '!=' || op === '<>') return String(colVal) !== String(val);
+  if (op === '>') return Number(colVal) > Number(val);
+  if (op === '<') return Number(colVal) < Number(val);
+  if (op === '>=') return Number(colVal) >= Number(val);
+  if (op === '<=') return Number(colVal) <= Number(val);
+  if (/ILIKE/i.test(op) || /LIKE/i.test(op)) {
+    const pattern = String(val).replace(/%/g, '.*');
+    return new RegExp(`^${pattern}$`, 'i').test(String(colVal));
+  }
+  return true;
+}
+
 function rowMatchesWhere(where: string, row: Row, params: any[]): boolean {
   if (!where) return true;
+  if (/\s+OR\s+/i.test(where) && !/\s+AND\s+/i.test(where)) {
+    const orBranches = where.split(/\s+OR\s+/i);
+    return orBranches.some(branch => evaluateCondition(branch, row, params));
+  }
   const conditions = where.split(/\s+AND\s+/i);
   for (const cond of conditions) {
-    const m = cond.match(/(\w+(?:\.\w+)?)\s*(=|!=|<>|<|>|<=|>=|IS NOT NULL|IS NULL|LIKE|ILIKE)\s*(.+)/i);
-    if (!m) continue;
-    let col = m[1].replace(/^\w+\./i, '');
-    const op = m[2].toUpperCase();
-    const rhs = m[3].trim();
-
-    if (op === 'IS NULL') { if (getRowValue(row, col) != null) return false; continue; }
-    if (op === 'IS NOT NULL') { if (getRowValue(row, col) == null) return false; continue; }
-
-    const val = getParam(rhs, params);
-    const colVal = getRowValue(row, col);
-
-    if (op === '=') { if (String(colVal) !== String(val)) return false; }
-    else if (op === '!=' || op === '<>') { if (String(colVal) === String(val)) return false; }
-    else if (op === '>') { if (Number(colVal) <= Number(val)) return false; }
-    else if (op === '<') { if (Number(colVal) >= Number(val)) return false; }
-    else if (op === '>=') { if (Number(colVal) < Number(val)) return false; }
-    else if (op === '<=') { if (Number(colVal) > Number(val)) return false; }
-    else if (/ILIKE/i.test(op) || /LIKE/i.test(op)) {
-      const pattern = String(val).replace(/%/g, '.*');
-      if (!new RegExp(`^${pattern}$`, 'i').test(String(colVal))) return false;
+    if (/\s+OR\s+/i.test(cond)) {
+      const orParts = cond.replace(/^\(|\)$/g, '').split(/\s+OR\s+/i);
+      if (!orParts.some(p => evaluateCondition(p, row, params))) return false;
+    } else {
+      if (!evaluateCondition(cond, row, params)) return false;
     }
   }
   return true;
@@ -303,6 +319,13 @@ export function prepare(sql: string) {
         if (!getRowValue(row, 'updatedat')) setRowValue(row, 'updatedat', new Date());
         if (tableLower === 'workspace_invites' && !getRowValue(row, 'accepted')) setRowValue(row, 'accepted', false);
         if (tableLower === 'workspace_items' && !getRowValue(row, 'isFolder')) setRowValue(row, 'isFolder', false);
+        if (tableLower === 'files') {
+          const fId = getRowValue(row, 'folderId') || getRowValue(row, 'folderid');
+          if (fId !== undefined) {
+            setRowValue(row, 'parentId', fId);
+            setRowValue(row, 'parentid', fId);
+          }
+        }
 
         table.push(row);
 
@@ -315,7 +338,7 @@ export function prepare(sql: string) {
       }
 
       if (parsed.action === 'UPDATE') {
-        const setMatch = convertedSql.match(/SET\s+(.+?)(?:WHERE|$)/i);
+        const setMatch = convertedSql.match(/SET\s+([\s\S]+?)(?:WHERE|$)/i);
         if (!setMatch) return { rowCount: 0, rows: [] };
 
         const setClauses = setMatch[1].split(',').map(s => s.trim());
@@ -523,6 +546,13 @@ export async function logActivity(params: {
 }
 
 export async function pruneVersions(_fileId: string): Promise<void> {}
+
+export async function isFileTypeAllowed(extension: string): Promise<boolean> {
+  if (!extension) return true;
+  const ext = extension.startsWith('.') ? extension.slice(1).toLowerCase() : extension.toLowerCase();
+  const entry = tables.file_type_config.find(r => r.extension === ext);
+  return !entry || entry.enabled !== false;
+}
 
 export const pool = {} as any;
 export default { prepare };

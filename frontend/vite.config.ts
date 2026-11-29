@@ -98,6 +98,7 @@ export default defineConfig({
             options: { cacheName: 'api-pwa', networkTimeoutSeconds: 5, expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 6 }, cacheableResponse: { statuses: [0, 200] } },
           },
         ],
+        maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
       },
       devOptions: {
         enabled: false,
@@ -111,6 +112,7 @@ export default defineConfig({
       '/api': {
         target: process.env.VITE_API_URL || 'http://localhost:4000',
         changeOrigin: true,
+        ws: true,
       },
       '/uploads': {
         target: process.env.VITE_API_URL || 'http://localhost:4000',
@@ -126,11 +128,45 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
     target: 'es2022',
+    chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          motion: ['framer-motion'],
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('prettier')) {
+              return 'prettier';
+            }
+            if (id.includes('papaparse')) {
+              return 'papaparse';
+            }
+            if (id.includes('pdfjs-dist')) {
+              return 'pdfjs-dist';
+            }
+            if (id.includes('@monaco-editor') || id.includes('monaco-editor')) {
+              return 'monaco-editor';
+            }
+            if (id.includes('@tiptap') || id.includes('prosemirror') || id.includes('y-prosemirror')) {
+              return 'tiptap';
+            }
+            if (id.includes('konva')) {
+              return 'konva';
+            }
+            if (id.includes('framer-motion')) {
+              return 'motion';
+            }
+            if (id.includes('react-icons')) {
+              return 'icons';
+            }
+            if (id.includes('dexie')) {
+              return 'dexie';
+            }
+            if (id.includes('recharts')) {
+              return 'recharts';
+            }
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
+              return 'vendor';
+            }
+          }
         },
       },
     },

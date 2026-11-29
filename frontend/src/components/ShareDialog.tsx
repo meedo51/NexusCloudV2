@@ -22,6 +22,7 @@ const permissions = [
 export default function ShareDialog({ fileId, fileName, isFolder = false, onClose }: ShareDialogProps) {
   const [password, setPassword] = useState('');
   const [expiresIn, setExpiresIn] = useState(7);
+  const [neverExpire, setNeverExpire] = useState(false);
   const [permission, setPermission] = useState(isFolder ? 'view' : 'download');
   const [shareUrl, setShareUrl] = useState('');
   const [shortenedUrl, setShortenedUrl] = useState('');
@@ -33,6 +34,14 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
   const [showQR, setShowQR] = useState(false);
   const [shareToken, setShareToken] = useState('');
   const [queuedForSync, setQueuedForSync] = useState(false);
+
+  // Enterprise & White-Label Customization
+  const [showEnterprise, setShowEnterprise] = useState(false);
+  const [customTitle, setCustomTitle] = useState('');
+  const [customLogo, setCustomLogo] = useState('');
+  const [customTheme, setCustomTheme] = useState('cyan');
+  const [maxDownloads, setMaxDownloads] = useState<number>(0);
+  const [watermarkEnabled, setWatermarkEnabled] = useState(false);
 
   const canUpload = permission === 'upload';
   const displayUrl = shortenedUrl && !showOriginal ? shortenedUrl : shareUrl;
@@ -66,9 +75,16 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
     try {
       const res = await offline.createShare(fileId, {
         password: password || undefined,
-        expiresInDays: expiresIn,
+        expiresInDays: neverExpire ? null : expiresIn,
+        neverExpire,
+        expiresAt: neverExpire ? null : undefined,
         permission,
         allowUpload: canUpload,
+        customTitle: customTitle.trim() || undefined,
+        customLogo: customLogo.trim() || undefined,
+        customTheme: customTheme || undefined,
+        maxDownloads: maxDownloads > 0 ? maxDownloads : undefined,
+        watermarkEnabled,
       }) as { token?: string } | null;
 
       if (!res) {
@@ -222,7 +238,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
 
               <div className="flex items-center gap-2 text-xs text-white/40">
                 <FiClock size={12} />
-                <span>Expires in {expiresIn} day(s)</span>
+                <span>{neverExpire ? 'Permanent (Never expires)' : `Expires in ${expiresIn} day(s)`}</span>
                 {password && (
                   <>
                     <FiLock size={12} className="ml-2" />
@@ -242,18 +258,46 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
           ) : (
             <div className="space-y-4">
               <div>
-                <label className="text-xs text-white/40 block mb-1.5">
-                  <FiClock className="inline mr-1" size={12} />
-                  Expires in (days)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={365}
-                  value={expiresIn}
-                  onChange={e => setExpiresIn(parseInt(e.target.value) || 7)}
-                  className="w-full px-3 py-2 rounded-xl glass text-sm text-white outline-none"
-                />
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs text-white/40 flex items-center">
+                    <FiClock className="inline mr-1" size={12} />
+                    Expiration
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={neverExpire}
+                      onChange={e => setNeverExpire(e.target.checked)}
+                      className="sr-only"
+                    />
+                    <div className={`w-8 h-4 rounded-full transition-colors relative ${neverExpire ? 'bg-cyan' : 'bg-white/10'}`}>
+                      <div className={`w-3 h-3 rounded-full bg-white absolute top-0.5 transition-transform ${neverExpire ? 'left-4' : 'left-0.5'}`} />
+                    </div>
+                    <span className="text-xs text-white/70 font-medium">Never Expire</span>
+                  </label>
+                </div>
+
+                {neverExpire ? (
+                  <div className="w-full px-3 py-2 rounded-xl bg-cyan/10 border border-cyan/20 text-cyan text-xs flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <span className="text-sm font-bold leading-none">∞</span> Permanent Link
+                    </span>
+                    <span className="text-[11px] text-cyan/70">Never expires</span>
+                  </div>
+                ) : (
+                  <div>
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={expiresIn}
+                      onChange={e => setExpiresIn(parseInt(e.target.value) || 7)}
+                      placeholder="Expires in (days)"
+                      className="w-full px-3 py-2 rounded-xl glass text-sm text-white outline-none"
+                    />
+                    <span className="text-[10px] text-white/30 block mt-1">Number of days before link expires automatically</span>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -295,6 +339,85 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                 </div>
               )}
 
+              {/* Enterprise & White-Label Options */}
+              <div className="border border-white/5 rounded-2xl p-3 bg-white/[0.02]">
+                <button
+                  type="button"
+                  onClick={() => setShowEnterprise(!showEnterprise)}
+                  className="w-full flex items-center justify-between text-xs font-semibold text-white/70 hover:text-cyan transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    🏢 Enterprise White-Label & Security Options
+                  </span>
+                  <span>{showEnterprise ? '−' : '+'}</span>
+                </button>
+
+                {showEnterprise && (
+                  <div className="mt-3 space-y-3 pt-3 border-t border-white/5">
+                    <div>
+                      <label className="text-[11px] text-white/40 block mb-1">Custom Brand Title / Company Name</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Acme Corp Client Portal"
+                        value={customTitle}
+                        onChange={e => setCustomTitle(e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/20 outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] text-white/40 block mb-1">Brand Logo Image URL</label>
+                      <input
+                        type="text"
+                        placeholder="https://example.com/logo.png"
+                        value={customLogo}
+                        onChange={e => setCustomLogo(e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/20 outline-none"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[11px] text-white/40 block mb-1">Color Theme</label>
+                        <select
+                          value={customTheme}
+                          onChange={e => setCustomTheme(e.target.value)}
+                          className="w-full px-2 py-1.5 rounded-xl glass text-xs text-white outline-none bg-slate-900"
+                        >
+                          <option value="cyan">Nexus Cyan</option>
+                          <option value="emerald">Emerald Green</option>
+                          <option value="purple">Royal Purple</option>
+                          <option value="amber">Amber Gold</option>
+                          <option value="crimson">Crimson Red</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] text-white/40 block mb-1">Max Downloads (0=unlimited)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={1000}
+                          value={maxDownloads}
+                          onChange={e => setMaxDownloads(parseInt(e.target.value) || 0)}
+                          className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 cursor-pointer pt-1">
+                      <input
+                        type="checkbox"
+                        checked={watermarkEnabled}
+                        onChange={e => setWatermarkEnabled(e.target.checked)}
+                        className="w-3.5 h-3.5 rounded border-white/20 text-cyan bg-white/5"
+                      />
+                      <span className="text-xs text-white/70">Enable Confidential Watermark Banner</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+
               <label className={`flex items-center gap-3 p-3 rounded-xl glass transition-colors ${offline.isOnline() ? 'cursor-pointer hover:bg-white/5' : 'opacity-40 cursor-not-allowed'}`}>
                 <input
                   type="checkbox"
@@ -327,10 +450,10 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
         onClose={() => setShowQR(false)}
         url={displayUrl}
         title={fileName}
-        subtitle={`Expires in ${expiresIn} day(s)`}
+        subtitle={neverExpire ? 'Permanent (Never expires)' : `Expires in ${expiresIn} day(s)`}
         type="share"
         meta={{
-          expiresAt: new Date(Date.now() + expiresIn * 86400000).toISOString(),
+          expiresAt: neverExpire ? null : new Date(Date.now() + expiresIn * 86400000).toISOString(),
           passwordProtected: !!password,
           permission,
         }}

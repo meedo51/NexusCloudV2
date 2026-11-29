@@ -17,6 +17,9 @@ interface EditorToolbarProps {
   onWordWrapToggle: () => void;
   onFullscreenToggle: () => void;
   onBack: () => void;
+  onRunCode?: () => void;
+  onViewDiff?: () => void;
+  onFormat?: () => void;
 }
 
 const FILE_TYPE_COLORS: Record<string, string> = {
@@ -38,6 +41,7 @@ export default function EditorToolbar({
   fileName, fileType, fileTypeBadge, isDirty, isSaving,
   fontSize, wordWrap, isFullscreen,
   onSave, onUndo, onRedo, onFontSizeChange, onWordWrapToggle, onFullscreenToggle, onBack,
+  onRunCode, onViewDiff, onFormat,
 }: EditorToolbarProps) {
   return (
     <div className="flex items-center gap-2 px-3 py-2 glass rounded-2xl mb-3 flex-shrink-0">
@@ -58,7 +62,35 @@ export default function EditorToolbar({
         </span>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
+        {onRunCode && (
+          <button
+            onClick={onRunCode}
+            className="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-medium hover:bg-emerald-500/30 transition-colors flex items-center gap-1"
+          >
+            ▶ Run
+          </button>
+        )}
+        {onViewDiff && (
+          <button
+            onClick={onViewDiff}
+            className="px-2.5 py-1 rounded-xl bg-cyan/20 border border-cyan/30 text-cyan text-xs font-medium hover:bg-cyan/30 transition-colors flex items-center gap-1"
+          >
+            ± Diff
+          </button>
+        )}
+        {onFormat && (
+          <button
+            onClick={onFormat}
+            className="px-2.5 py-1 rounded-xl bg-violet-500/20 border border-violet-500/30 text-violet-300 text-xs font-medium hover:bg-violet-500/30 transition-colors flex items-center gap-1"
+            title="Format Code (Prettier / Shift+Alt+F)"
+          >
+            ✦ Format
+          </button>
+        )}
+
+        <div className="w-px h-5 bg-white/10 mx-1" />
+
         <button onClick={onSave} disabled={isSaving}
           className={`p-1.5 rounded-lg hover:bg-white/5 transition-colors ${isDirty ? 'text-cyan' : 'text-white/40'}`} title="Save (Ctrl+S)">
           <FiSave size={14} />

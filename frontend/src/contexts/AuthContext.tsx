@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { User } from '../types';
 import { authApi } from '../services/api';
-import { setAccessToken, setCurrentUser, clearAuth } from '../services/tokenStore';
+import { setAccessToken, setCurrentUser, getAccessToken, getCurrentUser, clearAuth } from '../services/tokenStore';
 
 interface AuthContextType {
   user: User | null;
@@ -22,48 +22,66 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(() => getCurrentUser());
+  const [token, setToken] = useState<string | null>(() => getAccessToken());
   const [loading, setLoading] = useState(true);
   const [pending2FA, setPending2FA] = useState<{ tempToken: string; username: string; password: string } | null>(null);
 
   useEffect(() => {
     const restore = async () => {
-      try {
-        const res = await authApi.refresh();
-        setAccessToken(res.token);
-        setCurrentUser(res.user);
-        setToken(res.token);
-        setUser(res.user);
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-      } catch {
-        const legacy = localStorage.getItem('token');
-        if (legacy) {
-          try {
-            setAccessToken(legacy);
-            const me = await authApi.me();
-            setCurrentUser(me);
-            setUser(me);
-            // A successful authenticated request will have planted httpOnly cookies.
-            const res = await authApi.refresh();
-            setAccessToken(res.token);
-            setCurrentUser(res.user);
-            setToken(res.token);
-            setUser(res.user);
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-          } catch {
+      // 1. Check cached session from persistent tokenStore immediately
+      const cachedToken = getAccessToken();
+      const cachedUser = getCurrentUser();
+      if (cachedToken && cachedUser) {
+        setToken(cachedToken);
+        setUser(cachedUser);
+      }
+
+      // 2. If online, verify and update token in background
+      if (navigator.onLine) {
+        try {
+          const res = await authApi.refresh();
+          setAccessToken(res.token);
+          setCurrentUser(res.user);
+          setToken(res.token);
+          setUser(res.user);
+        } catch (err: any) {
+          const status = err.response?.status;
+          if (status === 401 || status === 403) {
             clearAuth();
+            setToken(null);
+            setUser(null);
+          } else {
+            // Keep cached session if request failed due to network error
+            if (cachedToken && cachedUser) {
+              setToken(cachedToken);
+              setUser(cachedUser);
+            }
           }
-        } else {
-          clearAuth();
         }
-      } finally {
-        setLoading(false);
+      }
+
+      setLoading(false);
+    };
+
+    restore();
+
+    // 3. Silently sync session whenever device comes back online
+    const handleOnline = async () => {
+      const current = getAccessToken();
+      if (current) {
+        try {
+          const res = await authApi.refresh();
+          setAccessToken(res.token);
+          setCurrentUser(res.user);
+          setToken(res.token);
+          setUser(res.user);
+        } catch {}
       }
     };
-    restore();
+
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
   }, []);
 
   const login = useCallback(async (username: string, password: string) => {

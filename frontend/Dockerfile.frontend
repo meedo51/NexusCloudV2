@@ -7,6 +7,9 @@ ENV VITE_API_URL=$VITE_API_URL
 ARG VITE_NEXUSURL_API_URL=https://s2u.me/api/public/create
 ENV VITE_NEXUSURL_API_URL=$VITE_NEXUSURL_API_URL
 
+ARG VITE_GOOGLE_CLIENT_ID=""
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+
 COPY package.json ./
 RUN npm config set fetch-timeout 60000 && npm config set fetch-retries 3 && npm install --no-fund --no-audit --prefer-offline
 

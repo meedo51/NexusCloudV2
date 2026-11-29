@@ -4,26 +4,103 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="120x120" href="/nexuscloud-logo-120.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
-    <meta name="description" content="NexusCloud - Modern file management and sharing platform" />
+    
+    <!-- Primary Meta Tags -->
+    <title>NexusCloud - Local-First Cloud Storage & Google Drive Remote Sync</title>
+    <meta name="title" content="NexusCloud - Local-First Cloud Storage & Google Drive Remote Sync" />
+    <meta name="description" content="NexusCloud is a high-performance cloud storage and file management web application. Securely store, organize, edit, and synchronize files between local browser storage (OPFS) and Google Drive." />
+    <meta name="keywords" content="cloud storage, file manager, google drive sync, local-first, opfs, document editor, sovereign cloud" />
+    <meta name="author" content="NexusCloud" />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="NexusCloud - Local-First Cloud Storage & Google Drive Remote Sync" />
+    <meta property="og:description" content="NexusCloud is a high-performance cloud storage and file management application. Store, organize, edit, and synchronize files with Google Drive." />
+    <meta property="og:image" content="/nexuscloud-logo-512.png" />
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:title" content="NexusCloud - Local-First Cloud Storage & Google Drive Remote Sync" />
+    <meta property="twitter:description" content="NexusCloud is a high-performance cloud storage and file management application. Store, organize, edit, and synchronize files with Google Drive." />
+    <meta property="twitter:image" content="/nexuscloud-logo-512.png" />
+
     <meta name="theme-color" content="#00F0FF" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Nexus" />
+    <meta name="apple-mobile-web-app-title" content="NexusCloud" />
     <meta name="application-name" content="NexusCloud" />
     <meta name="msapplication-TileColor" content="#0B0F19" />
-    <meta name="apple-mobile-web-app-orientations" content="any" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <title>NexusCloud</title>
   </head>
   <body class="bg-space text-white antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Semantic Static Fallback for Web Crawlers & Google Review Bots -->
+      <header style="padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <img src="/nexuscloud-logo-120.png" alt="NexusCloud Logo" width="40" height="40" style="border-radius: 8px;" />
+          <span style="font-size: 20px; font-weight: bold; color: #00F0FF;">NexusCloud</span>
+        </div>
+        <nav>
+          <a href="/privacy" style="color: #fff; margin-right: 15px;">Privacy Policy</a>
+          <a href="/terms" style="color: #fff;">Terms of Service</a>
+        </nav>
+      </header>
+
+      <main style="max-width: 900px; margin: 40px auto; padding: 0 20px; font-family: 'Inter', sans-serif;">
+        <h1 style="font-size: 32px; font-weight: 800; margin-bottom: 15px; color: #fff;">
+          NexusCloud — Local-First Cloud Storage & Google Drive Remote Sync
+        </h1>
+
+        <section style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+          <h2 style="font-size: 22px; font-weight: 700; color: #00F0FF; margin-bottom: 12px;">Purpose of the Application</h2>
+          <p style="font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.8); margin-bottom: 12px;">
+            <strong>NexusCloud</strong> is a high-performance cloud storage and productivity web application. The primary purpose of this application is to allow users to securely store, organize, edit, and synchronize files across their local device storage (Origin Private File System) and Google Drive.
+          </p>
+          <p style="font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.8);">
+            When users connect their Google Drive account, NexusCloud acts as a remote sync peer, allowing them to import Google Drive files into their local workspace, export local files to Google Drive, and edit documents in real-time with zero RAM overhead.
+          </p>
+        </section>
+
+        <section style="background: rgba(0,240,255,0.05); border: 1px solid rgba(0,240,255,0.2); border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+          <h2 style="font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 12px;">Why NexusCloud Requests Google Drive Permissions</h2>
+          <p style="font-size: 14px; line-height: 1.6; color: rgba(255,255,255,0.8); margin-bottom: 12px;">
+            NexusCloud requests access to Google Drive scopes exclusively to provide user-requested file management features:
+          </p>
+          <ul style="font-size: 14px; line-height: 1.6; color: rgba(255,255,255,0.8); padding-left: 20px;">
+            <li><strong>File Browsing & Sync:</strong> To list, search, and download user-selected Google Drive files directly into the local workspace.</li>
+            <li><strong>File Export & Creation:</strong> To upload and backup local documents, images, and code files to Google Drive folders.</li>
+            <li><strong>Live Document Editing:</strong> To allow users to open, view, and save text, code, and markdown documents stored in Google Drive.</li>
+            <li><strong>Sharing & Collaboration:</strong> To manage link-sharing permissions and invite collaborators upon user request.</li>
+          </ul>
+          <p style="font-size: 13px; line-height: 1.5; color: rgba(0,240,255,0.9); margin-top: 15px; font-family: monospace;">
+            NexusCloud's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements.
+          </p>
+        </section>
+
+        <section style="margin-bottom: 30px;">
+          <h2 style="font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 12px;">Key Features</h2>
+          <ul style="font-size: 14px; line-height: 1.6; color: rgba(255,255,255,0.7); padding-left: 20px;">
+            <li>Dual-Pane Cloud Commander (Local OPFS vs Google Drive)</li>
+            <li>In-App Syntax-Highlighted Code & Markdown Editor</li>
+            <li>Hardware-Accelerated Video/Audio Media Player & PDF Viewer</li>
+            <li>Zero-Knowledge Client-Side Encrypted Vaults</li>
+            <li>Complete Privacy: No tracking, no data selling, no AI model training on user files</li>
+          </ul>
+        </section>
+      </main>
+
+      <footer style="border-top: 1px solid rgba(255,255,255,0.1); padding: 20px; text-align: center; font-size: 12px; color: rgba(255,255,255,0.4);">
+        <p>© 2026 NexusCloud. All rights reserved. | <a href="/privacy" style="color: #00F0FF;">Privacy Policy</a> | <a href="/terms" style="color: #00F0FF;">Terms of Service</a> | Contact: xuspanel@gmail.com</p>
+      </footer>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

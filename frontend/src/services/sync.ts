@@ -1,4 +1,5 @@
 import { db, getLocalUserId, makeClientId, type CachedFile, type QueuedMutation, type SyncState } from './db';
+import { writeOPFSFile, readOPFSFile, deleteOPFSFile, initStoragePersistence } from './opfs';
 import api from './api';
 
 export interface SyncStatus {
@@ -9,6 +10,28 @@ export interface SyncStatus {
   pendingConflicts: number;
   lastSyncedAt: string | null;
   lastError: string | null;
+  uploadQueuePaused?: boolean;
+}
+
+let uploadQueuePaused = false;
+
+export function pauseUploadQueue(): void {
+  uploadQueuePaused = true;
+  console.warn('[Sync] Dexie offline upload queue paused due to storage quota exhaustion.');
+  setStatus({ uploadQueuePaused: true });
+}
+
+export function resumeUploadQueue(): void {
+  uploadQueuePaused = false;
+  console.info('[Sync] Dexie offline upload queue resumed.');
+  setStatus({ uploadQueuePaused: false });
+  if (navigator.onLine) {
+    syncNow();
+  }
+}
+
+export function isUploadQueuePaused(): boolean {
+  return uploadQueuePaused;
 }
 
 const listeners = new Set<() => void>();
@@ -92,7 +115,13 @@ const mutationHandlers: Record<string, (m: QueuedMutation) => Promise<unknown>> 
   'file.createFolder': (m) =>
     api.post('/files/folder', { name: m.payload.name, parentId: m.payload.parentId ?? null, clientId: m.clientId ?? m.entityId }),
   'file.create': (m) =>
-    api.post('/files/create', { name: m.payload.name, content: m.payload.content ?? '', folderId: m.payload.folderId ?? null, clientId: m.clientId ?? m.entityId }),
+    api.post('/files', {
+      name: m.payload.name,
+      content: m.payload.content ?? '',
+      parentId: m.payload.parentId ?? m.payload.folderId ?? null,
+      folderId: m.payload.parentId ?? m.payload.folderId ?? null,
+      clientId: m.clientId ?? m.entityId,
+    }),
   'file.saveContent': (m) =>
     api.put(`/files/${m.entityId}/content`, { content: m.payload.content ?? '', clientVersion: m.payload.clientVersion }),
   'file.rename': (m) =>
@@ -119,6 +148,14 @@ const mutationHandlers: Record<string, (m: QueuedMutation) => Promise<unknown>> 
       permission: m.payload.permission ?? 'download',
       allowUpload: m.payload.allowUpload ?? false,
     }),
+  'document.create': (m) =>
+    api.post('/documents', m.payload),
+  'document.save': (m) =>
+    api.put(`/documents/${m.entityId}`, m.payload),
+  'canvas.create': (m) =>
+    api.post('/canvas', m.payload),
+  'canvas.save': (m) =>
+    api.put(`/canvas/${m.entityId}`, m.payload),
 };
 
 function applyServerResponse(m: QueuedMutation, response: unknown): Promise<unknown> {
@@ -174,7 +211,7 @@ export async function flushMutations(): Promise<void> {
       });
       if (permanent) {
         const optimisticId = m.clientId || m.entityId;
-        if (optimisticId) await db.files.delete(optimisticId).catch(() => {});
+        if (optimisticId) await db.files.delete(optimisticId).catch(() => { });
       } else if (!isOffline) {
         setStatus({ lastError: err?.response?.data?.error || err.message || 'Sync failed' });
       }
@@ -184,6 +221,10 @@ export async function flushMutations(): Promise<void> {
 }
 
 export async function flushUploads(): Promise<void> {
+  if (uploadQueuePaused) {
+    console.warn('[Sync] Dexie upload queue is paused; skipping upload processing.');
+    return;
+  }
   const uploads = await db.uploadQueue.where('status').anyOf('pending', 'failed').toArray();
   for (const u of uploads) {
     try {
@@ -249,7 +290,9 @@ export async function syncNow(opts: { force?: boolean } = {}): Promise<void> {
   try {
     await flushMutations();
     if (navigator.onLine) {
-      await flushUploads();
+      if (!uploadQueuePaused) {
+        await flushUploads();
+      }
       await pullChanges(opts.force);
     }
   } catch (err: any) {
@@ -340,7 +383,7 @@ export async function resolveConflict(id: string, strategy: 'server' | 'mine'): 
   if (!conflict) return;
   if (strategy === 'server') {
     await db.conflicts.delete(id);
-    if (conflict.clientId) await db.files.delete(conflict.clientId).catch(() => {});
+    if (conflict.clientId) await db.files.delete(conflict.clientId).catch(() => { });
   } else {
     const serverVersion = conflict.serverVersion || 0;
     await db.mutationQueue.add({
@@ -382,15 +425,29 @@ export async function getCachedFile(id: string): Promise<CachedFile | undefined>
   }
 }
 
-export async function cacheFile(file: Partial<CachedFile>): Promise<void> {
+export async function cacheFile(file: Partial<CachedFile>, data?: Blob | string | ArrayBuffer): Promise<void> {
   try {
-    if (file.id) await db.files.put(file as CachedFile);
+    if (file.id) {
+      await db.files.put(file as CachedFile);
+      if (data) {
+        await writeOPFSFile(file.id, data);
+        await db.cachedBlobs.put({
+          fileId: file.id,
+          size: file.size || 0,
+          mimeType: file.mimeType || 'application/octet-stream',
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    }
   } catch {
     // ignore
   }
 }
 
 export function startSyncEngine(): () => void {
+  // Request durable storage permission to prevent eviction under disk pressure
+  initStoragePersistence().catch(() => { });
+
   const online = () => {
     setStatus({ online: true });
     syncNow();

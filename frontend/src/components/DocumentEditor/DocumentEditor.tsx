@@ -1,5 +1,13 @@
-import { useCallback, useRef, useState, useEffect } from 'react';
+import { useCallback, useRef, useState, useEffect, useMemo } from 'react';
 import { useEditor, EditorContent, BubbleMenu } from '@tiptap/react';
+import * as Y from 'yjs';
+import { IndexeddbPersistence } from 'y-indexeddb';
+import { WebsocketProvider } from 'y-websocket';
+import Collaboration from '@tiptap/extension-collaboration';
+import CollaborationCursor from '@tiptap/extension-collaboration-cursor';
+import * as syncProtocol from 'y-protocols/sync';
+import * as encoding from 'lib0/encoding';
+import { useAuth } from '../../contexts/AuthContext';
 import { Color } from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import TaskItem from '@tiptap/extension-task-item';
@@ -20,7 +28,7 @@ import Superscript from '@tiptap/extension-superscript';
 import StarterKit from '@tiptap/starter-kit';
 import { motion } from 'framer-motion';
 import {
-  FiDownload, FiClock, FiSave, FiMenu,
+  FiDownload, FiClock, FiSave, FiMenu, FiZap,
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import DocumentToolbar from './DocumentToolbar';
@@ -33,6 +41,7 @@ import ImageInsertModal from './ImageInsertModal';
 import ImageToolbar from './ImageToolbar';
 import TableProperties from './TableProperties';
 import BackButton from './BackButton';
+import AICopilotModal from './AICopilotModal';
 import { FindReplaceExtension } from '../../extensions/FindReplaceExtension';
 import { FontSizeExtension } from '../../extensions/FontSizeExtension';
 import { ExtendedImage } from '../../extensions/ExtendedImage';
@@ -42,23 +51,70 @@ import type { NexusDocument } from '../../types';
 
 interface DocumentEditorProps {
   document: NexusDocument;
-  onSave: (content: string, meta: { wordCount: number; characterCount: number }) => void;
+  onSave: (content: string, meta: { wordCount: number; characterCount: number; updateVector?: string }) => void;
   onBack: () => void;
 }
 
 export default function DocumentEditor({ document, onSave, onBack }: DocumentEditorProps) {
+  const { user } = useAuth();
   const [showExport, setShowExport] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
   const [showFindReplace, setShowFindReplace] = useState(false);
   const [showImageModal, setShowImageModal] = useState(false);
+  const [showCopilot, setShowCopilot] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [whitePage, setWhitePage] = useState(false);
+  const [collabStatus, setCollabStatus] = useState<'synced' | 'connecting' | 'offline'>('connecting');
+  const [connectedUsers, setConnectedUsers] = useState<number>(1);
+
+  // User cursor color based on username/id
+  const userColors = ['#00F0FF', '#FF6B6B', '#4ADE80', '#A78BFA', '#FBBF24', '#F472B6', '#38BDF8'];
+  const userColor = useMemo(() => {
+    const name = user?.displayName || user?.username || 'NexusUser';
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    return userColors[Math.abs(hash) % userColors.length];
+  }, [user]);
+
+  // 1. Create Yjs Document
+  const ydoc = useMemo(() => new Y.Doc(), [document.id]);
+
+  // 2. Bind Yjs document to local IndexedDB via y-indexeddb
+  // Offline edits are continuously tracked as structural vectors rather than raw text replacements
+  const indexeddbProvider = useMemo(() => {
+    return new IndexeddbPersistence(`nexusdoc-${document.id}`, ydoc);
+  }, [document.id, ydoc]);
+
+  // 3. Bind Yjs document to WebSocket endpoint for real-time collaboration & sync
+  const wsProvider = useMemo(() => {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const host = window.location.host;
+    const wsUrl = `${protocol}//${host}/api/documents-ws`;
+    const token = localStorage.getItem('token') || '';
+
+    const provider = new WebsocketProvider(wsUrl, `nexusdoc-${document.id}`, ydoc, {
+      params: token ? { token, docId: document.id } : { docId: document.id },
+      connect: typeof navigator !== 'undefined' ? navigator.onLine : true,
+    });
+
+    return provider;
+  }, [document.id, ydoc]);
 
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
-        history: { depth: 100 },
+        history: false, // Replaced by Yjs Collaboration extension
         heading: { levels: [1, 2, 3, 4, 5, 6] },
+      }),
+      Collaboration.configure({
+        document: ydoc,
+      }),
+      CollaborationCursor.configure({
+        provider: wsProvider,
+        user: {
+          name: user?.displayName || user?.username || 'Collaborator',
+          color: userColor,
+        },
       }),
       Underline,
       Link.configure({ openOnClick: false, HTMLAttributes: { class: 'text-cyan underline' } }),
@@ -81,7 +137,6 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
       Superscript,
       FindReplaceExtension,
     ],
-    content: document.content || '<p></p>',
     editorProps: {
       attributes: {
         class: 'prose prose-invert max-w-none focus:outline-none min-h-[600px] px-10 py-8',
@@ -89,12 +144,99 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
     },
   });
 
-  // Sync editor content when document changes (supports async loaders)
+  // 4. When Service Worker or browser detects network restoration, flush pending IndexedDB vectors to WebSocket
   useEffect(() => {
-    if (editor && document.content && document.content !== editor.getHTML()) {
-      editor.commands.setContent(document.content);
+    const flushPendingVectors = () => {
+      console.log('[Yjs Sync] Network restored: reconnecting and flushing pending IndexedDB vectors...');
+      if (!wsProvider.wsconnected) {
+        wsProvider.connect();
+      }
+      if (wsProvider.ws && wsProvider.ws.readyState === WebSocket.OPEN) {
+        const encoder = encoding.createEncoder();
+        encoding.writeVarUint(encoder, 0); // messageSync
+        syncProtocol.writeSyncStep1(encoder, ydoc);
+        wsProvider.ws.send(encoding.toUint8Array(encoder));
+      }
+    };
+
+    const handleSWMessage = (event: MessageEvent) => {
+      if (
+        event.data?.type === 'NETWORK_RESTORED' ||
+        event.data?.type === 'YJS_SYNC_FLUSH' ||
+        event.data?.type === 'BACKGROUND_SYNC'
+      ) {
+        flushPendingVectors();
+      }
+    };
+
+    window.addEventListener('online', flushPendingVectors);
+    navigator.serviceWorker?.addEventListener('message', handleSWMessage);
+
+    return () => {
+      window.removeEventListener('online', flushPendingVectors);
+      navigator.serviceWorker?.removeEventListener('message', handleSWMessage);
+    };
+  }, [wsProvider, ydoc]);
+
+  // 5. Track connection status and awareness
+  useEffect(() => {
+    const onStatus = (event: { status: 'connected' | 'connecting' | 'disconnected' }) => {
+      if (event.status === 'connected') setCollabStatus('synced');
+      else if (event.status === 'connecting') setCollabStatus('connecting');
+      else setCollabStatus('offline');
+    };
+
+    const onAwarenessChange = () => {
+      const states = wsProvider.awareness.getStates();
+      setConnectedUsers(Math.max(1, states.size));
+    };
+
+    wsProvider.on('status', onStatus);
+    wsProvider.awareness.on('change', onAwarenessChange);
+
+    return () => {
+      wsProvider.off('status', onStatus);
+      wsProvider.awareness.off('change', onAwarenessChange);
+    };
+  }, [wsProvider]);
+
+  // 6. Seed initial content if local Y.Doc is completely empty and document.content is present
+  useEffect(() => {
+    let isMounted = true;
+    indexeddbProvider.whenSynced.then(() => {
+      if (!isMounted) return;
+      const fragment = ydoc.getXmlFragment('default');
+      if (fragment.length === 0 && document.content && editor) {
+        editor.commands.setContent(document.content);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [indexeddbProvider, ydoc, document.content, editor]);
+
+  // 7. Cleanup providers on unmount
+  useEffect(() => {
+    return () => {
+      indexeddbProvider.destroy();
+      wsProvider.destroy();
+      ydoc.destroy();
+    };
+  }, [indexeddbProvider, wsProvider, ydoc]);
+
+  // Helper to serialize current Yjs update vector as base64
+  const getUpdateVectorBase64 = useCallback(() => {
+    try {
+      const state = Y.encodeStateAsUpdate(ydoc);
+      let binary = '';
+      for (let i = 0; i < state.byteLength; i++) {
+        binary += String.fromCharCode(state[i]);
+      }
+      return btoa(binary);
+    } catch {
+      return undefined;
     }
-  }, [editor, document.content]);
+  }, [ydoc]);
 
   // Toggle white-page class on outer wrapper
   useEffect(() => {
@@ -123,6 +265,7 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
           const meta = {
             wordCount: ed.storage.characterCount?.words?.() || 0,
             characterCount: ed.storage.characterCount?.characters?.() || 0,
+            updateVector: getUpdateVectorBase64(),
           };
           setIsSaving(true);
           Promise.resolve(onSaveRef.current(content, meta)).finally(() => setIsSaving(false));
@@ -136,7 +279,7 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [getUpdateVectorBase64]);
 
   useAutoSave({
     editor,
@@ -144,7 +287,7 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
     onSave: async (content, meta) => {
       setIsSaving(true);
       try {
-        await onSave(content, meta);
+        await onSave(content, { ...meta, updateVector: getUpdateVectorBase64() });
       } finally {
         setIsSaving(false);
       }
@@ -240,6 +383,15 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
         </div>
         <motion.button
           whileHover={{ scale: 1.05 }}
+          onClick={() => setShowCopilot(true)}
+          className="glass rounded-2xl px-3 py-2 text-sm flex items-center gap-1.5 border border-cyan/30 text-cyan bg-cyan/10 hover:bg-cyan/20 transition-all font-medium shadow-sm"
+          title="NexusDocs AI Copilot"
+        >
+          <FiZap size={14} className="text-cyan animate-pulse" />
+          <span className="hidden sm:inline">AI Copilot</span>
+        </motion.button>
+        <motion.button
+          whileHover={{ scale: 1.05 }}
           onClick={() => setShowSidebar(!showSidebar)}
           className={`glass rounded-2xl px-3 py-2 text-sm flex items-center gap-2 border transition-all ${
             showSidebar
@@ -317,7 +469,13 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
       </div>
 
       {/* Status bar */}
-      <StatusBar editor={editor} version={document.version} whitePage={whitePage} />
+      <StatusBar
+        editor={editor}
+        version={document.version}
+        whitePage={whitePage}
+        collabStatus={collabStatus}
+        connectedUsers={connectedUsers}
+      />
 
       {/* Find/Replace dialog */}
       <FindReplaceDialog
@@ -331,6 +489,24 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
         isOpen={showImageModal}
         onClose={() => setShowImageModal(false)}
         onInsert={handleInsertImage}
+      />
+
+      {/* AI Copilot Modal */}
+      <AICopilotModal
+        isOpen={showCopilot}
+        onClose={() => setShowCopilot(false)}
+        selectedText={editor.state.doc.textBetween(
+          editor.state.selection.from,
+          editor.state.selection.to,
+          ' '
+        ) || editor.getText()}
+        onApply={(replacement) => {
+          if (!editor.state.selection.empty) {
+            editor.commands.insertContent(replacement);
+          } else {
+            editor.commands.setContent(replacement);
+          }
+        }}
       />
 
       {/* Export dialog */}

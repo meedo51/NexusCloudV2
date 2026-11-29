@@ -18,6 +18,10 @@ import DetailsDialog from '../components/DetailsDialog';
 import MoveDialog from '../components/MoveDialog';
 import Breadcrumbs from '../components/Breadcrumbs';
 import PullToRefresh from '../components/PullToRefresh';
+import GoogleDriveModal from '../components/GoogleDriveModal';
+import StorageCapacityIndicator from '../components/StorageCapacityIndicator';
+import { useStorageQuota } from '../hooks/useStorageQuota';
+import SearchBar from '../components/SearchBar';
 import toast from 'react-hot-toast';
 
 export default function Dashboard() {
@@ -44,9 +48,11 @@ export default function Dashboard() {
   const [showBatchZip, setShowBatchZip] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
   const [showBatchMove, setShowBatchMove] = useState(false);
+  const [showGoogleDrive, setShowGoogleDrive] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [selRect, setSelRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const [favIds, setFavIds] = useState<Set<string>>(new Set());
+  const { isWarning: isStorageWarning } = useStorageQuota(20_000);
 
   const copiedIds = useRef<Set<string>>(new Set());
   const containerRef = useRef<HTMLDivElement>(null);
@@ -54,26 +60,42 @@ export default function Dashboard() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const loadFiles = useCallback(async () => {
-    setLoading(true);
+    // 1. Instant 0ms local-first load from Dexie / OPFS metadata
     try {
-      const params: any = {};
-      if (folderId) params.folderId = folderId;
-      if (search) params.search = search;
-      if (typeFilter) params.type = typeFilter;
-      const [data, favEntries] = await Promise.all([
-        filesApi.list(params),
-        filesApi.favorites(),
-      ]);
-      setFiles(data);
-      setFavIds(new Set(favEntries.map(f => f.itemId)));
-    } catch (err: any) {
-      if (!navigator.onLine || !err?.response) {
-        const cached = await getCachedFiles(folderId);
-        const localSearch = search ? cached.filter(f => (f.name + f.originalName).toLowerCase().includes(search.toLowerCase())) : cached;
-        const localType = typeFilter ? localSearch.filter(f => f.mimeType.startsWith(typeFilter)) : localSearch;
-        setFiles(localType);
-      } else {
-        toast.error('Failed to load files');
+      const cached = await getCachedFiles(folderId);
+      const localSearch = search ? cached.filter(f => (f.name + f.originalName).toLowerCase().includes(search.toLowerCase())) : cached;
+      const localType = typeFilter ? localSearch.filter(f => f.mimeType.startsWith(typeFilter)) : localSearch;
+      setFiles(localType);
+      setLoading(false);
+    } catch {}
+
+    // 2. Background cloud synchronization if online
+    if (navigator.onLine) {
+      try {
+        const params: any = {};
+        if (folderId) params.folderId = folderId;
+        if (search) params.search = search;
+        if (typeFilter) params.type = typeFilter;
+        const [data, favEntries] = await Promise.all([
+          filesApi.list(params),
+          filesApi.favorites().catch(() => []),
+        ]);
+
+        // Merge local/OPFS cached files not yet synced to server
+        const localCached = await getCachedFiles(folderId);
+        const serverIds = new Set(data.map(d => d.id));
+        const localOnly = localCached.filter(f => !serverIds.has(f.id));
+        const merged = [...data, ...localOnly];
+
+        const filtered = search ? merged.filter(f => (f.name + (f.originalName || '')).toLowerCase().includes(search.toLowerCase())) : merged;
+        const typeFiltered = typeFilter ? filtered.filter(f => f.mimeType?.startsWith(typeFilter)) : filtered;
+
+        setFiles(typeFiltered);
+        setFavIds(new Set(favEntries.map(f => f.itemId)));
+      } catch (err: any) {
+        if (err?.response && navigator.onLine) {
+          toast.error('Failed to sync files from server');
+        }
       }
     }
     setLoading(false);
@@ -124,10 +146,14 @@ export default function Dashboard() {
     }
   };
 
-  const createFile = async () => {
+  const createFile = async (overrideParentId?: string | null) => {
     if (!newFileName.trim()) return;
+    const parentId = overrideParentId !== undefined ? overrideParentId : (folderId || null);
+    const payload = { name: newFileName.trim(), parentId };
+    console.log('Create file payload:', payload);
+    console.log(payload);
     try {
-      const rec = await offline.createFile(newFileName.trim(), newFileContent, folderId);
+      const rec = await offline.createFile(payload.name, newFileContent, payload.parentId);
       toast.success(rec.pending ? 'File created (pending sync)' : 'File created');
       setNewFileName('');
       setNewFileContent('');
@@ -289,7 +315,9 @@ export default function Dashboard() {
       }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'n') {
         e.preventDefault();
-        navigate('/editor');
+        setShowNewFileInput(true);
+        setShowNewFolderInput(false);
+        setShowUpload(false);
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
@@ -456,11 +484,26 @@ export default function Dashboard() {
             <FiFolderPlus size={18} />
           </button>
           <button
-            onClick={() => navigate('/editor')}
+            onClick={() => { setShowNewFileInput(!showNewFileInput); setShowNewFolderInput(false); setShowUpload(false); }}
             className="p-2 rounded-xl glass hover:bg-white/5 transition-colors text-cyan"
             title="New file (Ctrl+N)"
           >
             <FiFilePlus size={18} />
+          </button>
+          <button
+            onClick={() => setShowGoogleDrive(true)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl glass hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/90 hover:text-white transition-all shadow-sm"
+            title="Google Drive Remote Peer (Direct OPFS Stream)"
+          >
+            <svg className="w-3.5 h-3.5" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+              <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+              <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/>
+              <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
+              <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.25z" fill="#00832d"/>
+              <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.25z" fill="#2684fc"/>
+              <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+            </svg>
+            <span className="hidden sm:inline">Google Drive</span>
           </button>
           <button
             onClick={() => { setShowUpload(!showUpload); setShowNewFolderInput(false); setShowNewFileInput(false); }}
@@ -471,6 +514,10 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      {isStorageWarning && (
+        <StorageCapacityIndicator className="mb-2" />
+      )}
 
       {selectionMode && selectedIds.size > 0 && (
         <motion.div
@@ -515,21 +562,17 @@ export default function Dashboard() {
       )}
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={16} />
-          <input
-            ref={searchInputRef}
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && search.trim()) {
-                navigate(`/search?q=${encodeURIComponent(search.trim())}${typeFilter ? `&type=${typeFilter}` : ''}`);
-              }
-            }}
-            placeholder="Search files... (Ctrl+F, Enter to search)"
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/20 outline-none focus:border-cyan/30 transition-colors"
-          />
-        </div>
+        <SearchBar
+          inputRef={searchInputRef}
+          value={search}
+          onChange={setSearch}
+          typeFilter={typeFilter}
+          placeholder="Search files & document contents... (Ctrl+F, Enter for all)"
+          className="flex-1"
+          onEnter={(q) => {
+            navigate(`/search?q=${encodeURIComponent(q)}${typeFilter ? `&type=${typeFilter}` : ''}`);
+          }}
+        />
         <div className="flex gap-2 overflow-x-auto pb-1">
           {fileTypes.map(ft => (
             <button
@@ -600,8 +643,13 @@ export default function Dashboard() {
                 className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/30 outline-none focus:border-cyan/30 transition-colors resize-none font-mono"
               />
               <div className="flex gap-2">
-                <button onClick={createFile} className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space text-sm font-semibold">
-                  Create File
+                <button
+                  onClick={() => createFile()}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space text-sm font-semibold"
+                  title="Create"
+                  aria-label="Create"
+                >
+                  Create
                 </button>
                 <button onClick={() => setShowNewFileInput(false)} className="px-3 py-2 rounded-xl text-white/40 hover:text-white text-sm">
                   Cancel
@@ -785,6 +833,12 @@ export default function Dashboard() {
           batchIds={Array.from(selectedIds)}
         />
       )}
+
+      <GoogleDriveModal
+        isOpen={showGoogleDrive}
+        onClose={() => setShowGoogleDrive(false)}
+        onImportComplete={loadFiles}
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 
 interface PWAContextValue {
@@ -19,20 +19,56 @@ export function PWAProvider({ children }: { children: ReactNode }) {
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [offlineReady, setOfflineReady] = useState(false);
   const [canInstall, setCanInstall] = useState(false);
+  const updateSWRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
 
   const updateSW = useCallback(async (reloadPage = true) => {
-    const res = await registerSW({ immediate: true });
-    if (reloadPage) res(true);
+    if (reloadPage) {
+      if (updateSWRef.current) {
+        try {
+          await updateSWRef.current(true);
+        } catch {}
+      }
+
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg?.waiting) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+        } catch {}
+      }
+
+      window.location.reload();
+    } else {
+      setNeedsRefresh(false);
+    }
   }, []);
 
   useEffect(() => {
-    registerSW({
+    const updateFn = registerSW({
       immediate: true,
       onOfflineReady: () => setOfflineReady(true),
       onNeedRefresh: () => setNeedsRefresh(true),
-      onRegisteredSW: () => {},
+      onRegisteredSW: (_swUrl, registration) => {
+        if (registration) {
+          setInterval(() => {
+            registration.update().catch(() => {});
+          }, 60 * 60 * 1000);
+        }
+      },
       onRegisterError: () => {},
     });
+
+    updateSWRef.current = updateFn;
+
+    let refreshing = false;
+    const handleControllerChange = () => {
+      if (!refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    };
+    navigator.serviceWorker?.addEventListener('controllerchange', handleControllerChange);
 
     const handleOnline = () => setOnline(true);
     const handleOffline = () => setOnline(false);
@@ -54,6 +90,7 @@ export function PWAProvider({ children }: { children: ReactNode }) {
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
+      navigator.serviceWorker?.removeEventListener('controllerchange', handleControllerChange);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);

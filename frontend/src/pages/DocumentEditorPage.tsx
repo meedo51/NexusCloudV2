@@ -7,6 +7,10 @@ import TemplateGallery from '../components/DocumentEditor/TemplateGallery';
 import { documentsApi } from '../services/api';
 import type { NexusDocument, DocumentTemplate } from '../types';
 
+import { db } from '../services/db';
+import { writeOPFSFile, readOPFSText } from '../services/opfs';
+import { enqueueMutation, syncNow } from '../services/sync';
+
 export default function DocumentEditorPage() {
   const { docId } = useParams<{ docId?: string }>();
   const navigate = useNavigate();
@@ -15,13 +19,61 @@ export default function DocumentEditorPage() {
   const [showGallery, setShowGallery] = useState(!docId);
 
   useEffect(() => {
-    if (docId) {
-      setLoading(true);
-      documentsApi.get(docId)
-        .then(setDocument)
-        .catch(() => toast.error('Failed to load document'))
-        .finally(() => setLoading(false));
-    }
+    if (!docId) return;
+    setLoading(true);
+
+    const loadDoc = async () => {
+      // 1. Check local Dexie / OPFS
+      try {
+        const localDoc = await db.offlineDocuments.get(docId);
+        const opfsText = await readOPFSText(`doc_${docId}`);
+        if (localDoc) {
+          setDocument({
+            id: localDoc.id,
+            name: localDoc.title,
+            content: opfsText || localDoc.content || '',
+            ownerId: '',
+            folderId: null,
+            templateId: null,
+            wordCount: 0,
+            characterCount: 0,
+            version: 1,
+            isLocked: false,
+            lockedBy: null,
+            createdAt: localDoc.updatedAt,
+            updatedAt: localDoc.updatedAt,
+          });
+          setLoading(false);
+        }
+      } catch {}
+
+      // 2. If online, fetch fresh copy
+      if (navigator.onLine) {
+        try {
+          const remoteDoc = await documentsApi.get(docId);
+          setDocument(remoteDoc);
+          await db.offlineDocuments.put({
+            id: remoteDoc.id,
+            title: remoteDoc.name,
+            content: remoteDoc.content,
+            updatedAt: remoteDoc.updatedAt,
+          });
+          await writeOPFSFile(`doc_${remoteDoc.id}`, remoteDoc.content || '');
+        } catch {
+          if (!navigator.onLine) {
+            // Keep local
+          } else {
+            toast.error('Failed to load document from server');
+          }
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        setLoading(false);
+      }
+    };
+
+    loadDoc();
   }, [docId]);
 
   const handleCreate = useCallback(async (template: DocumentTemplate) => {
@@ -33,6 +85,13 @@ export default function DocumentEditorPage() {
         content: template.content,
         templateId: template.id,
       });
+      await db.offlineDocuments.put({
+        id: doc.id,
+        title: doc.name,
+        content: doc.content,
+        updatedAt: doc.updatedAt,
+      });
+      await writeOPFSFile(`doc_${doc.id}`, doc.content || '');
       setDocument(doc);
     } catch {
       toast.error('Failed to create document');
@@ -42,13 +101,33 @@ export default function DocumentEditorPage() {
     }
   }, [navigate]);
 
-  const handleSave = useCallback(async (content: string, meta: { wordCount: number; characterCount: number }) => {
+  const handleSave = useCallback(async (content: string, meta: { wordCount: number; characterCount: number; updateVector?: string }) => {
     if (!document) return;
+    const now = new Date().toISOString();
+
+    // 1. Save to local Dexie & OPFS immediately
     try {
-      const updated = await documentsApi.update(document.id, { content, ...meta });
-      setDocument(updated);
-    } catch {
-      // silent fail - auto-save
+      await db.offlineDocuments.put({
+        id: document.id,
+        title: document.name,
+        content,
+        updatedAt: now,
+      });
+      await writeOPFSFile(`doc_${document.id}`, content);
+    } catch {}
+
+    // 2. Queue / send to cloud
+    if (navigator.onLine) {
+      try {
+        const updated = await documentsApi.update(document.id, { content, ...meta });
+        setDocument(updated);
+      } catch {
+        enqueueMutation({ type: 'document.save', entityId: document.id, payload: { content, ...meta } });
+        syncNow();
+      }
+    } else {
+      enqueueMutation({ type: 'document.save', entityId: document.id, payload: { content, ...meta } });
+      syncNow();
     }
   }, [document]);
 

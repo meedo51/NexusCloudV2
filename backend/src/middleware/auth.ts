@@ -20,7 +20,14 @@ declare global {
 
 export function authenticateToken(req: Request, res: Response, next: NextFunction): void {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  let token = authHeader && authHeader.split(' ')[1];
+
+  // If Authorization header is undefined, check query string for token
+  if (!token && req.query?.token) {
+    token = Array.isArray(req.query.token)
+      ? String(req.query.token[0])
+      : String(req.query.token);
+  }
 
   if (!token) {
     res.status(401).json({ error: 'Authentication required' });
@@ -38,20 +45,26 @@ export function authenticateToken(req: Request, res: Response, next: NextFunctio
     }
     next();
   } catch {
-    res.status(403).json({ error: 'Invalid or expired token' });
+    res.status(401).json({ error: 'Invalid or expired token' });
   }
 }
 
+export const requireAuth = authenticateToken;
+export const verifyToken = authenticateToken;
+
 export function generateToken(payload: JwtPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_ACCESS_EXPIRES_IN as any });
+  const { exp, iat, ...clean } = payload as any;
+  return jwt.sign(clean, JWT_SECRET, { expiresIn: JWT_ACCESS_EXPIRES_IN as any });
 }
 
 export function generateRefreshToken(payload: JwtPayload): string {
-  return jwt.sign({ ...payload, type: 'refresh', jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN as any });
+  const { exp, iat, ...clean } = payload as any;
+  return jwt.sign({ ...clean, type: 'refresh', jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN as any });
 }
 
 export function setAuthCookies(res: Response, payload: JwtPayload): void {
-  const refreshToken = generateRefreshToken(payload);
+  const { exp, iat, ...clean } = payload as any;
+  const refreshToken = generateRefreshToken(clean);
   const csrfToken = crypto.randomBytes(32).toString('hex');
   const cookieBase = {
     secure: COOKIE_SECURE,

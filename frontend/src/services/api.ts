@@ -1,5 +1,5 @@
 import axios, { AxiosProgressEvent, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
-import { setAccessToken, getAccessToken, clearAuth, getCsrfToken } from './tokenStore';
+import { setAccessToken, getAccessToken, setCurrentUser, clearAuth, getCsrfToken } from './tokenStore';
 import {
   AuthResponse, FileItem, ShareLink, ShareAccessResponse, FileContent,
   QuotaInfo, FavoriteEntry, BreadcrumbItem, FileVersion, ActivityLogEntry,
@@ -8,6 +8,10 @@ import {
   DocumentVersion, DocumentTemplate, AdminStats, AdminUserListResponse,
   AdminFileListResponse, AdminDocumentListResponse, AdminSettings,
   AdminLogListResponse, SystemHealth, UserPublic, FileTypeConfig,
+  MediaPlaylist, MediaPlaylistItem, VideoBookmark, CanvasDocument,
+  KanbanBoard, KanbanColumn, KanbanCard, FileAnnotation, AnnotationReply,
+  AIConversation, AIMessage, EncryptedVault, VaultItem,
+  AutomationRule, AutomationLog, SystemBackup, AppPassword,
 } from '../types';
 
 const api = axios.create({
@@ -30,31 +34,60 @@ let refreshPromise: Promise<boolean> | null = null;
 
 function tryRefresh(): Promise<boolean> {
   if (!refreshPromise) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return Promise.resolve(true);
+    }
     refreshPromise = axios
       .post('/api/auth/refresh', {}, {
         headers: { 'X-CSRF-Token': getCsrfToken() },
         withCredentials: true,
       })
-      .then((r) => { setAccessToken(r.data.token as string); return true; })
-      .catch(() => { clearAuth(); return false; })
+      .then((r) => {
+        if (r.data?.token) setAccessToken(r.data.token as string);
+        if (r.data?.user) setCurrentUser(r.data.user);
+        return true;
+      })
+      .catch((err) => {
+        const status = err.response?.status;
+        if (status === 401 || status === 403) {
+          clearAuth();
+          return false;
+        }
+        // Network errors or offline shouldn't clear the cached session
+        return true;
+      })
       .finally(() => { refreshPromise = null; });
   }
   return refreshPromise;
 }
 
 function handleAuthFailure(config: InternalAxiosRequestConfig): Promise<unknown> | void {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return;
+  }
   const cfg = config as unknown as RetriableConfig;
-  if (!cfg._retry && getCsrfToken()) {
+  if (!cfg._retry) {
     cfg._retry = true;
     return tryRefresh().then((ok) => {
-      if (ok) return api(cfg);
+      if (ok) {
+        const token = getAccessToken();
+        if (token) {
+          cfg.headers = cfg.headers || {};
+          cfg.headers.Authorization = `Bearer ${token}`;
+        }
+        return api(cfg);
+      }
       clearAuth();
-      if (window.location.pathname !== '/login') window.location.href = '/login';
+      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
       throw new Error('Session expired');
     });
   }
   clearAuth();
-  if (window.location.pathname !== '/login') window.location.href = '/login';
+  if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    window.location.href = '/login';
+  }
 }
 
 api.interceptors.response.use(
@@ -62,7 +95,7 @@ api.interceptors.response.use(
   async (err) => {
     const status = err.response?.status;
     const errorMsg = err.response?.data?.error;
-    if (status === 401 || (status === 403 && errorMsg === 'Invalid or expired token')) {
+    if (status === 401 || (status === 403 && (errorMsg === 'Invalid or expired token' || !errorMsg))) {
       if (!err.config) return Promise.reject(err);
       try {
         const handled = handleAuthFailure(err.config);
@@ -97,6 +130,7 @@ export const authApi = {
 };
 
 export const filesApi = {
+  getAllowedTypes: () => api.get<FileTypeConfig[]>('/files/allowed-types').then(r => r.data),
   list: (params?: { folderId?: string; search?: string; type?: string; sortBy?: string; sortOrder?: string }) =>
     api.get<FileItem[]>('/files', { params }).then(r => r.data),
   upload: (file: File, folderId?: string, onProgress?: (pct: number) => void) => {
@@ -112,8 +146,8 @@ export const filesApi = {
   },
   createFolder: (name: string, parentId?: string) =>
     api.post<FileItem>('/files/folder', { name, parentId }).then(r => r.data),
-  createFile: (name: string, content: string, folderId?: string) =>
-    api.post<FileItem>('/files/create', { name, content, folderId }).then(r => r.data),
+  createFile: (name: string, content: string, parentId?: string | null) =>
+    api.post<FileItem>('/files', { name, content, parentId: parentId ?? null, folderId: parentId ?? null }).then(r => r.data),
   rename: (id: string, name: string) =>
     api.put<FileItem>(`/files/${id}/rename`, { name }).then(r => r.data),
   delete: (id: string) =>
@@ -253,6 +287,12 @@ export const webdavApi = {
   info: () => plainApi.get<WebDAVInfo>('/webdav/info').then(r => r.data),
 };
 
+export const appPasswordsApi = {
+  list: () => api.get<AppPassword[]>('/auth/app-passwords').then(r => r.data),
+  create: (data: { label: string; token: string }) => api.post<AppPassword>('/auth/app-passwords', data).then(r => r.data),
+  revoke: (id: string) => api.delete<{ message: string }>(`/auth/app-passwords/${id}`).then(r => r.data),
+};
+
 export const searchApi = {
   search: (q: string, type?: string, page?: number, limit?: number) =>
     api.get<SearchResponse>('/search', { params: { q, type, page, limit } }).then(r => r.data),
@@ -270,7 +310,7 @@ export const documentsApi = {
   create: (data: { name?: string; content?: string; templateId?: string; folderId?: string }) =>
     api.post<NexusDocument>('/documents', data).then(r => r.data),
   get: (id: string) => api.get<NexusDocument>(`/documents/${id}`).then(r => r.data),
-  update: (id: string, data: { content?: string; name?: string; wordCount?: number; characterCount?: number }) =>
+  update: (id: string, data: { content?: string; name?: string; wordCount?: number; characterCount?: number; updateVector?: string }) =>
     api.put<NexusDocument>(`/documents/${id}`, data).then(r => r.data),
   delete: (id: string) => api.delete(`/documents/${id}`).then(r => r.data),
   versions: (id: string) => api.get<DocumentVersion[]>(`/documents/${id}/versions`).then(r => r.data),
@@ -282,22 +322,24 @@ export const documentsApi = {
 };
 
 export const shareApi = {
-  create: (fileId: string, password?: string, expiresInDays?: number, permission?: string, allowUpload?: boolean) =>
-    api.post<ShareLink>('/share', { fileId, password, expiresInDays, permission, allowUpload }).then(r => r.data),
-  list: () => api.get<ShareLink[]>('/share/my').then(r => r.data),
-  delete: (id: string) => api.delete(`/share/${id}`).then(r => r.data),
+  create: (fileId: string, password?: string, expiresInDays?: number | null, permission?: string, allowUpload?: boolean, customLogo?: string, customTitle?: string, customTheme?: string, maxDownloads?: number, watermarkEnabled?: boolean, neverExpire?: boolean, expiresAt?: string | null) =>
+    api.post<ShareLink>('/shares', { fileId, password, expiresInDays, permission, allowUpload, customLogo, customTitle, customTheme, maxDownloads, watermarkEnabled, neverExpire, expiresAt }).then(r => r.data),
+  update: (id: string, data: Partial<ShareLink> & { password?: string; expiresInDays?: number | null; neverExpire?: boolean; expiresAt?: string | null }) =>
+    api.put<ShareLink>(`/shares/${id}`, data).then(r => r.data),
+  list: () => api.get<ShareLink[]>('/shares/my').then(r => r.data),
+  delete: (id: string) => api.delete(`/shares/${id}`).then(r => r.data),
   access: (token: string, password?: string) =>
-    publicApi.get<ShareAccessResponse>(`/share/access/${token}`, { params: { password } }).then(r => r.data),
+    publicApi.get<ShareAccessResponse>(`/shares/access/${token}`, { params: { password } }).then(r => r.data),
   accessFolder: (token: string, password?: string, folderId?: string) =>
-    publicApi.get<{ permission: string; allowUpload: boolean; files: any[] }>(`/share/access/${token}/files`, { params: { password, folderId } }).then(r => r.data),
+    publicApi.get<{ permission: string; allowUpload: boolean; files: any[] }>(`/shares/access/${token}/files`, { params: { password, folderId } }).then(r => r.data),
   download: (token: string, password?: string) =>
-    publicApi.get(`/share/download/${token}`, { params: { password }, responseType: 'blob' }).then(r => r.data),
+    publicApi.get(`/shares/download/${token}`, { params: { password }, responseType: 'blob' }).then(r => r.data),
   downloadFile: (token: string, fileId: string, password?: string) =>
-    publicApi.get(`/share/download/${token}/file/${fileId}`, { params: { password }, responseType: 'blob' }).then(r => r.data),
+    publicApi.get(`/shares/download/${token}/file/${fileId}`, { params: { password }, responseType: 'blob' }).then(r => r.data),
   upload: (token: string, file: File, password?: string) => {
     const form = new FormData();
     form.append('file', file);
-    return publicApi.post(`/share/upload/${token}`, form, {
+    return publicApi.post(`/shares/upload/${token}`, form, {
       params: { password },
       headers: { 'Content-Type': 'multipart/form-data' },
     }).then(r => r.data);
@@ -363,6 +405,110 @@ export const adminApi = {
     api.post<FileTypeConfig[]>('/admin/file-types/bulk', data).then(r => r.data),
 };
 
+export const mediaApi = {
+  getPlaylists: () => api.get<MediaPlaylist[]>('/media/playlists').then(r => r.data),
+  createPlaylist: (name: string, description?: string) =>
+    api.post<MediaPlaylist>('/media/playlists', { name, description }).then(r => r.data),
+  getPlaylist: (id: string) => api.get<MediaPlaylist>(`/media/playlists/${id}`).then(r => r.data),
+  updatePlaylist: (id: string, data: { name?: string; description?: string }) =>
+    api.put<MediaPlaylist>(`/media/playlists/${id}`, data).then(r => r.data),
+  deletePlaylist: (id: string) => api.delete(`/media/playlists/${id}`).then(r => r.data),
+  addItem: (playlistId: string, fileId: string) =>
+    api.post<MediaPlaylistItem>(`/media/playlists/${playlistId}/items`, { fileId }).then(r => r.data),
+  removeItem: (playlistId: string, itemId: string) =>
+    api.delete(`/media/playlists/${playlistId}/items/${itemId}`).then(r => r.data),
+  getBookmarks: (fileId: string) => api.get<VideoBookmark[]>(`/media/bookmarks/${fileId}`).then(r => r.data),
+  createBookmark: (fileId: string, data: { timestamp: number; label?: string }) =>
+    api.post<VideoBookmark>(`/media/bookmarks/${fileId}`, data).then(r => r.data),
+  deleteBookmark: (id: string) => api.delete(`/media/bookmarks/${id}`).then(r => r.data),
+  getLibrary: (type: 'audio' | 'video' | 'image' = 'audio') =>
+    api.get<FileItem[]>('/media/library', { params: { type } }).then(r => r.data),
+};
+
+export const canvasApi = {
+  list: () => api.get<CanvasDocument[]>('/canvas').then(r => r.data),
+  create: (data: { name: string; elements?: any[]; appState?: any; fileId?: string }) =>
+    api.post<CanvasDocument>('/canvas', data).then(r => r.data),
+  get: (id: string) => api.get<CanvasDocument>(`/canvas/${id}`).then(r => r.data),
+  update: (id: string, data: { name?: string; elements?: any[]; appState?: any }) =>
+    api.put<CanvasDocument>(`/canvas/${id}`, data).then(r => r.data),
+  delete: (id: string) => api.delete(`/canvas/${id}`).then(r => r.data),
+};
+
+export const teamsApi = {
+  getBoards: (workspaceId?: string) =>
+    api.get<KanbanBoard[]>('/teams/boards', { params: { workspaceId } }).then(r => r.data),
+  createBoard: (data: { title: string; description?: string; workspaceId?: string }) =>
+    api.post<KanbanBoard>('/teams/boards', data).then(r => r.data),
+  getBoard: (id: string) => api.get<KanbanBoard>(`/teams/boards/${id}`).then(r => r.data),
+  updateBoard: (id: string, data: { title?: string; description?: string }) =>
+    api.put<KanbanBoard>(`/teams/boards/${id}`, data).then(r => r.data),
+  deleteBoard: (id: string) => api.delete(`/teams/boards/${id}`).then(r => r.data),
+  createColumn: (boardId: string, data: { title: string; color?: string }) =>
+    api.post<KanbanColumn>(`/teams/boards/${boardId}/columns`, data).then(r => r.data),
+  deleteColumn: (id: string) => api.delete(`/teams/columns/${id}`).then(r => r.data),
+  createCard: (boardId: string, data: Partial<KanbanCard>) =>
+    api.post<KanbanCard>(`/teams/boards/${boardId}/cards`, data).then(r => r.data),
+  updateCard: (id: string, data: Partial<KanbanCard>) =>
+    api.put<KanbanCard>(`/teams/cards/${id}`, data).then(r => r.data),
+  deleteCard: (id: string) => api.delete(`/teams/cards/${id}`).then(r => r.data),
+};
+
+export const annotationsApi = {
+  getByFile: (fileId: string) => api.get<FileAnnotation[]>(`/annotations/file/${fileId}`).then(r => r.data),
+  create: (fileId: string, data: { targetType?: string; position?: any; content: string }) =>
+    api.post<FileAnnotation>(`/annotations/file/${fileId}`, data).then(r => r.data),
+  update: (id: string, data: { content?: string; resolved?: boolean }) =>
+    api.put<FileAnnotation>(`/annotations/${id}`, data).then(r => r.data),
+  delete: (id: string) => api.delete(`/annotations/${id}`).then(r => r.data),
+  addReply: (id: string, content: string) =>
+    api.post<AnnotationReply>(`/annotations/${id}/replies`, { content }).then(r => r.data),
+};
+
+export const aiApi = {
+  getConversations: () => api.get<AIConversation[]>('/ai/conversations').then(r => r.data),
+  createConversation: (data: { title?: string; scope?: string; contextFileId?: string }) =>
+    api.post<AIConversation>('/ai/conversations', data).then(r => r.data),
+  getConversation: (id: string) => api.get<AIConversation>(`/ai/conversations/${id}`).then(r => r.data),
+  deleteConversation: (id: string) => api.delete(`/ai/conversations/${id}`).then(r => r.data),
+  chat: (data: { conversationId?: string; message: string; contextFileId?: string; scope?: string }) =>
+    api.post<{ conversationId: string; message: AIMessage; sources: any[] }>('/ai/chat', data).then(r => r.data),
+  copilot: (data: { action: string; text: string; targetLang?: string; tone?: string }) =>
+    api.post<{ result: string; action: string }>('/ai/copilot', data).then(r => r.data),
+};
+
+export const vaultApi = {
+  list: () => api.get<EncryptedVault[]>('/vault').then(r => r.data),
+  create: (data: { name: string; salt: string; verifier: string }) =>
+    api.post<EncryptedVault>('/vault', data).then(r => r.data),
+  unlock: (id: string, verifier: string) =>
+    api.post<{ success: boolean; vaultId: string; name: string; salt: string }>(`/vault/${id}/unlock`, { verifier }).then(r => r.data),
+  getItems: (vaultId: string) => api.get<VaultItem[]>(`/vault/${vaultId}/items`).then(r => r.data),
+  addItem: (vaultId: string, data: { encryptedName: string; encryptedData: string; iv: string; mimeType?: string; size?: number }) =>
+    api.post<VaultItem>(`/vault/${vaultId}/items`, data).then(r => r.data),
+  deleteItem: (vaultId: string, itemId: string) =>
+    api.delete(`/vault/${vaultId}/items/${itemId}`).then(r => r.data),
+  deleteVault: (id: string) => api.delete(`/vault/${id}`).then(r => r.data),
+};
+
+export const automationsApi = {
+  getRules: () => api.get<AutomationRule[]>('/automations/rules').then(r => r.data),
+  createRule: (data: Partial<AutomationRule>) =>
+    api.post<AutomationRule>('/automations/rules', data).then(r => r.data),
+  updateRule: (id: string, data: Partial<AutomationRule>) =>
+    api.put<AutomationRule>(`/automations/rules/${id}`, data).then(r => r.data),
+  deleteRule: (id: string) => api.delete(`/automations/rules/${id}`).then(r => r.data),
+  testRule: (id: string) => api.post<{ success: boolean; log: AutomationLog }>(`/automations/rules/${id}/test`).then(r => r.data),
+  getLogs: (ruleId?: string) => api.get<AutomationLog[]>('/automations/logs', { params: { ruleId } }).then(r => r.data),
+};
+
+export const backupApi = {
+  list: () => api.get<SystemBackup[]>('/backup').then(r => r.data),
+  createSnapshot: (type = 'manual') => api.post<SystemBackup>('/backup/snapshot', { type }).then(r => r.data),
+  delete: (id: string) => api.delete(`/backup/${id}`).then(r => r.data),
+};
+
 export default api;
+
 
 

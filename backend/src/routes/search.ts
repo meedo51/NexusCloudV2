@@ -13,87 +13,147 @@ router.get('/', async (req: Request, res: Response) => {
   const { q, type, page = '1', limit = '50' } = req.query;
   const userId = req.user!.userId;
 
-  if (!q) { res.json({ results: [], total: 0 }); return; }
+  if (!q || typeof q !== 'string' || !q.trim()) {
+    res.json({ results: [], total: 0 });
+    return;
+  }
 
+  const queryStr = q.trim();
   const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
   const limitNum = Math.min(100, Math.max(1, parseInt(limit as string, 10) || 50));
   const offset = (pageNum - 1) * limitNum;
-  const searchQ = `%${q}%`;
+  const searchQ = `%${queryStr}%`;
 
-  // Name search (always available)
+  if (ENABLE_FTS) {
+    try {
+      let ftsSql = `
+        SELECT f.*,
+          (
+            COALESCE(ts_rank(fc.searchVector, websearch_to_tsquery('english', $?)), 0) * 1.5 +
+            COALESCE(ts_rank(to_tsvector('english', COALESCE(f.originalName, '') || ' ' || COALESCE(f.name, '')), websearch_to_tsquery('english', $?)), 0) * 2.0 +
+            CASE WHEN f.originalName ILIKE $? OR f.name ILIKE $? THEN 1.0 ELSE 0.0 END
+          ) AS rank,
+          CASE 
+            WHEN fc.searchVector IS NOT NULL AND fc.searchVector @@ websearch_to_tsquery('english', $?)
+            THEN ts_headline('english', fc.contentText, websearch_to_tsquery('english', $?), 'StartSel=<mark>, StopSel=</mark>, MaxFragments=2')
+            ELSE NULL
+          END AS snippet
+        FROM files f
+        LEFT JOIN file_contents fc ON f.id = fc.fileId
+        WHERE f.userId = $? AND f.deletedAt IS NULL
+          AND (
+            to_tsvector('english', COALESCE(f.originalName, '') || ' ' || COALESCE(f.name, '')) @@ websearch_to_tsquery('english', $?)
+            OR f.originalName ILIKE $?
+            OR f.name ILIKE $?
+            OR (fc.searchVector IS NOT NULL AND fc.searchVector @@ websearch_to_tsquery('english', $?))
+          )
+      `;
+      const ftsParams: any[] = [
+        queryStr, queryStr, searchQ, searchQ, // ranking params
+        queryStr, queryStr,                   // snippet params
+        userId,                               // WHERE userId
+        queryStr, searchQ, searchQ, queryStr  // WHERE matching params
+      ];
+
+      if (type) {
+        ftsSql += ' AND f.mimeType LIKE $?';
+        ftsParams.push(`${type}%`);
+      }
+
+      ftsSql += ' ORDER BY rank DESC, f.createdAt DESC LIMIT $? OFFSET $?';
+      ftsParams.push(limitNum, offset);
+
+      const results = await prepare(ftsSql).all(...ftsParams) as any[];
+
+      // Count query
+      let countSql = `
+        SELECT COUNT(*)::int AS total
+        FROM files f
+        LEFT JOIN file_contents fc ON f.id = fc.fileId
+        WHERE f.userId = $? AND f.deletedAt IS NULL
+          AND (
+            to_tsvector('english', COALESCE(f.originalName, '') || ' ' || COALESCE(f.name, '')) @@ websearch_to_tsquery('english', $?)
+            OR f.originalName ILIKE $?
+            OR f.name ILIKE $?
+            OR (fc.searchVector IS NOT NULL AND fc.searchVector @@ websearch_to_tsquery('english', $?))
+          )
+      `;
+      const countParams: any[] = [userId, queryStr, searchQ, searchQ, queryStr];
+      if (type) {
+        countSql += ' AND f.mimeType LIKE $?';
+        countParams.push(`${type}%`);
+      }
+      const countResult = await prepare(countSql).get(...countParams) as any;
+      const total = countResult?.total || 0;
+
+      const mapped = await Promise.all(results.map(async (r: any) => {
+        const breadcrumb: { id: string; name: string }[] = [];
+        let current = r.folderId;
+        let depth = 0;
+        while (current && depth < 5) {
+          const parent = await prepare('SELECT id, name, folderId FROM files WHERE id = $? AND userId = $?').get(current, userId) as any;
+          if (!parent) break;
+          breadcrumb.unshift({ id: parent.id, name: parent.name });
+          current = parent.folderId;
+          depth++;
+        }
+        return {
+          id: r.id,
+          file_id: r.id,
+          fileId: r.id,
+          name: r.name,
+          originalName: r.originalName,
+          mimeType: r.mimeType,
+          size: Number(r.size || 0),
+          folderId: r.folderId,
+          isFolder: r.isFolder,
+          snippet: r.snippet || null,
+          rank: Number(r.rank || 1),
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+          parentPath: breadcrumb,
+        };
+      }));
+
+      res.json({ results: mapped, total });
+      return;
+    } catch (err: any) {
+      console.warn('FTS search error, falling back to name search:', err);
+    }
+  }
+
+  // Fallback name search
   let nameSql = `
     SELECT f.*, 1 as rank FROM files f
     WHERE f.userId = $? AND f.deletedAt IS NULL AND (f.name ILIKE $? OR f.originalName ILIKE $?)
   `;
   const nameParams: any[] = [userId, searchQ, searchQ];
   if (type) { nameSql += ' AND f.mimeType LIKE $?'; nameParams.push(`${type}%`); }
-
-  let ftsSql = '';
-  let ftsParams: any[] = [];
-
-  if (ENABLE_FTS) {
-    // Full-text content search using tsvector
-    ftsSql = `
-      SELECT f.*, ts_rank(fc.searchVector, plainto_tsquery('english', $?)) as rank,
-             ts_headline('english', fc.contentText, plainto_tsquery('english', $?), 'MaxWords=30, MinWords=15, ShortWord=3, HighlightAll=FALSE') as snippet
-      FROM files f JOIN file_contents fc ON f.id = fc.fileId
-      WHERE f.userId = $? AND f.deletedAt IS NULL
-        AND fc.searchVector @@ plainto_tsquery('english', $?)
-    `;
-    ftsParams = [q, q, userId, q];
-    if (type) { ftsSql += ' AND f.mimeType LIKE $?'; ftsParams.push(`${type}%`); }
-  }
-
-  // Combine name search and FTS
-  let combinedSql = '';
-  let allParams: any[] = [];
-
-  if (ENABLE_FTS) {
-    // FTS takes priority (rank > 1), name search is fallback (rank = 1)
-    combinedSql = `
-      SELECT ranked.* FROM (
-        ${ftsSql} AND f.name NOT ILIKE $? AND f.originalName NOT ILIKE $?
-        UNION ALL
-        ${ftsSql} AND (f.name ILIKE $? OR f.originalName ILIKE $?)
-        UNION ALL
-        ${nameSql}
-      ) ranked ORDER BY ranked.rank DESC, ranked.createdAt DESC
-      LIMIT $? OFFSET $?
-    `;
-    if (type) {
-      allParams = [q, q, userId, q, `${type}%`, q, q, q, userId, q, `${type}%`, ...nameParams, limitNum, offset];
-    } else {
-      const extraParams = [q, q, userId, q, q, q];
-      const extraParams2 = [q, q, userId, q];
-      allParams = [...extraParams, ...extraParams2, ...nameParams, limitNum, offset];
-    }
-  } else {
-    combinedSql = `${nameSql} ORDER BY createdAt DESC LIMIT $? OFFSET $?`;
-    // Need to rewrite nameParams to use numbered params correctly...
-    // Since we're using $? auto-numbering, we can just append
-    allParams = [...nameParams, limitNum, offset];
-  }
+  nameSql += ' ORDER BY f.createdAt DESC LIMIT $? OFFSET $?';
+  nameParams.push(limitNum, offset);
 
   try {
-    const results = await prepare(combinedSql).all(...allParams) as any[];
-
-    // Get total count separately
+    const results = await prepare(nameSql).all(...nameParams) as any[];
     let countSql = `SELECT COUNT(*)::int as total FROM files WHERE userId = $? AND deletedAt IS NULL AND (name ILIKE $? OR originalName ILIKE $?)`;
     const countParams: any[] = [userId, searchQ, searchQ];
     if (type) { countSql += ' AND mimeType LIKE $?'; countParams.push(`${type}%`); }
     const countResult = await prepare(countSql).get(...countParams) as any;
     const total = countResult?.total || 0;
 
-    const mapped = results.map(r => ({
+    const mapped = results.map((r: any) => ({
       id: r.id,
+      file_id: r.id,
+      fileId: r.id,
       name: r.name,
       originalName: r.originalName,
       mimeType: r.mimeType,
-      size: r.size,
+      size: Number(r.size || 0),
       folderId: r.folderId,
       isFolder: r.isFolder,
-      snippet: r.snippet || null,
-      rank: r.rank || 1,
+      snippet: null,
+      rank: 1,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
     }));
 
     res.json({ results: mapped, total });

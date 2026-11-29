@@ -238,11 +238,69 @@ router.post('/2fa/regenerate-backup-codes', authenticateToken, async (req: Reque
   res.json({ backupCodes });
 });
 
+router.get('/google/config', (_req: Request, res: Response) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '';
+  res.json({ clientId });
+});
+
 router.put('/preferred-view', authenticateToken, async (req: Request, res: Response) => {
   const { view } = req.body;
   if (!view || !['grid', 'list'].includes(view)) { res.status(400).json({ error: 'Invalid view mode' }); return; }
   await prepare('UPDATE users SET preferredView = $1 WHERE id = $2').run(view, req.user!.userId);
   res.json({ preferredView: view });
+});
+
+// App-Specific Passwords (ASPs) for WebDAV
+router.get('/app-passwords', authenticateToken, async (req: Request, res: Response) => {
+  const userId = req.user!.userId;
+  const passwords = await prepare(
+    'SELECT id, label, lastUsedAt, createdAt FROM app_passwords WHERE userId = $1 ORDER BY createdAt DESC'
+  ).all(userId);
+  res.json(passwords);
+});
+
+router.post('/app-passwords', authenticateToken, async (req: Request, res: Response) => {
+  const userId = req.user!.userId;
+  const { label, token } = req.body;
+  if (!label || typeof label !== 'string' || !label.trim()) {
+    res.status(400).json({ error: 'Label is required' });
+    return;
+  }
+  if (!token || typeof token !== 'string' || token.length < 16) {
+    res.status(400).json({ error: 'Valid token is required' });
+    return;
+  }
+
+  const id = uuidv4();
+  const tokenHash = bcrypt.hashSync(token, 10);
+  const trimmedLabel = label.trim().substring(0, 255);
+  const now = new Date().toISOString();
+
+  await prepare(
+    'INSERT INTO app_passwords (id, userId, tokenHash, label, createdAt) VALUES ($1, $2, $3, $4, $5)'
+  ).run(id, userId, tokenHash, trimmedLabel, now);
+
+  res.status(201).json({
+    id,
+    label: trimmedLabel,
+    createdAt: now,
+    lastUsedAt: null,
+  });
+});
+
+router.delete('/app-passwords/:id', authenticateToken, async (req: Request, res: Response) => {
+  const userId = req.user!.userId;
+  const { id } = req.params;
+  const result = await prepare(
+    'DELETE FROM app_passwords WHERE id = $1 AND userId = $2'
+  ).run(id, userId);
+
+  if (!result.rowCount || result.rowCount === 0) {
+    res.status(404).json({ error: 'App password not found' });
+    return;
+  }
+
+  res.json({ message: 'App password revoked successfully' });
 });
 
 export default router;

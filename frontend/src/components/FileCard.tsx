@@ -5,13 +5,16 @@ import { motion } from 'framer-motion';
 import {
   FiDownload, FiTrash2, FiEdit2, FiShare2, FiInfo, FiMove, FiEye,
   FiArchive, FiCheckSquare, FiSquare, FiUnlock, FiStar, FiCode, FiEdit3,
-  FiRefreshCw,
+  FiRefreshCw, FiFilm,
 } from 'react-icons/fi';
 import { FileItem } from '../types';
 import type { CachedFile } from '../services/db';
 import * as offline from '../services/offlineOps';
 import { filesApi } from '../services/api';
 import toast from 'react-hot-toast';
+import useFileActions from '../hooks/useFileActions';
+import useTranscodeProgress from '../hooks/useTranscodeProgress';
+import { getAccessToken } from '../services/tokenStore';
 import ContextMenu, { MenuItem } from './ContextMenu';
 import ShareDialog from './ShareDialog';
 import FilePreview from './FilePreview';
@@ -70,8 +73,24 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const [isExtracting, setIsExtracting] = useState(false);
   const [isFav, setIsFav] = useState(favorited || false);
+  const [imgError, setImgError] = useState(false);
+
+  const { handleDoubleClick, openFile, handleDownload } = useFileActions({
+    onFolderOpen: () => onClick(),
+    onPreview: () => setShowPreview(true),
+    onRefresh,
+  });
 
   const isImage = file.mimeType?.startsWith('image/');
+  const isVideo = file.mimeType?.startsWith('video/') ||
+    Boolean(file.originalName && /\.(mkv|mov|avi|wmv|flv|webm|mp4|m4v)$/i.test(file.originalName));
+
+  const { status: transcodeStatus, percent: transcodePercent } = useTranscodeProgress(
+    file.id,
+    file.transcodeStatus,
+    onRefresh
+  );
+  const isTranscoding = isVideo && (transcodeStatus === 'pending' || transcodeStatus === 'processing');
   const isPreviewable = file.mimeType?.startsWith('image/') ||
     file.mimeType === 'application/pdf' ||
     file.mimeType?.startsWith('text/');
@@ -113,19 +132,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
     setIsDeleting(false);
   };
 
-  const handleDownload = async () => {
-    try {
-      const blob = await filesApi.download(file.id);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.originalName;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      toast.error('Download failed');
-    }
-  };
+  const handleDownloadFile = () => handleDownload(file);
 
   const handleDownloadZip = async () => {
     try {
@@ -165,8 +172,9 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
     }
   };
 
-  const handleClick = () => {
+  const handleClick = (e?: React.MouseEvent) => {
     if (selectionMode && onSelect) {
+      if (e) e.stopPropagation();
       onSelect(file.id);
     } else if (file.isFolder) {
       onClick();
@@ -181,6 +189,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
 
   const menuItems: MenuItem[] = file.isFolder
     ? [
+        { id: 'open', label: 'Open Folder', icon: <FolderIcon size="sm" />, onClick: () => openFile(file) },
         { id: 'rename', label: 'Rename', icon: <FiEdit2 size={14} />, shortcut: 'F2', onClick: () => { setNewName(file.originalName || file.name); setIsRenaming(true); } },
         { id: 'download-zip', label: 'Download as ZIP', icon: <FiArchive size={14} />, disabled: !offline.isOnline(), onClick: handleDownloadZip },
         { id: 'move', label: 'Move to...', icon: <FiMove size={14} />, onClick: () => setShowMove(true) },
@@ -191,8 +200,9 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
         { id: 'delete', label: 'Delete', icon: <FiTrash2 size={14} />, danger: true, onClick: handleDelete },
       ]
     : [
+        { id: 'open', label: 'Open', icon: <FiEye size={14} />, onClick: () => openFile(file) },
         { id: 'preview', label: 'Preview', icon: <FiEye size={14} />, shortcut: 'Space', disabled: !offline.isOnline(), onClick: () => setShowPreview(true) },
-        { id: 'download', label: 'Download', icon: <FiDownload size={14} />, disabled: !offline.isOnline(), onClick: handleDownload },
+        { id: 'download', label: 'Download', icon: <FiDownload size={14} />, disabled: !offline.isOnline(), onClick: handleDownloadFile },
         ...(isEditable ? [{ id: 'edit', label: 'Open in Editor', icon: <FiCode size={14} />, onClick: () => navigate(`/editor/${file.id}`) }] : []),
         ...(isDocument ? [{ id: 'doc-edit', label: 'Open in Document Editor', icon: <FiEdit3 size={14} />, onClick: () => navigate(`/document-editor/${file.id}`) }] : []),
         { id: 'rename', label: 'Rename', icon: <FiEdit2 size={14} />, shortcut: 'F2', onClick: () => { setNewName(file.originalName || file.name); setIsRenaming(true); } },
@@ -211,8 +221,44 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
     <>
       <div className={`relative aspect-[4/3] flex items-center justify-center
         ${file.isFolder ? 'bg-cyan/5' : isImage ? 'bg-space' : 'bg-white/5'}`}>
-        {isImage && file.path ? (
-          <img src={`/uploads/${file.path.split('uploads/')[1] || file.name}`} alt="" className="w-full h-full object-cover" />
+        {isTranscoding && (
+          <div className="absolute inset-0 bg-space/90 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-3 text-center">
+            <div className="w-8 h-8 mb-2 rounded-full border-2 border-cyan/20 border-t-cyan animate-spin" />
+            <span className="text-[11px] font-semibold text-cyan">
+              {transcodeStatus === 'pending' ? 'Queued for Web Optimization' : `Transcoding... ${transcodePercent}%`}
+            </span>
+            <div className="w-full bg-white/10 rounded-full h-1.5 mt-2.5 overflow-hidden">
+              <div
+                className="bg-cyan h-full transition-all duration-300 rounded-full"
+                style={{ width: `${Math.max(5, transcodePercent)}%` }}
+              />
+            </div>
+            <span className="text-[9px] text-white/40 mt-1 flex items-center gap-1">
+              <FiFilm size={9} /> H.264 FastStart WebSafe
+            </span>
+          </div>
+        )}
+        {isImage && file.path && !imgError ? (
+          <img
+            src={`/uploads/${file.path.split('uploads/')[1] || file.name}`}
+            alt=""
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              const target = e.currentTarget;
+              if (!target.src.includes('/_opfs_stream/')) {
+                target.src = `/_opfs_stream/${file.id}`;
+              } else {
+                setImgError(true);
+              }
+            }}
+          />
+        ) : isVideo && (file.thumbnailPath || transcodeStatus === 'ready') && !imgError ? (
+          <img
+            src={`/api/thumbnail/${file.id}${getAccessToken() ? `?token=${encodeURIComponent(getAccessToken()!)}` : ''}`}
+            alt=""
+            className="w-full h-full object-cover"
+            onError={() => setImgError(true)}
+          />
         ) : file.isFolder ? (
           <FolderIcon size="xl" color="code" />
         ) : (
@@ -250,7 +296,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
                     <FiCode size={14} />
                   </button>
                 )}
-                <button onClick={handleDownload} className="p-2 rounded-lg bg-space/80 hover:bg-space text-cyan/80 hover:text-cyan transition-colors" title="Download">
+                <button onClick={handleDownloadFile} className="p-2 rounded-lg bg-space/80 hover:bg-space text-cyan/80 hover:text-cyan transition-colors" title="Download">
                   <FiDownload size={14} />
                 </button>
               </>
@@ -277,7 +323,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
             onClick={e => e.stopPropagation()}
           />
         ) : (
-          <p className="text-sm font-medium truncate" onDoubleClick={() => { if (!selectionMode) { setIsRenaming(true); setNewName(file.originalName || file.name); } }}>
+          <p className="text-sm font-medium truncate">
             {file.originalName || file.name}
           </p>
         )}
@@ -307,6 +353,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
             selected ? 'ring-1 ring-cyan/40 bg-cyan/5' : ''
           }`}
           onClick={handleClick}
+          onDoubleClick={(e) => handleDoubleClick(file, e)}
           onContextMenu={onContextMenu}
         >
           {selectionMode && (
@@ -321,6 +368,8 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
             ${file.isFolder ? 'bg-cyan/10' : isImage ? 'bg-coral/10' : 'bg-white/5'}`}>
             {isImage && file.path ? (
               <img src={`/uploads/${file.path.split('uploads/')[1] || file.name}`} alt="" className="w-full h-full object-cover rounded-xl" />
+            ) : isVideo && (file.thumbnailPath || transcodeStatus === 'ready') ? (
+              <img src={`/api/thumbnail/${file.id}${getAccessToken() ? `?token=${encodeURIComponent(getAccessToken()!)}` : ''}`} alt="" className="w-full h-full object-cover rounded-xl" />
             ) : file.isFolder ? (
               <FolderIcon size="md" color="code" />
             ) : (
@@ -341,9 +390,18 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
             ) : (
               <p className="text-sm font-medium truncate">{file.originalName || file.name}</p>
             )}
-            <p className="text-xs text-white/40 mt-0.5 flex items-center gap-1">
+            <p className="text-xs text-white/40 mt-0.5 flex items-center gap-1.5 flex-wrap">
               {file.isFolder ? 'Folder' : formatSize(file.size)} &middot; {formatDate(file.createdAt)}
-              {syncPending && (
+              {isTranscoding && (
+                <span className="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-cyan/15 text-cyan border border-cyan/30 text-[10px]">
+                  <FiFilm size={10} className="animate-spin" />
+                  <span>{transcodeStatus === 'pending' ? 'Queued' : `${transcodePercent}%`}</span>
+                  <div className="w-14 bg-white/20 rounded-full h-1 overflow-hidden inline-block">
+                    <div className="bg-cyan h-full rounded-full transition-all" style={{ width: `${Math.max(5, transcodePercent)}%` }} />
+                  </div>
+                </span>
+              )}
+              {syncPending && !isTranscoding && (
                 <span className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded-full bg-cyan/15 text-cyan/90">
                   <FiRefreshCw size={9} /> pending
                 </span>
@@ -368,7 +426,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
                       <FiCode size={16} />
                     </button>
                   )}
-                  <button onClick={handleDownload} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Download">
+                  <button onClick={handleDownloadFile} className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-cyan transition-colors" title="Download">
                     <FiDownload size={16} />
                   </button>
                 </>
@@ -410,6 +468,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
           selected ? 'ring-1 ring-cyan/40 bg-cyan/5' : ''
         }`}
         onClick={handleClick}
+        onDoubleClick={(e) => handleDoubleClick(file, e)}
         onContextMenu={onContextMenu}
       >
         {cardContent}
