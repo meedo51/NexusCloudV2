@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { prepare, recalculateUsedStorage } from '../database';
+import { prepare, recalculateUsedStorage, checkQuota, isFileTypeAllowed } from '../database';
+import * as storage from '../services/storage';
 import { FileEntry } from '../types';
 import { authenticateToken } from '../middleware/auth';
 import { fixOriginalName } from '../middleware/upload';
@@ -165,10 +166,10 @@ if (ENABLE_WEBDAV) {
       if (!user) { res.status(401).setHeader('WWW-Authenticate', 'Basic realm="NexusCloud WebDAV"').end(); return; }
       const resource = await resolveWebDAVPath(path, user.userId);
       if (!resource || resource.fileEntry.isFolder) { res.status(404).end(); return; }
-      if (!fs.existsSync(resource.fileEntry.path)) { res.status(404).end(); return; }
-      const encoded = encodeURIComponent(resource.fileEntry.originalName);
-      res.setHeader('Content-Disposition', `attachment; filename="${encoded}"; filename*=UTF-8''${encoded}`);
-      res.sendFile(resource.fileEntry.path);
+      const sent = await storage.sendObject(req, res, resource.fileEntry.path, {
+        filename: resource.fileEntry.originalName, contentType: resource.fileEntry.mimeType, disposition: 'attachment',
+      });
+      if (!sent) res.status(404).end();
     }
 
     async function handlePut(req: Request, res: Response, path: string) {
@@ -192,20 +193,23 @@ if (ENABLE_WEBDAV) {
       const userId = user.userId;
       const { v4: uuidv4 } = require('uuid');
       const id = uuidv4();
-      const userDir = pathModule.join(require('../middleware/upload').UPLOAD_DIR_PATH, userId);
-      if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
       const ext = pathModule.extname(fileName);
-      const safeName = `${id}${ext}`;
-      const filePath = pathModule.join(userDir, safeName).replace(/\\/g, '/');
+      if (ext && !(await isFileTypeAllowed(ext.toLowerCase()))) { res.status(403).end(); return; }
 
-      const writeStream = fs.createWriteStream(filePath);
+      fs.mkdirSync(storage.TEMP_DIR, { recursive: true });
+      const tempPath = pathModule.join(storage.TEMP_DIR, `dav-${id}${ext.replace(/[^A-Za-z0-9.]/g, '')}`);
+      const writeStream = fs.createWriteStream(tempPath);
       req.pipe(writeStream);
       await new Promise<void>((resolve, reject) => {
         writeStream.on('finish', () => resolve());
         writeStream.on('error', reject);
       });
 
-      const stats = fs.statSync(filePath);
+      const stats = fs.statSync(tempPath);
+      const quota = await checkQuota(userId, stats.size);
+      if (!quota.allowed) { fs.unlink(tempPath, () => {}); res.status(507).end(); return; }
+      const filePath = await storage.storeUploadedFile(tempPath, userId, ext);
+      const safeName = pathModule.basename(filePath);
       const mimeType = require('mime-types').lookup(fileName) || 'application/octet-stream';
       const now = new Date().toISOString();
 
@@ -227,11 +231,11 @@ if (ENABLE_WEBDAV) {
       await prepare('UPDATE files SET deletedAt = NOW() WHERE id = $?').run(resource.fileEntry.id);
       if (!resource.fileEntry.isFolder) {
         await prepare('DELETE FROM files WHERE id = $?').run(resource.fileEntry.id);
-        if (fs.existsSync(resource.fileEntry.path)) fs.unlinkSync(resource.fileEntry.path);
+        await storage.removeQuietly(resource.fileEntry.path);
       } else {
         const descendants = await prepare('SELECT * FROM files WHERE folderId = $? AND userId = $?').all(resource.fileEntry.id, user.userId) as FileEntry[];
         for (const d of descendants) {
-          if (!d.isFolder) { if (fs.existsSync(d.path)) fs.unlinkSync(d.path); }
+          if (!d.isFolder) await storage.removeQuietly(d.path);
           await prepare('DELETE FROM files WHERE id = $?').run(d.id);
         }
         await prepare('DELETE FROM files WHERE id = $?').run(resource.fileEntry.id);
@@ -328,12 +332,9 @@ if (ENABLE_WEBDAV) {
             await copyFileRecursive(child, newId, user.userId);
           }
         } else {
-          const ext = pathModule.extname(entry.name);
-          const safeName = `${newId}${ext}`;
-          const userDir = pathModule.join(require('../middleware/upload').UPLOAD_DIR_PATH, user.userId);
-          if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
-          const newPath = pathModule.join(userDir, safeName).replace(/\\/g, '/');
-          if (fs.existsSync(entry.path)) fs.copyFileSync(entry.path, newPath);
+          const newPath = storage.newObjectRef(user.userId, pathModule.extname(entry.originalName || entry.name));
+          const safeName = pathModule.basename(newPath);
+          if (await storage.exists(entry.path)) await storage.copy(entry.path, newPath);
           await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(newId, safeName, entry.originalName, entry.mimeType, entry.size, newPath, destFolderId, user.userId, false, now, now);
         }
         res.status(201).end();
@@ -378,12 +379,9 @@ if (ENABLE_WEBDAV) {
         const children = await prepare('SELECT * FROM files WHERE folderId = $? AND userId = $? AND deletedAt IS NULL').all(entry.id, userId) as FileEntry[];
         for (const child of children) await copyFileRecursive(child, newId, userId);
       } else {
-        const ext = pathModule.extname(entry.name);
-        const safeName = `${newId}${ext}`;
-        const userDir = pathModule.join(require('../middleware/upload').UPLOAD_DIR_PATH, userId);
-        if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
-        const newPath = pathModule.join(userDir, safeName).replace(/\\/g, '/');
-        if (fs.existsSync(entry.path)) fs.copyFileSync(entry.path, newPath);
+        const newPath = storage.newObjectRef(userId, pathModule.extname(entry.originalName || entry.name));
+        const safeName = pathModule.basename(newPath);
+        if (await storage.exists(entry.path)) await storage.copy(entry.path, newPath);
         await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(newId, safeName, entry.originalName, entry.mimeType, entry.size, newPath, destFolderId, userId, false, now, now);
       }
     }

@@ -5,6 +5,8 @@ import path from 'path';
 import fs from 'fs';
 import { prepare, logActivity, isFileTypeAllowed, checkQuota, recalculateUsedStorage } from '../database';
 import { sharePasswordLimiter } from '../middleware/security';
+import * as storage from '../services/storage';
+import archiver from 'archiver';
 import { authenticateToken } from '../middleware/auth';
 import { fixOriginalName, fileFilter } from '../middleware/upload';
 import { triggerAutomations } from './automations';
@@ -280,8 +282,8 @@ router.get('/access/:token', sharePasswordLimiter, async (req: Request, res: Res
     return;
   }
 
-  if (!fs.existsSync(file.path)) {
-    res.status(404).json({ error: 'File not found on disk' });
+  if (!(await storage.exists(file.path))) {
+    res.status(404).json({ error: 'File not found' });
     return;
   }
 
@@ -354,12 +356,12 @@ router.get('/download/:token', sharePasswordLimiter, async (req: Request, res: R
   }
 
   const file = await prepare('SELECT * FROM files WHERE id = $?').get(share.fileId) as FileEntry | undefined;
-  if (!file || (!file.isFolder && !fs.existsSync(file.path))) {
+  if (!file || (!file.isFolder && !(await storage.exists(file.path)))) {
     res.status(404).json({ error: 'File not found' });
     return;
   }
 
-  await prepare('UPDATE share_links SET downloads = downloads + 1 WHERE id = $?').run(share.id);
+  if (storage.isInitialRequest(req)) await prepare('UPDATE share_links SET downloads = downloads + 1 WHERE id = $?').run(share.id);
 
   const ownerId = file.userId;
   const pushPayload = {
@@ -372,38 +374,27 @@ router.get('/download/:token', sharePasswordLimiter, async (req: Request, res: R
   void sendPush(ownerId, 'shareActivity', pushPayload).catch(() => {});
 
   if (file.isFolder) {
-    const AdmZip = require('adm-zip');
-    const zip = new AdmZip();
-    const addFolderToZip = async (folderId: string, zipPath: string) => {
+    // Stream the zip (the old code built it in memory and named entries after
+    // their random storage file names instead of the real names).
+    const archive = archiver('zip', { zlib: { level: 6 } });
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', storage.contentDisposition('attachment', `${file.originalName}.zip`));
+    archive.on('error', () => res.destroy());
+    archive.pipe(res);
+    const addFolder = async (folderId: string, prefix: string, depth: number): Promise<void> => {
+      if (depth > 64) return;
       const entries = await prepare('SELECT * FROM files WHERE folderId = $? AND deletedAt IS NULL ORDER BY isFolder DESC, name ASC').all(folderId) as any[];
       for (const entry of entries) {
-        if (entry.isFolder) {
-          await addFolderToZip(entry.id, zipPath + entry.originalName + '/');
-        } else if (fs.existsSync(entry.path)) {
-          zip.addLocalFile(entry.path, zipPath);
-        }
+        if (entry.isFolder) await addFolder(entry.id, `${prefix}${entry.originalName}/`, depth + 1);
+        else await storage.appendObjectToArchive(archive, entry.path, `${prefix}${entry.originalName}`);
       }
     };
-    const entries = await prepare('SELECT * FROM files WHERE folderId = $? AND deletedAt IS NULL').all(file.id) as any[];
-    for (const entry of entries) {
-      if (entry.isFolder) {
-        await addFolderToZip(entry.id, entry.originalName + '/');
-      } else if (fs.existsSync(entry.path)) {
-        zip.addLocalFile(entry.path);
-      }
-    }
-    const zipBuf = zip.toBuffer();
-    res.setHeader('Content-Type', 'application/zip');
-    const zipFilename = `${file.originalName}.zip`;
-    const encodedZip = encodeURIComponent(zipFilename);
-    res.setHeader('Content-Disposition', `attachment; filename="${encodedZip}"; filename*=UTF-8''${encodedZip}`);
-    res.send(zipBuf);
+    await addFolder(file.id, '', 0);
+    await archive.finalize();
     return;
   }
 
-  const encoded = encodeURIComponent(file.originalName);
-  res.setHeader('Content-Disposition', `attachment; filename="${encoded}"; filename*=UTF-8''${encoded}`);
-  res.sendFile(file.path);
+  await storage.sendObject(req, res, file.path, { filename: file.originalName, contentType: file.mimeType, disposition: 'attachment' });
 });
 
 router.get('/download/:token/file/:fileId', sharePasswordLimiter, async (req: Request, res: Response) => {
@@ -423,7 +414,7 @@ router.get('/download/:token/file/:fileId', sharePasswordLimiter, async (req: Re
   }
 
   const file = await prepare('SELECT * FROM files WHERE id = $?').get(fileId) as FileEntry | undefined;
-  if (!file || file.isFolder || !fs.existsSync(file.path)) {
+  if (!file || file.isFolder || !(await storage.exists(file.path))) {
     res.status(404).json({ error: 'File not found' });
     return;
   }
@@ -451,10 +442,8 @@ router.get('/download/:token/file/:fileId', sharePasswordLimiter, async (req: Re
     return;
   }
 
-  await prepare('UPDATE share_links SET downloads = downloads + 1 WHERE id = $?').run(share.id);
-  const encoded = encodeURIComponent(file.originalName);
-  res.setHeader('Content-Disposition', `attachment; filename="${encoded}"; filename*=UTF-8''${encoded}`);
-  res.sendFile(file.path);
+  if (storage.isInitialRequest(req)) await prepare('UPDATE share_links SET downloads = downloads + 1 WHERE id = $?').run(share.id);
+  await storage.sendObject(req, res, file.path, { filename: file.originalName, contentType: file.mimeType, disposition: 'attachment' });
 });
 
 router.post('/upload/:token', sharePasswordLimiter, async (req: Request, res: Response) => {
@@ -497,8 +486,6 @@ router.post('/upload/:token', sharePasswordLimiter, async (req: Request, res: Re
       res.status(403).json({ error: 'Owner storage quota exceeded' });
       return;
     }
-    const userDir = path.join(UPLOAD_DIR_PATH, ownerId);
-    if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
 
     const originalName = fixOriginalName(uploadedFile.originalname);
     const newId = uuidv4();
@@ -508,9 +495,8 @@ router.post('/upload/:token', sharePasswordLimiter, async (req: Request, res: Re
       res.status(403).json({ error: `Upload of ${ext} files is disabled by administrator` });
       return;
     }
-    const safeName = `${newId}${ext}`;
-    const newPath = path.join(userDir, safeName).replace(/\\/g, '/');
-    fs.renameSync(uploadedFile.path, newPath);
+    const newPath = await storage.storeUploadedFile(uploadedFile.path, ownerId, ext, uploadedFile.mimetype);
+    const safeName = path.basename(newPath);
 
     const now = new Date().toISOString();
     await prepare(`

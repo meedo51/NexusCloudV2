@@ -7,16 +7,26 @@ import AdmZip from 'adm-zip';
 import zlib from 'zlib';
 import { prepare, checkQuota, recalculateUsedStorage, logActivity, logFileDeletion, pruneFileDeletions, isFileTypeAllowed } from '../database';
 import { authenticateToken } from '../middleware/auth';
-import { upload, UPLOAD_DIR_PATH, fixOriginalName } from '../middleware/upload';
+import { upload, fixOriginalName } from '../middleware/upload';
+import * as storage from '../services/storage';
+import { getAccessibleFile } from '../services/access';
 import { triggerAutomations } from './automations';
 import { FileEntry } from '../types';
 import { queueVideoTranscode } from '../services/video-transcode-queue';
 import { transcodeEvents } from '../services/transcode-events';
 
-function sendFile(res: Response, filePath: string, filename: string) {
-  const encoded = encodeURIComponent(filename);
-  res.setHeader('Content-Disposition', `attachment; filename="${encoded}"; filename*=UTF-8''${encoded}`);
-  res.sendFile(filePath);
+/**
+ * Delete everything stored for a file row: content, poster thumbnail and
+ * version snapshots (never throws). Used by permanent delete / trash purge.
+ */
+async function removeContent(entry: { id?: string; isFolder?: boolean; path?: string | null; thumbnailPath?: string | null }): Promise<void> {
+  if (entry.isFolder) return;
+  await storage.removeQuietly(entry.path);
+  await storage.removeQuietly(entry.thumbnailPath);
+  if (entry.id) {
+    const versions = await prepare('SELECT storagePath FROM file_versions WHERE fileId = $?').all(entry.id) as any[];
+    for (const v of versions) if (v.storagePath && v.storagePath !== entry.path) await storage.removeQuietly(v.storagePath);
+  }
 }
 
 const router = Router();
@@ -119,10 +129,10 @@ router.post('/trash/purge-old', async (req: Request, res: Response) => {
     'SELECT * FROM files WHERE userId = $? AND deletedAt IS NOT NULL AND deletedAt < $?'
   ).all(userId, cutoff) as FileEntry[];
   for (const file of oldFiles) {
-    if (!file.isFolder && fs.existsSync(file.path)) fs.unlinkSync(file.path);
+    await removeContent(file);
     if (file.isFolder) {
       const descendants = await prepare("SELECT * FROM files WHERE folderId = $? AND userId = $?").all(file.id, userId) as FileEntry[];
-      for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); await logFileDeletion(userId, d.id); }
+      for (const d of descendants) { await removeContent(d); await logFileDeletion(userId, d.id); }
       await prepare("DELETE FROM files WHERE folderId = $? AND userId = $?").run(file.id, userId);
     }
     await logFileDeletion(userId, file.id);
@@ -136,10 +146,10 @@ router.post('/trash/purge', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const trashFiles = await prepare('SELECT * FROM files WHERE userId = $? AND deletedAt IS NOT NULL').all(userId) as FileEntry[];
   for (const file of trashFiles) {
-    if (!file.isFolder && fs.existsSync(file.path)) fs.unlinkSync(file.path);
+    await removeContent(file);
     if (file.isFolder) {
       const descendants = await prepare("SELECT * FROM files WHERE folderId = $? AND userId = $?").all(file.id, userId) as FileEntry[];
-      for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); await logFileDeletion(userId, d.id); }
+      for (const d of descendants) { await removeContent(d); await logFileDeletion(userId, d.id); }
       await prepare("DELETE FROM files WHERE folderId = $? AND userId = $?").run(file.id, userId);
     }
     await logFileDeletion(userId, file.id);
@@ -274,7 +284,7 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
   const originalName = fixOriginalName(req.file.originalname);
   const ext = path.extname(originalName).toLowerCase();
   if (ext && !(await isFileTypeAllowed(ext))) {
-    fs.unlinkSync(req.file.path);
+    fs.unlink(req.file.path, () => {});
     res.status(403).json({ error: `Upload of ${ext} files is disabled by administrator` });
     return;
   }
@@ -284,20 +294,22 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
     : (folderId || null);
   const userId = req.user!.userId;
   const q = await checkQuota(userId, req.file.size);
-  if (!q.allowed) { fs.unlinkSync(req.file.path); res.status(403).json({ error: `Storage quota exceeded. ${q.remaining} bytes remaining` }); return; }
+  if (!q.allowed) { fs.unlink(req.file.path, () => {}); res.status(403).json({ error: `Storage quota exceeded. ${q.remaining} bytes remaining` }); return; }
   const id = uuidv4();
   const file = req.file;
+  // Move the temp upload into the configured storage (Object Storage or local disk).
+  const storedRef = await storage.storeUploadedFile(file.path, userId, ext, file.mimetype);
   const isVideo = file.mimetype.startsWith('video/') ||
     ['.mkv', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mp4', '.m4v'].includes(ext);
   const transcodeStatus = isVideo ? 'pending' : 'ready';
 
   const fileEntry: FileEntry = {
     id,
-    name: file.filename,
+    name: path.basename(storedRef),
     originalName,
     mimeType: file.mimetype,
     size: file.size,
-    path: file.path.replace(/\\/g, '/'),
+    path: storedRef,
     folderId: effectiveFolderId,
     userId,
     isFolder: false,
@@ -359,11 +371,9 @@ const handleCreateFile = async (req: Request, res: Response) => {
   const q = await checkQuota(userId, byteLen);
   if (!q.allowed) { res.status(403).json({ error: `Storage quota exceeded. ${q.remaining} bytes remaining` }); return; }
   const id = clientId && /^[0-9a-fA-F-]{36}$/.test(clientId) ? clientId : uuidv4();
-  const userDir = path.join(UPLOAD_DIR_PATH, userId);
-  if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
-  const safeName = `${id}${path.extname(name) || '.txt'}`;
-  const filePath = path.join(userDir, safeName).replace(/\\/g, '/');
-  fs.writeFileSync(filePath, content || '', 'utf-8');
+  const filePath = storage.newObjectRef(userId, path.extname(name) || '.txt');
+  const safeName = path.basename(filePath);
+  await storage.put(filePath, Buffer.from(content || '', 'utf-8'), 'text/plain; charset=utf-8');
   const mimeType = name.endsWith('.md') ? 'text/markdown' : name.endsWith('.html') ? 'text/html' : name.endsWith('.css') ? 'text/css' : name.endsWith('.js') ? 'text/javascript' : name.endsWith('.json') ? 'application/json' : name.endsWith('.py') ? 'text/x-python' : name.endsWith('.ts') || name.endsWith('.tsx') ? 'text/typescript' : name.endsWith('.jsx') ? 'text/javascript' : name.endsWith('.yaml') || name.endsWith('.yml') ? 'text/yaml' : name.endsWith('.xml') ? 'text/xml' : name.endsWith('.sql') ? 'text/sql' : name.endsWith('.sh') ? 'text/x-shellscript' : 'text/plain';
   const now = new Date().toISOString();
 
@@ -420,8 +430,8 @@ router.get('/:id/content', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NULL').get(id, userId) as FileEntry | undefined;
   if (!file || file.isFolder) { res.status(404).json({ error: 'File not found' }); return; }
-  if (!fs.existsSync(file.path)) { res.status(404).json({ error: 'File not found on disk' }); return; }
-  const content = fs.readFileSync(file.path, 'utf-8');
+  if (!(await storage.exists(file.path))) { res.status(404).json({ error: 'File not found in storage' }); return; }
+  const content = await storage.readText(file.path);
   res.json({ content, mimeType: file.mimeType, name: file.originalName });
 });
 
@@ -430,8 +440,8 @@ router.get('/:id/info', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NULL').get(id, userId) as FileEntry | undefined;
   if (!file || file.isFolder) { res.status(404).json({ error: 'File not found' }); return; }
-  if (!fs.existsSync(file.path)) { res.status(404).json({ error: 'File not found on disk' }); return; }
-  const content = fs.readFileSync(file.path, 'utf-8');
+  if (!(await storage.exists(file.path))) { res.status(404).json({ error: 'File not found in storage' }); return; }
+  const content = await storage.readText(file.path);
   const lineCount = content.split('\n').length;
   res.json({
     id: file.id, name: file.name, originalName: file.originalName,
@@ -459,8 +469,14 @@ router.put('/:id/content', async (req: Request, res: Response) => {
   const maxVer = await prepare('SELECT MAX(versionNumber) as v FROM file_versions WHERE fileId = $?').get(id) as any;
   const nextVer = (maxVer?.v || 0) + 1;
   const versionId = uuidv4();
-  await prepare('INSERT INTO file_versions (id, fileId, versionNumber, size, storagePath, createdBy, createdAt) VALUES ($?, $?, $?, $?, $?, $?, $?)').run(versionId, id, nextVer, file.size, file.path, userId, new Date().toISOString());
-  fs.writeFileSync(file.path, content, 'utf-8');
+  // Snapshot the current content as its own object (previously every version
+  // pointed at the live file, so all "versions" showed the latest content).
+  const versionRef = storage.newObjectRef(userId, path.extname(file.name), 'versions');
+  if (await storage.exists(file.path)) {
+    await storage.copy(file.path, versionRef);
+    await prepare('INSERT INTO file_versions (id, fileId, versionNumber, size, storagePath, createdBy, createdAt) VALUES ($?, $?, $?, $?, $?, $?, $?)').run(versionId, id, nextVer, file.size, versionRef, userId, new Date().toISOString());
+  }
+  await storage.put(file.path, Buffer.from(content, 'utf-8'), file.mimeType);
   const updatedAt = new Date().toISOString();
   await prepare('UPDATE files SET size = $?, version = version + 1, updatedAt = $? WHERE id = $?').run(newSize, updatedAt, id);
   await recalculateUsedStorage(userId);
@@ -484,12 +500,11 @@ router.put('/:id/rename', async (req: Request, res: Response) => {
   if (file.isFolder) {
     await prepare('UPDATE files SET name = $?, originalName = $?, version = version + 1, updatedAt = $? WHERE id = $?').run(name, name, updatedAt, id);
   } else {
-    const ext = path.extname(file.name);
-    const newName = name.endsWith(ext) ? name : `${name}${ext}`;
-    const dir = path.dirname(file.path);
-    const newPath = path.join(dir, newName);
-    if (fs.existsSync(file.path)) fs.renameSync(file.path, newPath);
-    await prepare('UPDATE files SET name = $?, originalName = $?, path = $?, version = version + 1, updatedAt = $? WHERE id = $?').run(newName, newName, newPath.replace(/\\/g, '/'), updatedAt, id);
+    // Rename is metadata-only: stored object names are random and never derived
+    // from user input (the old on-disk rename allowed path traversal).
+    const ext = path.extname(file.originalName || file.name);
+    const newName = ext && !name.endsWith(ext) ? `${name}${ext}` : name;
+    await prepare('UPDATE files SET originalName = $?, version = version + 1, updatedAt = $? WHERE id = $?').run(newName, updatedAt, id);
   }
   const updated = await prepare('SELECT * FROM files WHERE id = $?').get(id);
   await logActivity({ userId, action: 'rename', itemType: file.isFolder ? 'folder' : 'file', itemId: id, itemName: name, details: { oldName: file.originalName || file.name }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
@@ -577,10 +592,10 @@ router.delete('/:id/permanent', async (req: Request, res: Response) => {
   }
   if (file.isFolder) {
     const descendants = await prepare('SELECT * FROM files WHERE folderId = $? AND userId = $?').all(id, userId) as FileEntry[];
-    for (const d of descendants) { if (!d.isFolder && fs.existsSync(d.path)) fs.unlinkSync(d.path); await logFileDeletion(userId, d.id); }
+    for (const d of descendants) { await removeContent(d); await logFileDeletion(userId, d.id); }
     await prepare("DELETE FROM files WHERE folderId = $? AND userId = $?").run(id, userId);
   }
-  if (!file.isFolder && fs.existsSync(file.path)) fs.unlinkSync(file.path);
+  await removeContent(file);
   await logFileDeletion(userId, id);
   await prepare('DELETE FROM files WHERE id = $? AND userId = $?').run(id, userId);
   await recalculateUsedStorage(userId);
@@ -604,14 +619,29 @@ router.post('/:id/favorite', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * Inline content for <img>/<video>/<audio> (Range-aware, works for local and
+ * Object Storage files). Accessible to the owner and to workspace members.
+ * Auth: bearer, GET ?token=, or the httpOnly media cookie.
+ */
+router.get('/:id/raw', async (req: Request, res: Response) => {
+  const id = req.params.id as string;
+  const file = await getAccessibleFile(req.user!.userId, id);
+  if (!file || file.isFolder || file.deletedAt) { res.status(404).json({ error: 'File not found' }); return; }
+  // Uploaded HTML/SVG must never run as the app origin.
+  res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+  const sent = await storage.sendObject(req, res, file.path, { contentType: file.mimeType, disposition: 'inline', filename: file.originalName });
+  if (!sent) res.status(404).json({ error: 'File not found in storage' });
+});
+
 router.get('/:id/download', async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const userId = req.user!.userId;
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NULL').get(id, userId) as FileEntry | undefined;
   if (!file || file.isFolder) { res.status(404).json({ error: 'File not found' }); return; }
-  if (!fs.existsSync(file.path)) { res.status(404).json({ error: 'File not found on disk' }); return; }
-  await logActivity({ userId, action: 'download', itemType: 'file', itemId: id, itemName: file.originalName, details: { size: file.size }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
-  sendFile(res, file.path, file.originalName);
+  if (!(await storage.exists(file.path))) { res.status(404).json({ error: 'File not found in storage' }); return; }
+  if (storage.isInitialRequest(req)) await logActivity({ userId, action: 'download', itemType: 'file', itemId: id, itemName: file.originalName, details: { size: file.size }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
+  await storage.sendObject(req, res, file.path, { filename: file.originalName, contentType: file.mimeType, disposition: 'attachment' });
 });
 
 router.get('/:id/download-zip', async (req: Request, res: Response) => {
@@ -627,8 +657,8 @@ router.get('/:id/download-zip', async (req: Request, res: Response) => {
   archive.pipe(res);
   const rootEntries = await prepare('SELECT * FROM files WHERE folderId = $? AND userId = $? AND deletedAt IS NULL').all(id, userId) as FileEntry[];
   for (const entry of rootEntries) {
-    if (entry.isFolder) await addFilesToArchive(entry.id, entry.name, userId, archive);
-    else if (fs.existsSync(entry.path)) archive.file(entry.path, { name: entry.originalName });
+    if (entry.isFolder) await addFilesToArchive(entry.id, entry.originalName || entry.name, userId, archive);
+    else await storage.appendObjectToArchive(archive, entry.path, entry.originalName);
   }
   archive.finalize();
 });
@@ -638,12 +668,16 @@ router.get('/:id/preview', async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NULL').get(id, userId) as FileEntry | undefined;
   if (!file || file.isFolder) { res.status(404).json({ error: 'File not found' }); return; }
-  if (!fs.existsSync(file.path)) { res.status(404).json({ error: 'File not found on disk' }); return; }
+  if (!(await storage.exists(file.path))) { res.status(404).json({ error: 'File not found in storage' }); return; }
   const previewableTypes = ['image/', 'application/pdf', 'text/', 'application/json'];
   const canPreview = previewableTypes.some(t => file.mimeType.startsWith(t));
   if (!canPreview) { res.status(400).json({ error: 'File type not previewable' }); return; }
-  if (file.mimeType.startsWith('image/') || file.mimeType === 'application/pdf') res.sendFile(file.path);
-  else { const content = fs.readFileSync(file.path, 'utf-8'); res.json({ content, mimeType: file.mimeType, name: file.originalName }); }
+  if (file.mimeType.startsWith('image/') || file.mimeType === 'application/pdf') {
+    await storage.sendObject(req, res, file.path, { contentType: file.mimeType });
+  } else {
+    const content = await storage.readText(file.path);
+    res.json({ content, mimeType: file.mimeType, name: file.originalName });
+  }
 });
 
 router.put('/:id/move', async (req: Request, res: Response) => {
@@ -685,8 +719,8 @@ router.get('/:id/details', async (req: Request, res: Response) => {
 async function addFilesToArchive(folderId: string, archivePath: string, userId: string, archive: archiver.Archiver) {
   const entries = await prepare('SELECT * FROM files WHERE folderId = $? AND userId = $? AND deletedAt IS NULL').all(folderId, userId) as FileEntry[];
   for (const entry of entries) {
-    if (entry.isFolder) await addFilesToArchive(entry.id, path.join(archivePath, entry.name), userId, archive);
-    else if (fs.existsSync(entry.path)) archive.file(entry.path, { name: path.join(archivePath, entry.originalName) });
+    if (entry.isFolder) await addFilesToArchive(entry.id, path.posix.join(archivePath, entry.originalName || entry.name), userId, archive);
+    else await storage.appendObjectToArchive(archive, entry.path, path.posix.join(archivePath, entry.originalName));
   }
 }
 
@@ -704,8 +738,8 @@ router.post('/batch/zip', async (req: Request, res: Response) => {
   res.setHeader('Content-Disposition', `attachment; filename="${encoded}"; filename*=UTF-8''${encoded}`);
   archive.pipe(res);
   for (const entry of entries) {
-    if (entry.isFolder) await addFilesToArchive(entry.id, entry.name, userId, archive);
-    else if (fs.existsSync(entry.path)) archive.file(entry.path, { name: entry.originalName });
+    if (entry.isFolder) await addFilesToArchive(entry.id, entry.originalName || entry.name, userId, archive);
+    else await storage.appendObjectToArchive(archive, entry.path, entry.originalName);
   }
   archive.finalize();
 });
@@ -718,19 +752,22 @@ router.post('/batch/save-zip', async (req: Request, res: Response) => {
   const entries = await prepare(`SELECT * FROM files WHERE id IN (${placeholders}) AND userId = $${ids.length + 1} AND deletedAt IS NULL`).all(...ids, userId) as FileEntry[];
   const name = (zipName || 'batch-export').replace(/[^a-zA-Z0-9_-]/g, '_');
   const zipId = uuidv4();
-  const userDir = path.join(UPLOAD_DIR_PATH, userId);
-  if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
-  const zipPath = path.join(userDir, `${zipId}.zip`).replace(/\\/g, '/');
-  const output = fs.createWriteStream(zipPath);
+  fs.mkdirSync(storage.TEMP_DIR, { recursive: true });
+  const tempZip = path.join(storage.TEMP_DIR, `${zipId}.zip`);
+  const output = fs.createWriteStream(tempZip);
   const archive = archiver('zip', { zlib: { level: 9 } });
   archive.pipe(output);
   for (const entry of entries) {
-    if (entry.isFolder) await addFilesToArchive(entry.id, entry.name, userId, archive);
-    else if (fs.existsSync(entry.path)) archive.file(entry.path, { name: entry.originalName });
+    if (entry.isFolder) await addFilesToArchive(entry.id, entry.originalName || entry.name, userId, archive);
+    else await storage.appendObjectToArchive(archive, entry.path, entry.originalName);
   }
   output.on('close', async () => {
+    const size = archive.pointer();
+    const q = await checkQuota(userId, size);
+    if (!q.allowed) { fs.unlink(tempZip, () => {}); res.status(403).json({ error: 'Storage quota exceeded' }); return; }
+    const zipPath = await storage.storeUploadedFile(tempZip, userId, '.zip', 'application/zip');
     const now = new Date().toISOString();
-    const zipFile = { id: zipId, name: `${zipId}.zip`, originalName: `${name}.zip`, mimeType: 'application/zip', size: archive.pointer(), path: zipPath, folderId: folderId || null, userId, isFolder: false, createdAt: now, updatedAt: now };
+    const zipFile = { id: zipId, name: path.basename(zipPath), originalName: `${name}.zip`, mimeType: 'application/zip', size, path: zipPath, folderId: folderId || null, userId, isFolder: false, createdAt: now, updatedAt: now };
     await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(zipFile.id, zipFile.name, zipFile.originalName, zipFile.mimeType, zipFile.size, zipFile.path, zipFile.folderId, zipFile.userId, false, zipFile.createdAt, zipFile.updatedAt);
     await recalculateUsedStorage(userId);
     res.status(201).json(zipFile);
@@ -778,12 +815,9 @@ async function deepCopyEntry(entryId: string, destFolderId: string | null, userI
     const children = await prepare('SELECT * FROM files WHERE folderId = $? AND userId = $? AND deletedAt IS NULL').all(entryId, userId) as FileEntry[];
     for (const child of children) await deepCopyEntry(child.id, newId, userId);
   } else {
-    const ext = path.extname(entry.name);
-    const safeName = `${newId}${ext}`;
-    const userDir = path.join(UPLOAD_DIR_PATH, userId);
-    if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
-    const newPath = path.join(userDir, safeName).replace(/\\/g, '/');
-    if (fs.existsSync(entry.path)) fs.copyFileSync(entry.path, newPath);
+    const newPath = storage.newObjectRef(userId, path.extname(entry.originalName || entry.name));
+    const safeName = path.basename(newPath);
+    if (await storage.exists(entry.path)) await storage.copy(entry.path, newPath);
     await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(newId, safeName, entry.originalName, entry.mimeType, entry.size, newPath, destFolderId, userId, false, now, now);
   }
 }
@@ -842,7 +876,7 @@ router.post('/:id/extract', async (req: Request, res: Response) => {
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND deletedAt IS NULL').get(id, userId) as FileEntry | undefined;
   if (!file || file.isFolder) { res.status(404).json({ error: 'File not found' }); return; }
   if (!file.mimeType.startsWith('application/zip') && !file.mimeType.startsWith('application/x-zip') && !file.name.endsWith('.zip')) { res.status(400).json({ error: 'Not a supported archive file' }); return; }
-  if (!fs.existsSync(file.path)) { res.status(404).json({ error: 'File not found on disk' }); return; }
+  if (!(await storage.exists(file.path))) { res.status(404).json({ error: 'File not found in storage' }); return; }
 
   // Destination must be a folder the caller owns (or the root).
   if (destFolderId) {
@@ -850,8 +884,10 @@ router.post('/:id/extract', async (req: Request, res: Response) => {
     if (!dest) { res.status(404).json({ error: 'Destination folder not found' }); return; }
   }
 
+  // adm-zip needs the whole archive; Object Storage files are downloaded to a temp file first.
+  await storage.withLocalFile(file.path, async (localArchive) => {
   let zip: AdmZip;
-  try { zip = new AdmZip(file.path); } catch { res.status(400).json({ error: 'Archive is corrupt or unreadable' }); return; }
+  try { zip = new AdmZip(localArchive); } catch { res.status(400).json({ error: 'Archive is corrupt or unreadable' }); return; }
   const entries = zip.getEntries().filter(e => !e.entryName.startsWith('__MACOSX/'));
 
   // ---- Validate the whole archive BEFORE writing anything ----
@@ -878,8 +914,6 @@ router.post('/:id/extract', async (req: Request, res: Response) => {
     res.status(413).json({ error: 'Extracted contents would exceed your storage quota or the extraction size limit' }); return;
   }
 
-  const userDir = path.join(UPLOAD_DIR_PATH, userId);
-  if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
   const created: any[] = [];
   const writtenPaths: string[] = [];
   const folderIds = new Map<string, string>(); // "a/b" -> folder id
@@ -918,19 +952,19 @@ router.post('/:id/extract', async (req: Request, res: Response) => {
       }
       const fileId = uuidv4();
       const ext = path.extname(originalName);
-      const filePath = path.join(userDir, `${fileId}${ext}`).replace(/\\/g, '/');
-      fs.writeFileSync(filePath, data);
+      const filePath = storage.newObjectRef(userId, ext);
       writtenPaths.push(filePath);
+      await storage.put(filePath, data);
       const now = new Date().toISOString();
       const lower = ext.toLowerCase();
       const mimeType = lower === '.md' ? 'text/markdown' : lower === '.html' ? 'text/html' : lower === '.css' ? 'text/css' : lower === '.js' ? 'text/javascript' : lower === '.json' ? 'application/json' : lower === '.py' ? 'text/x-python' : lower === '.ts' || lower === '.tsx' ? 'text/typescript' : lower === '.txt' ? 'text/plain' : 'application/octet-stream';
       await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`)
-        .run(fileId, `${fileId}${ext}`, originalName, mimeType, data.length, filePath, parentId, userId, false, now, now);
+        .run(fileId, path.basename(filePath), originalName, mimeType, data.length, filePath, parentId, userId, false, now, now);
       created.push({ id: fileId, name: originalName, isFolder: false });
     }
   } catch (err: any) {
     // Roll back everything this request created.
-    for (const p of writtenPaths) { try { fs.unlinkSync(p); } catch {} }
+    for (const p of writtenPaths) await storage.removeQuietly(p);
     for (const c of created) { await prepare('DELETE FROM files WHERE id = $? AND userId = $?').run(c.id, userId).catch(() => {}); }
     await recalculateUsedStorage(userId);
     res.status(err.status || 500).json({ error: err.status ? err.message : 'Extraction failed' });
@@ -938,6 +972,7 @@ router.post('/:id/extract', async (req: Request, res: Response) => {
   }
   await recalculateUsedStorage(userId);
   res.json({ message: `Extracted ${entries.length} entries`, files: created });
+  });
 });
 
 export default router;

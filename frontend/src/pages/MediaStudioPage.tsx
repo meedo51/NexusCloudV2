@@ -174,7 +174,7 @@ export default function MediaStudioPage() {
           setImageSrc(url);
         })
         .catch(() => {
-          setImageSrc(`/uploads/${selectedImage.path.split('uploads/')[1] || selectedImage.name}`);
+          setImageSrc(`/api/files/${selectedImage.id}/raw`);
         });
     } else {
       setImageSrc('');
@@ -243,7 +243,7 @@ export default function MediaStudioPage() {
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.src = imageSrc || `/uploads/${selectedImage.path.split('uploads/')[1] || selectedImage.name}`;
+    img.src = imageSrc || `/api/files/${selectedImage.id}/raw`;
     img.onload = () => {
       canvas.width = img.width;
       canvas.height = img.height;
@@ -461,7 +461,7 @@ export default function MediaStudioPage() {
               loop={isLoop}
               onError={() => {
                 if (currentAudio && audioSrc.startsWith('/_opfs_stream/')) {
-                  setAudioSrc(`/uploads/${currentAudio.path.split('uploads/')[1] || currentAudio.name}`);
+                  setAudioSrc(`/api/files/${currentAudio.id}/raw`);
                 }
               }}
               onTimeUpdate={() => audioRef.current && setCurrentTime(audioRef.current.currentTime)}
@@ -540,7 +540,7 @@ export default function MediaStudioPage() {
                   controls
                   onError={() => {
                     if (selectedVideo && videoSrc.startsWith('/_opfs_stream/')) {
-                      setVideoSrc(`/uploads/${selectedVideo.path.split('uploads/')[1] || selectedVideo.name}`);
+                      setVideoSrc(`/api/files/${selectedVideo.id}/raw`);
                     }
                   }}
                   className="w-full h-full object-contain"

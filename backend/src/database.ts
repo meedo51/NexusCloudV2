@@ -1,6 +1,7 @@
 import { Pool } from 'pg';
 import path from 'path';
 import fs from 'fs';
+import { removeQuietly as removeStoredObject } from './services/storage';
 
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
@@ -178,6 +179,9 @@ export async function initializeDatabase(): Promise<void> {
     `);
     await client.query(`ALTER TABLE files ADD COLUMN IF NOT EXISTS transcode_status transcode_status DEFAULT 'ready'`);
     await client.query(`ALTER TABLE files ADD COLUMN IF NOT EXISTS thumbnail_path TEXT`);
+    // Used by rename / move / content edits and offline-sync conflict detection; it was
+    // missing from databases created by older schema versions (those requests failed with 500).
+    await client.query(`ALTER TABLE files ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1`);
     await client.query(`
       CREATE TABLE IF NOT EXISTS share_links (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -944,8 +948,9 @@ export async function pruneVersions(fileId: string): Promise<void> {
     const toDelete = versions.slice(MAX_VERSIONS);
     for (const v of toDelete) {
       const ver = await prepare('SELECT * FROM file_versions WHERE id = $1').get(v.id) as any;
-      if (ver && ver.storagePath && fs.existsSync(ver.storagePath)) {
-        fs.unlinkSync(ver.storagePath);
+      if (ver && ver.storagePath) {
+        const inUse = await prepare('SELECT id FROM files WHERE path = $1').get(ver.storagePath);
+        if (!inUse) await removeStoredObject(ver.storagePath);
       }
       await prepare('DELETE FROM file_versions WHERE id = $1').run(v.id);
     }

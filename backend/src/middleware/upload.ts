@@ -10,13 +10,16 @@ if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
+// Uploads land in a temp directory first; routes validate them and then move
+// them into the configured storage (Object Storage or local disk) with
+// storage.storeUploadedFile().
+const TEMP_UPLOAD_DIR = path.join(UPLOAD_DIR, 'temp');
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    const userDir = path.join(UPLOAD_DIR, _req.user?.userId || 'anonymous');
-    if (!fs.existsSync(userDir)) {
-      fs.mkdirSync(userDir, { recursive: true });
+    if (!fs.existsSync(TEMP_UPLOAD_DIR)) {
+      fs.mkdirSync(TEMP_UPLOAD_DIR, { recursive: true });
     }
-    cb(null, userDir);
+    cb(null, TEMP_UPLOAD_DIR);
   },
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname);

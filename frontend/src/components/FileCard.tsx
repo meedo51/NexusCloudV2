@@ -240,7 +240,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
         )}
         {isImage && file.path && !imgError ? (
           <img
-            src={`/uploads/${file.path.split('uploads/')[1] || file.name}`}
+            src={`/api/files/${file.id}/raw`}
             alt=""
             className="w-full h-full object-cover"
             onError={(e) => {
@@ -367,7 +367,7 @@ export default function FileCard({ file, viewMode, onRefresh, onClick, selected,
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0
             ${file.isFolder ? 'bg-cyan/10' : isImage ? 'bg-coral/10' : 'bg-white/5'}`}>
             {isImage && file.path ? (
-              <img src={`/uploads/${file.path.split('uploads/')[1] || file.name}`} alt="" className="w-full h-full object-cover rounded-xl" />
+              <img src={`/api/files/${file.id}/raw`} alt="" className="w-full h-full object-cover rounded-xl" />
             ) : isVideo && (file.thumbnailPath || transcodeStatus === 'ready') ? (
               <img src={`/api/thumbnail/${file.id}${getAccessToken() ? `?token=${encodeURIComponent(getAccessToken()!)}` : ''}`} alt="" className="w-full h-full object-cover rounded-xl" />
             ) : file.isFolder ? (

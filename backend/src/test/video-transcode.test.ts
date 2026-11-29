@@ -129,6 +129,10 @@ describe('Video Transcode Pipeline with FFmpeg & Bull Queue', () => {
     fs.mkdirSync(ownerDir, { recursive: true });
     const testFile = path.join(ownerDir, 'static-test.txt');
     fs.writeFileSync(testFile, 'owner-only-content');
+    getTable('files').push({
+      id: 'static-test-id', name: 'static-test.txt', originalname: 'static-test.txt', mimetype: 'text/plain',
+      size: 18, path: testFile, folderid: null, userid: ownerId, isfolder: false, deletedat: null,
+    });
     const ownerToken = generateToken({ userId: ownerId, username: 'owner', isAdmin: false });
     const otherToken = generateToken({ userId: '22222222-2222-4222-8222-222222222222', username: 'other', isAdmin: false });
 
@@ -139,9 +143,10 @@ describe('Video Transcode Pipeline with FFmpeg & Bull Queue', () => {
       const other = await request(app).get(`/uploads/${ownerId}/static-test.txt`).set('Authorization', `Bearer ${otherToken}`);
       expect(other.status).toBe(404);
 
-      const owner = await request(app).get(`/uploads/${ownerId}/static-test.txt`).set('Authorization', `Bearer ${ownerToken}`);
+      const owner = await request(app).get(`/uploads/${ownerId}/static-test.txt`).set('Authorization', `Bearer ${ownerToken}`)
+        .buffer(true).parse((r, cb) => { const chunks: Buffer[] = []; r.on('data', (c: Buffer) => chunks.push(c)); r.on('end', () => cb(null, Buffer.concat(chunks))); });
       expect(owner.status).toBe(200);
-      expect(owner.text).toContain('owner-only-content');
+      expect(Buffer.from(owner.body).toString()).toContain('owner-only-content');
       expect(owner.headers['cache-control']).toContain('private');
 
       const traversal = await request(app).get(`/uploads/${ownerId}/..%2F..%2Fpackage.json`).set('Authorization', `Bearer ${ownerToken}`);

@@ -4,6 +4,7 @@ import fs from 'fs';
 import { prepare } from '../database';
 import { authenticateToken } from '../middleware/auth';
 import { FileEntry } from '../types';
+import * as storage from '../services/storage';
 
 const router = Router();
 router.use(authenticateToken);
@@ -27,11 +28,15 @@ router.get('/:fileId', async (req: Request, res: Response) => {
     return;
   }
 
+  // Poster stored in Object Storage (videos transcoded with STORAGE_DRIVER=s3)
+  if (file.thumbnailPath && storage.isS3Ref(file.thumbnailPath)) {
+    if (await storage.sendObject(req, res, file.thumbnailPath, { contentType: 'image/jpeg', cacheControl: 'private, max-age=86400' })) return;
+  }
+
   // Candidate locations for custom or video poster thumbnails
   const candidatePosterPaths: string[] = [
-    file.thumbnailPath || '',
-    file.thumbnailPath ? path.resolve(file.thumbnailPath) : '',
-    file.thumbnailPath ? path.join(__dirname, '../..', file.thumbnailPath) : '',
+    file.thumbnailPath && !storage.isS3Ref(file.thumbnailPath) ? file.thumbnailPath : '',
+    file.thumbnailPath && !storage.isS3Ref(file.thumbnailPath) ? path.resolve(file.thumbnailPath) : '',
     path.join(THUMB_DIR, `${fileId}_poster.jpg`),
     path.join(UPLOAD_DIR, 'thumbnails', `${fileId}_poster.jpg`),
     path.join(process.cwd(), 'data', 'thumbnails', `${fileId}_poster.jpg`),
@@ -59,12 +64,14 @@ router.get('/:fileId', async (req: Request, res: Response) => {
     return;
   }
 
-  if (file.mimeType.startsWith('image/') && fs.existsSync(file.path)) {
+  if (file.mimeType.startsWith('image/') && await storage.exists(file.path)) {
     const sharpPath = path.join(__dirname, '..', '..', 'node_modules', 'sharp', 'build', 'Release', 'sharp.node');
     try {
       const sharp = require('sharp');
       const width = size === 'small' ? 200 : 800;
-      sharp(file.path)
+      // Generated thumbnails are a local cache; the source may live in Object Storage.
+      const source = storage.isS3Ref(file.path) ? await storage.readBuffer(file.path, 100 * 1024 * 1024) : file.path;
+      sharp(source)
         .resize(width, width, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 80 })
         .toFile(thumbPath)

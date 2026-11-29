@@ -2,6 +2,7 @@ import Queue, { Job } from 'bull';
 import ffmpeg from 'fluent-ffmpeg';
 import fs from 'fs';
 import path from 'path';
+import * as storage from './storage';
 import { prepare } from '../database';
 import { transcodeEvents } from './transcode-events';
 
@@ -76,10 +77,9 @@ function probeVideoDuration(filePath: string): Promise<number> {
 }
 
 /**
- * Capture video poster frame at the 15% timestamp mark
+ * Capture video poster frame at the 15% timestamp mark into `outPath`.
  */
-async function extract15PercentThumbnail(inputPath: string, fileId: string): Promise<string | null> {
-  const thumbPath = path.join(THUMB_DIR, `${fileId}_poster.jpg`);
+async function extract15PercentThumbnail(inputPath: string, fileId: string, outPath: string): Promise<string | null> {
   const duration = await probeVideoDuration(inputPath);
   // Default to 15% of duration, or 1s fallback
   const seekSeconds = duration > 0 ? Math.max(0.1, duration * 0.15) : 1;
@@ -89,14 +89,8 @@ async function extract15PercentThumbnail(inputPath: string, fileId: string): Pro
       .seekInput(seekSeconds)
       .frames(1)
       .outputOptions(['-q:v 2'])
-      .output(thumbPath)
-      .on('end', () => {
-        if (fs.existsSync(thumbPath)) {
-          resolve(thumbPath);
-        } else {
-          resolve(null);
-        }
-      })
+      .output(outPath)
+      .on('end', () => resolve(fs.existsSync(outPath) ? outPath : null))
       .on('error', (err) => {
         console.warn(`[VideoTranscoder] Thumbnail extraction error for ${fileId}:`, err.message);
         resolve(null);
@@ -111,6 +105,10 @@ async function extract15PercentThumbnail(inputPath: string, fileId: string): Pro
  * - AAC audio
  * - MP4 container with -movflags +faststart
  * - Controlled thread usage
+ *
+ * `inputPath` is a storage ref: a local path or an `s3://` object. Object
+ * Storage inputs are downloaded to a temp file for ffmpeg and the results
+ * (video + poster) are uploaded back to the same storage.
  */
 export async function processVideoTranscodeJob(
   data: VideoTranscodeJobData,
@@ -118,7 +116,7 @@ export async function processVideoTranscodeJob(
 ): Promise<{ success: boolean; outputPath?: string; thumbnailPath?: string | null; error?: string }> {
   const { fileId, userId, inputPath, originalName } = data;
 
-  if (!fs.existsSync(inputPath)) {
+  if (!(await storage.exists(inputPath))) {
     console.error(`[VideoTranscoder] Input file not found: ${inputPath}`);
     await prepare('UPDATE files SET transcode_status = $?, updatedAt = NOW() WHERE id = $?').run('ready', fileId);
     return { success: false, error: 'Input file not found' };
@@ -126,128 +124,91 @@ export async function processVideoTranscodeJob(
 
   // Set status to 'processing'
   await prepare('UPDATE files SET transcode_status = $?, updatedAt = NOW() WHERE id = $?').run('processing', fileId);
-  transcodeEvents.broadcast({
-    fileId,
-    userId,
-    percent: 0,
-    status: 'processing',
-  });
+  transcodeEvents.broadcast({ fileId, userId, percent: 0, status: 'processing' });
 
-  const outputDir = path.dirname(inputPath);
-  const transcodedPath = path.join(outputDir, `${fileId}-transcoded.mp4`);
+  fs.mkdirSync(storage.TEMP_DIR, { recursive: true });
+  const transcodedTemp = path.join(storage.TEMP_DIR, `${fileId}-transcoded.mp4`);
+  const posterTemp = path.join(storage.TEMP_DIR, `${fileId}_poster.jpg`);
 
   try {
-    // 1. Extract 15% poster frame thumbnail
-    const thumbPath = await extract15PercentThumbnail(inputPath, fileId);
+    const { finalRef, posterRef, size } = await storage.withLocalFile(inputPath, async (localInput) => {
+      // 1. Extract 15% poster frame thumbnail
+      const posterLocal = await extract15PercentThumbnail(localInput, fileId, posterTemp);
 
-    // 2. Transcode to web-safe MP4 with faststart
-    await new Promise<void>((resolve, reject) => {
-      const command = ffmpeg(inputPath)
-        .videoCodec('libx264')
-        .audioCodec('aac')
-        .format('mp4')
-        .outputOptions([
-          '-movflags +faststart',
-          '-pix_fmt yuv420p',
-          '-preset medium',
-          '-crf 23',
-          '-threads 2', // Controlled CPU utilization
-        ])
-        .output(transcodedPath);
+      // 2. Transcode to web-safe MP4 with faststart
+      await new Promise<void>((resolve, reject) => {
+        const command = ffmpeg(localInput)
+          .videoCodec('libx264')
+          .audioCodec('aac')
+          .format('mp4')
+          .outputOptions([
+            '-movflags +faststart',
+            '-pix_fmt yuv420p',
+            '-preset medium',
+            '-crf 23',
+            '-threads 2', // Controlled CPU utilization
+          ])
+          .output(transcodedTemp);
 
-      command.on('progress', (progress) => {
-        const percent = Math.min(99, Math.max(1, Math.round(progress.percent || 0)));
-        if (job) {
-          job.progress(percent).catch(() => {});
-        }
-        transcodeEvents.broadcast({
-          fileId,
-          userId,
-          percent,
-          status: 'processing',
+        command.on('progress', (progress) => {
+          const percent = Math.min(99, Math.max(1, Math.round(progress.percent || 0)));
+          if (job) job.progress(percent).catch(() => {});
+          transcodeEvents.broadcast({ fileId, userId, percent, status: 'processing' });
         });
+        command.on('end', () => resolve());
+        command.on('error', (err) => reject(err));
+        command.run();
       });
 
-      command.on('end', () => {
-        resolve();
-      });
+      if (!fs.existsSync(transcodedTemp)) throw new Error('Transcoded output file was not created');
+      const outSize = fs.statSync(transcodedTemp).size;
 
-      command.on('error', (err) => {
-        reject(err);
-      });
+      // 3. Store results next to the input (Object Storage or local disk)
+      const remote = storage.isS3Ref(inputPath);
+      const videoRef = remote ? storage.newObjectRef(userId, '.mp4') : path.join(path.dirname(inputPath), `${fileId}.mp4`);
+      await storage.put(videoRef, transcodedTemp, 'video/mp4');
 
-      command.run();
+      let thumbRef: string | null = null;
+      if (posterLocal) {
+        thumbRef = remote
+          ? storage.newObjectRef(userId, '.jpg', 'thumbnails', `${fileId}_poster.jpg`)
+          : path.join(THUMB_DIR, `${fileId}_poster.jpg`);
+        await storage.put(thumbRef, posterLocal, 'image/jpeg');
+      }
+      return { finalRef: videoRef, posterRef: thumbRef, size: outSize };
     });
 
-    if (!fs.existsSync(transcodedPath)) {
-      throw new Error('Transcoded output file was not created');
-    }
-
-    const newStats = fs.statSync(transcodedPath);
-
-    // Replace original video file with the web-safe MP4 file
-    // Preserve extension or swap file path
     const parsedOriginal = path.parse(originalName);
     const webOriginalName = `${parsedOriginal.name}.mp4`;
-    const finalFilePath = path.join(outputDir, `${fileId}.mp4`);
 
-    try {
-      if (fs.existsSync(inputPath)) {
-        fs.unlinkSync(inputPath);
-      }
-    } catch {}
-
-    fs.renameSync(transcodedPath, finalFilePath);
-
-    // Update database record
     await prepare(`
-      UPDATE files 
-      SET path = $?, originalName = $?, mimeType = 'video/mp4', size = $?, transcode_status = 'ready', thumbnail_path = $?, updatedAt = NOW() 
+      UPDATE files
+      SET path = $?, originalName = $?, mimeType = 'video/mp4', size = $?, transcode_status = 'ready', thumbnail_path = $?, updatedAt = NOW()
       WHERE id = $?
-    `).run(finalFilePath, webOriginalName, newStats.size, thumbPath, fileId);
+    `).run(finalRef, webOriginalName, size, posterRef, fileId);
 
-    // Broadcast completion
-    if (job) {
-      job.progress(100).catch(() => {});
-    }
+    // Replace the original upload with the web-safe MP4
+    if (finalRef !== inputPath) await storage.removeQuietly(inputPath);
+
+    if (job) job.progress(100).catch(() => {});
     transcodeEvents.broadcast({
       fileId,
       userId,
       percent: 100,
       status: 'ready',
-      thumbnailUrl: thumbPath ? `/api/thumbnail/${fileId}` : undefined,
+      thumbnailUrl: posterRef ? `/api/thumbnail/${fileId}` : undefined,
     });
 
-    return {
-      success: true,
-      outputPath: finalFilePath,
-      thumbnailPath: thumbPath,
-    };
+    return { success: true, outputPath: finalRef, thumbnailPath: posterRef };
   } catch (err: any) {
     console.error(`[VideoTranscoder] Transcode failed for ${fileId}:`, err.message);
 
-    // Clean up temporary transcoded file if it exists
-    if (fs.existsSync(transcodedPath)) {
-      try {
-        fs.unlinkSync(transcodedPath);
-      } catch {}
-    }
-
     // Update status to 'ready' so user can still access the original file
     await prepare('UPDATE files SET transcode_status = $?, updatedAt = NOW() WHERE id = $?').run('ready', fileId);
-
-    transcodeEvents.broadcast({
-      fileId,
-      userId,
-      percent: 0,
-      status: 'failed',
-      error: err.message,
-    });
-
-    return {
-      success: false,
-      error: err.message,
-    };
+    transcodeEvents.broadcast({ fileId, userId, percent: 0, status: 'failed', error: err.message });
+    return { success: false, error: err.message };
+  } finally {
+    for (const tmp of [transcodedTemp, posterTemp]) fs.unlink(tmp, () => {});
   }
 }
 

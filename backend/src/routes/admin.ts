@@ -10,6 +10,7 @@ import crypto from 'crypto';
 import { authenticateToken } from '../middleware/auth';
 import { authIpLimiter, validatePasswordPolicy } from '../middleware/security';
 import { invalidateWebDAVAuthCache } from './webdav';
+import * as storage from '../services/storage';
 import { User, UserPublic, FileEntry, ActivityLogEntry, FileTypeConfig } from '../types';
 
 const ADMIN_IP_WHITELIST = (process.env.ADMIN_IP_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -353,9 +354,11 @@ router.put('/users/:id', async (req: Request, res: Response) => {
 
     const userFiles = await prepare('SELECT * FROM files WHERE userId = $1').all(id) as FileEntry[];
     for (const file of userFiles) {
-      if (!file.isFolder && fs.existsSync(file.path)) {
-        fs.unlinkSync(file.path);
-      }
+      if (file.isFolder) continue;
+      await storage.removeQuietly(file.path);
+      await storage.removeQuietly(file.thumbnailPath);
+      const versions = await prepare('SELECT storagePath FROM file_versions WHERE fileId = $1').all(file.id) as any[];
+      for (const v of versions) if (v.storagePath !== file.path) await storage.removeQuietly(v.storagePath);
     }
     await prepare('DELETE FROM files WHERE userId = $1').run(id);
     await prepare('DELETE FROM documents WHERE ownerId = $1').run(id);
@@ -440,8 +443,9 @@ router.delete('/files/:id', async (req: Request, res: Response) => {
       return;
     }
 
-    if (!file.isFolder && fs.existsSync(file.path)) {
-      fs.unlinkSync(file.path);
+    if (!file.isFolder) {
+      await storage.removeQuietly(file.path);
+      await storage.removeQuietly(file.thumbnailPath);
     }
     await prepare('DELETE FROM files WHERE id = $1').run(id);
 

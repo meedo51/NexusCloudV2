@@ -17,6 +17,7 @@ import { setupTranscodeWebSocket } from './services/transcode-events';
 import { authenticateToken } from './middleware/auth';
 import { shareLimiter, redactUrl, trustProxySetting } from './middleware/security';
 import { getAccessibleFile } from './services/access';
+import * as storage from './services/storage';
 import authRoutes from './routes/auth';
 import pushRoutes from './routes/push';
 import webauthnRoutes from './routes/webauthn';
@@ -121,10 +122,10 @@ setInterval(async () => {
       'SELECT * FROM files WHERE deletedAt IS NOT NULL AND deletedAt < $?'
     ).all(cutoff) as any[];
     for (const file of oldFiles) {
-      if (!file.isFolder && file.path && fs.existsSync(file.path)) fs.unlinkSync(file.path);
+      if (!file.isFolder) await storage.removeQuietly(file.path);
       if (file.isFolder) {
         const descendants = await prepare("SELECT * FROM files WHERE folderId = $?").all(file.id) as any[];
-        for (const d of descendants) { if (!d.isFolder && d.path && fs.existsSync(d.path)) fs.unlinkSync(d.path); await logFileDeletion(file.userId, d.id); }
+        for (const d of descendants) { if (!d.isFolder) await storage.removeQuietly(d.path); await logFileDeletion(file.userId, d.id); }
         await prepare("DELETE FROM files WHERE folderId = $?").run(file.id);
       }
       await logFileDeletion(file.userId, file.id);
@@ -150,7 +151,9 @@ setInterval(async () => {
       if (versions.length > MAX_VERSIONS) {
         const toDelete = versions.slice(MAX_VERSIONS);
         for (const v of toDelete) {
-          if (v.storagePath && fs.existsSync(v.storagePath)) fs.unlinkSync(v.storagePath);
+          // Only delete the object if no live file still points at it (legacy versions shared paths).
+          const inUse = v.storagePath ? await prepare('SELECT id FROM files WHERE path = $?').get(v.storagePath) : null;
+          if (!inUse) await storage.removeQuietly(v.storagePath);
           await prepare('DELETE FROM file_versions WHERE id = $?').run(v.id);
         }
       }
@@ -225,24 +228,20 @@ if (!fs.existsSync(uploadDir)) {
 app.get('/uploads/*', authenticateToken, async (req, res) => {
   let rel: string;
   try { rel = decodeURIComponent(req.path.replace(/^\/uploads\//, '')); } catch { res.status(400).end(); return; }
-  const abs = path.resolve(uploadDir, rel);
-  if (!abs.startsWith(uploadDir + path.sep)) { res.status(404).json({ error: 'Not found' }); return; }
-  const segments = path.relative(uploadDir, abs).split(path.sep);
-  // Internal directories are never exposed through this route.
-  if (['temp', 'thumbnails', 'anonymous'].includes(segments[0]) || segments.length !== 2) {
+  const segments = rel.split('/').filter(Boolean);
+  // Only "<ownerId>/<storedName>" is valid; internal directories are never served.
+  if (segments.length !== 2 || segments.some(seg => seg === '.' || seg === '..' || seg.includes('\\'))
+    || ['temp', 'thumbnails', 'anonymous'].includes(segments[0])) {
     res.status(404).json({ error: 'Not found' }); return;
   }
+  const [ownerId, storedName] = segments;
+  const row = await prepare('SELECT id, path, mimeType FROM files WHERE userId = $? AND name = $? AND isFolder = FALSE').get(ownerId, storedName) as any;
   const userId = req.user!.userId;
-  let allowed = segments[0] === userId;
-  if (!allowed) {
-    const row = await prepare('SELECT id FROM files WHERE path = $? OR path = $?').get(abs, abs.replace(/\\/g, '/')) as any;
-    allowed = !!(row && await getAccessibleFile(userId, row.id));
-  }
-  if (!allowed || !fs.existsSync(abs)) { res.status(404).json({ error: 'Not found' }); return; }
-  res.setHeader('Cache-Control', 'private, max-age=3600');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
+  const allowed = !!row && (ownerId === userId || !!(await getAccessibleFile(userId, row.id)));
+  if (!allowed) { res.status(404).json({ error: 'Not found' }); return; }
   res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox");
-  res.sendFile(abs);
+  const sent = await storage.sendObject(req, res, row.path, { contentType: row.mimeType, cacheControl: 'private, max-age=3600' });
+  if (!sent) res.status(404).json({ error: 'Not found' });
 });
 
 app.get('/api/health', (_req, res) => { res.json({ status: 'ok', timestamp: new Date().toISOString() }); });
@@ -314,6 +313,14 @@ async function start() {
     await initializeDatabase();
     console.log('Database connected and initialized');
     await runSecuritySelfCheck();
+    const storageInfo = storage.describeStorage();
+    if (storageInfo.driver === 's3') {
+      const check = await storage.checkStorage();
+      if (check.ok) console.log(`Storage: Object Storage bucket "${storageInfo.bucket}" at ${storageInfo.endpoint} (reachable)`);
+      else console.error(`STORAGE ERROR: cannot reach bucket "${storageInfo.bucket}" at ${storageInfo.endpoint}: ${check.error}`);
+    } else {
+      console.log(`Storage: local disk (${storage.UPLOAD_DIR})`);
+    }
     const server = http.createServer(app);
     setupYjsWebSocket(server);
     setupTranscodeWebSocket(server);

@@ -69,7 +69,7 @@ export default function FilePreview({ file, onClose }: FilePreviewProps) {
     } catch {}
   };
 
-  const fallbackImageUrl = `/uploads/${file.path.split('uploads/')[1] || file.name}`;
+  const fallbackImageUrl = `/api/files/${file.id}/raw`;
   const imageUrl = localImageUrl || fallbackImageUrl;
 
   return (

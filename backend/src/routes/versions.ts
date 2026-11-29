@@ -4,7 +4,8 @@ import path from 'path';
 import fs from 'fs';
 import { prepare, recalculateUsedStorage, checkQuota, isFileTypeAllowed } from '../database';
 import { authenticateToken } from '../middleware/auth';
-import { upload, UPLOAD_DIR_PATH } from '../middleware/upload';
+import { upload } from '../middleware/upload';
+import * as storage from '../services/storage';
 import { FileEntry, FileVersion } from '../types';
 
 const router = Router();
@@ -39,8 +40,8 @@ router.post('/:fileId/restore/:versionId', async (req: Request, res: Response) =
   const version = await prepare('SELECT * FROM file_versions WHERE id = $? AND fileId = $?').get(versionId, fileId) as FileVersion | undefined;
   if (!version) { res.status(404).json({ error: 'Version not found' }); return; }
 
-  if (!fs.existsSync(version.storagePath)) {
-    res.status(404).json({ error: 'Version file not found on disk' });
+  if (!(await storage.exists(version.storagePath))) {
+    res.status(404).json({ error: 'Version file not found in storage' });
     return;
   }
 
@@ -50,14 +51,11 @@ router.post('/:fileId/restore/:versionId', async (req: Request, res: Response) =
   const nextVer = (currentVersions?.maxVer || 0) + 1;
 
   const versionId_new = uuidv4();
-  const userDir = path.join(UPLOAD_DIR_PATH, userId);
-  if (!fs.existsSync(userDir)) fs.mkdirSync(userDir, { recursive: true });
-  const newPath = path.join(userDir, `${uuidv4()}${path.extname(file.name)}`).replace(/\\/g, '/');
-
-  fs.copyFileSync(version.storagePath, newPath);
+  const newPath = storage.newObjectRef(userId, path.extname(file.originalName || file.name));
+  await storage.copy(version.storagePath, newPath);
 
   const oldPath = file.path;
-  if (fs.existsSync(oldPath)) {
+  if (await storage.exists(oldPath)) {
     const oldVersionId = uuidv4();
     const oldSize = file.size;
     await prepare(`
@@ -82,14 +80,14 @@ router.post('/replace/:fileId', upload.single('file'), async (req: Request, res:
 
   const file = await prepare('SELECT * FROM files WHERE id = $? AND userId = $?').get(fileId, userId) as FileEntry | undefined;
   if (!file || file.isFolder) {
-    fs.unlinkSync(req.file.path);
+    fs.unlink(req.file.path, () => {});
     res.status(404).json({ error: 'File not found' });
     return;
   }
 
   const ext = path.extname(req.file.originalname).toLowerCase();
   if (ext && !(await isFileTypeAllowed(ext))) {
-    fs.unlinkSync(req.file.path);
+    fs.unlink(req.file.path, () => {});
     res.status(403).json({ error: `Replacement with ${ext} files is disabled by administrator` });
     return;
   }
@@ -98,7 +96,7 @@ router.post('/replace/:fileId', upload.single('file'), async (req: Request, res:
   if (sizeDiff > 0) {
     const q = await checkQuota(userId, sizeDiff);
     if (!q.allowed) {
-      fs.unlinkSync(req.file.path);
+      fs.unlink(req.file.path, () => {});
       res.status(403).json({ error: `Storage quota exceeded. ${q.remaining} bytes remaining` });
       return;
     }
@@ -109,7 +107,7 @@ router.post('/replace/:fileId', upload.single('file'), async (req: Request, res:
   ).get(fileId) as any;
   const nextVer = (currentVersions?.maxVer || 0) + 1;
 
-  if (fs.existsSync(file.path)) {
+  if (await storage.exists(file.path)) {
     const versionId = uuidv4();
     await prepare(`
       INSERT INTO file_versions (id, fileId, versionNumber, size, storagePath, createdBy, createdAt)
@@ -117,9 +115,10 @@ router.post('/replace/:fileId', upload.single('file'), async (req: Request, res:
     `).run(versionId, fileId, nextVer, file.size, file.path, userId, new Date().toISOString());
   }
 
+  const newRef = await storage.storeUploadedFile(req.file.path, userId, ext || path.extname(file.originalName || file.name), req.file.mimetype);
   const updatedAt = new Date().toISOString();
   await prepare('UPDATE files SET path = $?, size = $?, updatedAt = $? WHERE id = $?')
-    .run(req.file.path.replace(/\\/g, '/'), req.file.size, updatedAt, fileId);
+    .run(newRef, req.file.size, updatedAt, fileId);
 
   await recalculateUsedStorage(userId);
 

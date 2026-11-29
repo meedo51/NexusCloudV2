@@ -4,7 +4,8 @@ import path from 'path';
 import fs from 'fs';
 import { prepare, recalculateUsedStorage, checkQuota, isFileTypeAllowed } from '../database';
 import { authenticateToken } from '../middleware/auth';
-import { upload, UPLOAD_DIR_PATH, fixOriginalName } from '../middleware/upload';
+import { upload, fixOriginalName } from '../middleware/upload';
+import * as storage from '../services/storage';
 import { FileEntry, UploadRequest } from '../types';
 
 const router = Router();
@@ -82,12 +83,12 @@ router.post('/upload/:token', upload.single('file'), async (req: Request, res: R
   if (!req.file) { res.status(400).json({ error: 'No file uploaded' }); return; }
 
   const request = await prepare('SELECT * FROM upload_requests WHERE token = $?').get(token) as UploadRequest | undefined;
-  if (!request) { fs.unlinkSync(req.file.path); res.status(404).json({ error: 'Upload link not found' }); return; }
-  if (new Date(request.expiresAt) < new Date()) { fs.unlinkSync(req.file.path); res.status(410).json({ error: 'Upload link has expired' }); return; }
+  if (!request) { fs.unlink(req.file!.path, () => {}); res.status(404).json({ error: 'Upload link not found' }); return; }
+  if (new Date(request.expiresAt) < new Date()) { fs.unlink(req.file!.path, () => {}); res.status(410).json({ error: 'Upload link has expired' }); return; }
 
   const allowedTypes = (() => { try { return JSON.parse(request.allowedTypes); } catch { return []; } })();
   if (allowedTypes.length > 0 && !allowedTypes.includes(req.file.mimetype)) {
-    fs.unlinkSync(req.file.path);
+    fs.unlink(req.file!.path, () => {});
     res.status(403).json({ error: `File type ${req.file.mimetype} not allowed` });
     return;
   }
@@ -95,29 +96,31 @@ router.post('/upload/:token', upload.single('file'), async (req: Request, res: R
   const originalName = fixOriginalName(req.file.originalname);
   const ext = path.extname(originalName).toLowerCase();
   if (ext && !(await isFileTypeAllowed(ext))) {
-    fs.unlinkSync(req.file.path);
+    fs.unlink(req.file!.path, () => {});
     res.status(403).json({ error: `Upload of ${ext} files is disabled by administrator` });
     return;
   }
 
   if (req.file.size > request.maxSizeBytes) {
-    fs.unlinkSync(req.file.path);
+    fs.unlink(req.file!.path, () => {});
     res.status(403).json({ error: `File exceeds max size of ${request.maxSizeBytes} bytes` });
     return;
   }
 
   const q = await checkQuota(request.createdBy, req.file.size);
-  if (!q.allowed) { fs.unlinkSync(req.file.path); res.status(403).json({ error: 'Owner storage quota exceeded' }); return; }
+  if (!q.allowed) { fs.unlink(req.file!.path, () => {}); res.status(403).json({ error: 'Owner storage quota exceeded' }); return; }
 
   const id = uuidv4();
   const now = new Date().toISOString();
+  // Stored under the requesting owner's space (Object Storage or local disk).
+  const storedRef = await storage.storeUploadedFile(req.file.path, request.createdBy, ext, req.file.mimetype);
   const fileEntry = {
     id,
-    name: req.file.filename,
+    name: path.basename(storedRef),
     originalName,
     mimeType: req.file.mimetype,
     size: req.file.size,
-    path: req.file.path.replace(/\\/g, '/'),
+    path: storedRef,
     folderId: request.folderId,
     userId: request.createdBy,
     isFolder: false,
