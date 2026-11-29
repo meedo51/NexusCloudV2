@@ -328,6 +328,8 @@ async function start() {
       console.log(`Storage: local disk (${storage.UPLOAD_DIR})`);
     }
     (await import('./services/backups')).startBackupScheduler();
+    // Keep the full-text index (search + AI) in sync, including files from before indexing existed.
+    if (ENABLE_FULLTEXT_SEARCH) (await import('./services/indexer')).startIndexer();
     const server = http.createServer(app);
     setupYjsWebSocket(server);
     setupTranscodeWebSocket(server);
