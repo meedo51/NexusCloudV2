@@ -54,6 +54,10 @@ function readIndexedDB(): Promise<{ files: any[]; docs: any[] }> {
 
       request.onsuccess = () => {
         const db = request.result;
+        // Never hold the connection open: it would block upgrades/clears from the app.
+        db.onversionchange = () => db.close();
+        const done = resolve;
+        resolve = ((v: { files: any[]; docs: any[] }) => { try { db.close(); } catch {} done(v); }) as typeof resolve;
         const result: { files: any[]; docs: any[] } = { files: [], docs: [] };
         const availableStores = Array.from(db.objectStoreNames);
         const storesToRead = availableStores.filter(

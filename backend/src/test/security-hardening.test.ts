@@ -230,3 +230,24 @@ describe('#2 collaborative editing WebSocket', () => {
     expect(await connect(`docId=${docId}&token=${generateToken({ userId: alice.userId, username: 'ws_alice', isAdmin: false })}`)).toBe(101);
   });
 });
+
+describe('cross-account parent folders are rejected', () => {
+  it('cannot create folders, files or uploads inside another user\'s folder', async () => {
+    const alice = await registerAndLogin('parent_alice');
+    const bob = await registerAndLogin('parent_bob');
+    const folder = await request(app).post('/api/files/folder').set('Authorization', `Bearer ${alice.token}`).send({ name: 'Alice private' });
+    expect(folder.status).toBe(201);
+
+    const f = await request(app).post('/api/files/folder').set('Authorization', `Bearer ${bob.token}`).send({ name: 'x', parentId: folder.body.id });
+    expect(f.status).toBe(404);
+    const c = await request(app).post('/api/files/create').set('Authorization', `Bearer ${bob.token}`).send({ name: 'x.txt', content: 'x', parentId: folder.body.id });
+    expect(c.status).toBe(404);
+    const u = await request(app).post('/api/files/upload').set('Authorization', `Bearer ${bob.token}`)
+      .field('parentId', folder.body.id).attach('file', Buffer.from('hello'), 'x.txt');
+    expect(u.status).toBe(404);
+
+    // Own folder still works
+    const own = await request(app).post('/api/files/folder').set('Authorization', `Bearer ${alice.token}`).send({ name: 'sub', parentId: folder.body.id });
+    expect(own.status).toBe(201);
+  });
+});

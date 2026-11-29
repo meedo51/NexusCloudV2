@@ -2,6 +2,8 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import { User } from '../types';
 import { authApi } from '../services/api';
 import { setAccessToken, setCurrentUser, getAccessToken, getCurrentUser, clearAuth } from '../services/tokenStore';
+import { claimLocalData, wipeLocalData, localDataOwner } from '../services/localData';
+import { syncNow, getSyncStatus } from '../services/sync';
 
 interface AuthContextType {
   user: User | null;
@@ -26,6 +28,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => getAccessToken());
   const [loading, setLoading] = useState(true);
   const [pending2FA, setPending2FA] = useState<{ tempToken: string; username: string; password: string } | null>(null);
+  // Offline data (IndexedDB/OPFS caches) must belong to the signed-in account before
+  // anything reads or syncs it; isAuthenticated stays false until then.
+  const [localReady, setLocalReady] = useState(false);
+
+  /** Store a session and make the browser's offline data belong to this user. */
+  const applySession = useCallback(async (newToken: string, newUser: User) => {
+    const previousOwner = localDataOwner();
+    setAccessToken(newToken);
+    setCurrentUser(newUser);
+    const wiped = await claimLocalData(newUser.id);
+    if (wiped && previousOwner && previousOwner !== newUser.id && localReady) {
+      // Another account's data may still be in memory (workers, React state): start clean.
+      window.location.replace('/');
+      return;
+    }
+    setToken(newToken);
+    setUser(newUser);
+    setLocalReady(true);
+  }, [localReady]);
 
   useEffect(() => {
     const restore = async () => {
@@ -33,22 +54,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const cachedToken = getAccessToken();
       const cachedUser = getCurrentUser();
       if (cachedToken && cachedUser) {
+        await claimLocalData(cachedUser.id);
         setToken(cachedToken);
         setUser(cachedUser);
+        setLocalReady(true);
       }
 
       // 2. If online, verify and update token in background
       if (navigator.onLine) {
         try {
           const res = await authApi.refresh();
+          if (cachedUser && cachedUser.id !== res.user.id) {
+            // The server session belongs to a different account than the cached one.
+            setAccessToken(res.token);
+            setCurrentUser(res.user);
+            await claimLocalData(res.user.id);
+            window.location.replace('/');
+            return;
+          }
           setAccessToken(res.token);
           setCurrentUser(res.user);
+          await claimLocalData(res.user.id);
           setToken(res.token);
           setUser(res.user);
+          setLocalReady(true);
         } catch (err: any) {
           const status = err.response?.status;
           if (status === 401 || status === 403) {
             clearAuth();
+            await wipeLocalData();
             setToken(null);
             setUser(null);
           } else {
@@ -90,53 +124,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPending2FA({ tempToken: res.tempToken!, username, password });
       throw new Error('2FA required');
     }
-    setAccessToken(res.token);
-    setCurrentUser(res.user);
-    setToken(res.token);
-    setUser(res.user);
-  }, []);
+    await applySession(res.token, res.user);
+  }, [applySession]);
 
   const verifyLogin2FA = useCallback(async (totpCode?: string, backupCode?: string) => {
     if (!pending2FA) throw new Error('No pending 2FA login');
     const res = await authApi.login(pending2FA.username, pending2FA.password, totpCode, backupCode);
-    setAccessToken(res.token);
-    setCurrentUser(res.user);
-    setToken(res.token);
-    setUser(res.user);
     setPending2FA(null);
-  }, [pending2FA]);
+    await applySession(res.token, res.user);
+  }, [pending2FA, applySession]);
 
   const cancel2FA = useCallback(() => {
     setPending2FA(null);
   }, []);
 
-  const passkeyLogin = useCallback((token: string, user: User) => {
-    setAccessToken(token);
-    setCurrentUser(user);
-    setToken(token);
-    setUser(user);
-  }, []);
+  const passkeyLogin = useCallback((newToken: string, newUser: User) => {
+    void applySession(newToken, newUser);
+  }, [applySession]);
 
   const register = useCallback(async (username: string, email: string, password: string) => {
     const res = await authApi.register(username, email, password);
-    setAccessToken(res.token);
-    setCurrentUser(res.user);
-    setToken(res.token);
-    setUser(res.user);
-  }, []);
+    await applySession(res.token, res.user);
+  }, [applySession]);
 
   const logout = useCallback(() => {
-    authApi.logout().catch(() => {});
-    clearAuth();
-    setToken(null);
-    setUser(null);
-    // Private files and API responses cached by the service worker must not
-    // outlive the session (shared devices, or reading them after logout).
-    if (typeof caches !== 'undefined') {
-      for (const name of ['uploads', 'api-files', 'api-share', 'api-misc']) {
-        caches.delete(name).catch(() => {});
-      }
-    }
+    void (async () => {
+      // Push any offline changes first (best effort, bounded), then end the
+      // session and remove this account's offline data from the browser.
+      try {
+        const st = getSyncStatus();
+        if (navigator.onLine && (st.pendingMutations > 0 || st.pendingUploads > 0)) {
+          await Promise.race([syncNow({ force: true }), new Promise(r => setTimeout(r, 8000))]);
+        }
+      } catch {}
+      await authApi.logout().catch(() => {});
+      clearAuth();
+      setLocalReady(false);
+      setToken(null);
+      setUser(null);
+      await wipeLocalData();
+      // Full reload: drops in-memory caches, workers and React state of this account.
+      window.location.replace('/login');
+    })();
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -146,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, passkeyLogin, register, logout, refreshUser, isAuthenticated: !!token, isAdmin: user?.isAdmin ?? false, pending2FA, verifyLogin2FA, cancel2FA }}>
+    <AuthContext.Provider value={{ user, token, loading, login, passkeyLogin, register, logout, refreshUser, isAuthenticated: !!token && localReady, isAdmin: user?.isAdmin ?? false, pending2FA, verifyLogin2FA, cancel2FA }}>
       {children}
     </AuthContext.Provider>
   );

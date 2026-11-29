@@ -17,6 +17,13 @@ import { FileEntry } from '../types';
 import { queueVideoTranscode } from '../services/video-transcode-queue';
 import { transcodeEvents } from '../services/transcode-events';
 
+/** A parent folder id is acceptable only if it is null or a live folder owned by the user. */
+async function ownsParent(userId: string, folderId: string | null | undefined): Promise<boolean> {
+  if (!folderId) return true;
+  const f = await prepare('SELECT id FROM files WHERE id = $? AND userId = $? AND isFolder = TRUE AND deletedAt IS NULL').get(folderId, userId);
+  return !!f;
+}
+
 /**
  * Delete everything stored for a file row: content, poster thumbnail and
  * version snapshots (never throws). Used by permanent delete / trash purge.
@@ -295,6 +302,7 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
     ? (typeof parentId === 'string' && parentId.trim() ? parentId.trim() : null)
     : (folderId || null);
   const userId = req.user!.userId;
+  if (!(await ownsParent(userId, effectiveFolderId))) { fs.unlink(req.file.path, () => {}); res.status(404).json({ error: 'Target folder not found' }); return; }
   const q = await checkQuota(userId, req.file.size);
   if (!q.allowed) { fs.unlink(req.file.path, () => {}); res.status(403).json({ error: `Storage quota exceeded. ${q.remaining} bytes remaining` }); return; }
   const id = uuidv4();
@@ -350,6 +358,7 @@ router.post('/folder', async (req: Request, res: Response) => {
   const { name, parentId, clientId } = req.body;
   const userId = req.user!.userId;
   if (!name) { res.status(400).json({ error: 'Folder name is required' }); return; }
+  if (!(await ownsParent(userId, parentId))) { res.status(404).json({ error: 'Target folder not found' }); return; }
   const id = clientId && /^[0-9a-fA-F-]{36}$/.test(clientId) ? clientId : uuidv4();
   const now = new Date().toISOString();
   await prepare(`INSERT INTO files (id, name, originalName, mimeType, size, path, folderId, userId, isFolder, createdAt, updatedAt) VALUES ($?, $?, $?, $?, $?, $?, $?, $?, $?, $?, $?)`).run(id, name, name, 'application/folder', 0, '', parentId || null, userId, true, now, now);
@@ -377,6 +386,11 @@ const handleCreateFile = async (req: Request, res: Response) => {
   const q = await checkQuota(userId, byteLen);
   if (!q.allowed) { res.status(403).json({ error: `Storage quota exceeded. ${q.remaining} bytes remaining` }); return; }
   const id = clientId && /^[0-9a-fA-F-]{36}$/.test(clientId) ? clientId : uuidv4();
+  {
+    const rawParent = parentId !== undefined ? parentId : folderId;
+    const parent = typeof rawParent === 'string' && rawParent.trim() ? rawParent.trim() : null;
+    if (!(await ownsParent(userId, parent))) { res.status(404).json({ error: 'Target folder not found' }); return; }
+  }
   const filePath = storage.newObjectRef(userId, path.extname(name) || '.txt');
   const safeName = path.basename(filePath);
   await storage.put(filePath, Buffer.from(content || '', 'utf-8'), 'text/plain; charset=utf-8');
@@ -752,6 +766,7 @@ router.post('/batch/save-zip', async (req: Request, res: Response) => {
   const { ids, zipName, folderId } = req.body;
   const userId = req.user!.userId;
   if (!ids || !Array.isArray(ids) || ids.length === 0) { res.status(400).json({ error: 'File IDs are required' }); return; }
+  if (!(await ownsParent(userId, folderId))) { res.status(404).json({ error: 'Target folder not found' }); return; }
   const placeholders = ids.map((_: any, i: number) => `$${i + 1}`).join(',');
   const entries = await prepare(`SELECT * FROM files WHERE id IN (${placeholders}) AND userId = $${ids.length + 1} AND deletedAt IS NULL`).all(...ids, userId) as FileEntry[];
   const name = (zipName || 'batch-export').replace(/[^a-zA-Z0-9_-]/g, '_');
