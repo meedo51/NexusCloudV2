@@ -95,6 +95,10 @@ api.interceptors.response.use(
   async (err) => {
     const status = err.response?.status;
     const errorMsg = err.response?.data?.error;
+    // On sign-in endpoints a 401 means "wrong credentials", not an expired session:
+    // pass the server's message through instead of refreshing / redirecting.
+    const isSignIn = /\/(auth\/(login|register|refresh|2fa\/[^/]+)|webauthn\/(auth-options|authenticate))$/.test(String(err.config?.url || '').split('?')[0]);
+    if (isSignIn) return Promise.reject(err);
     if (status === 401 || (status === 403 && (errorMsg === 'Invalid or expired token' || !errorMsg))) {
       if (!err.config) return Promise.reject(err);
       try {

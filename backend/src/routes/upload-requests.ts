@@ -135,6 +135,15 @@ router.post('/upload/:token', upload.single('file'), async (req: Request, res: R
 
   await recalculateUsedStorage(request.createdBy);
   res.status(201).json(fileEntry);
+
+  // "Uploads" alert for the owner (one per request link every 10 minutes for batches).
+  import('../services/push').then(({ sendPushThrottled }) => sendPushThrottled(
+    `upreq:${request.id}`, 10 * 60_000, request.createdBy, 'uploadComplete', {
+      title: 'You received a file',
+      body: `"${originalName}" was uploaded through your upload request link.`,
+      url: request.folderId ? `/folder/${request.folderId}` : '/',
+      tag: `upload-request-${request.id}`,
+    })).catch(() => {});
 });
 
 export default router;

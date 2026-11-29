@@ -361,17 +361,18 @@ router.get('/download/:token', sharePasswordLimiter, async (req: Request, res: R
     return;
   }
 
-  if (storage.isInitialRequest(req)) await prepare('UPDATE share_links SET downloads = downloads + 1 WHERE id = $?').run(share.id);
-
   const ownerId = file.userId;
-  const pushPayload = {
-    title: 'Share activity',
-    body: `Someone downloaded "${file.originalName || file.name}"`,
-    url: `/shares`,
-    tag: 'share-download',
-  };
-  const { sendPush } = await import('../services/push');
-  void sendPush(ownerId, 'shareActivity', pushPayload).catch(() => {});
+  if (storage.isInitialRequest(req)) {
+    await prepare('UPDATE share_links SET downloads = downloads + 1 WHERE id = $?').run(share.id);
+    // One alert per real download (not per video range request), at most every 15 min per link.
+    const { sendPushThrottled } = await import('../services/push');
+    void sendPushThrottled(`dl:${share.id}`, 15 * 60_000, ownerId, 'shareActivity', {
+      title: 'Your shared file was opened',
+      body: `Someone downloaded "${file.originalName || file.name}" from your share link.`,
+      url: '/shares',
+      tag: `share-download-${share.id}`,
+    }).catch(() => {});
+  }
 
   if (file.isFolder) {
     // Stream the zip (the old code built it in memory and named entries after
@@ -509,12 +510,12 @@ router.post('/upload/:token', sharePasswordLimiter, async (req: Request, res: Re
       await logActivity({ userId: ownerId, action: 'share_upload', itemType: 'file', itemId: newId, itemName: originalName, details: { shareId: share.id }, ipAddress: String(req.ip || ''), userAgent: String(req.headers['user-agent'] || '') });
     } catch {}
 
-    const { sendPush } = await import('../services/push');
-    void sendPush(ownerId, 'shareActivity', {
-      title: 'Share activity',
-      body: `A new file was uploaded to your shared folder: ${originalName}`,
-      url: '/shares',
-      tag: 'share-upload',
+    const { sendPushThrottled } = await import('../services/push');
+    void sendPushThrottled(`share-up:${share.id}`, 10 * 60_000, ownerId, 'shareActivity', {
+      title: 'New file in your shared folder',
+      body: `Someone uploaded "${originalName}" to "${file.originalName || file.name}".`,
+      url: `/folder/${share.fileId}`,
+      tag: `share-upload-${share.id}`,
     }).catch(() => {});
 
     res.status(201).json({ message: 'File uploaded', id: newId, name: originalName });

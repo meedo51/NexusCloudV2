@@ -9,24 +9,17 @@ import {
 import { authApi, filesApi } from '../services/api';
 import { setAccessToken } from '../services/tokenStore';
 import { useAuth } from '../contexts/AuthContext';
-import { QuotaInfo, NotificationPreferences, PushConfig } from '../types';
-import { subscribePush, unsubscribePush, getNotificationPreferences, updateNotificationPreferences, sendTestNotification, getPushConfig } from '../services/push';
-import { registerPasskey, listPasskeys, removePasskey, getWebAuthnConfig } from '../services/webauthn';
+import { QuotaInfo } from '../types';
+import { formatBytes } from '../components/QuotaMeter';
+import PushNotificationsCard from '../components/PushNotificationsCard';
+import PasskeysCard from '../components/PasskeysCard';
 import { AppPasswordsManager } from '../components/AppPasswordsManager';
 import { SessionsManager } from '../components/SessionsManager';
 import ThemeSwitcher from '../components/ThemeSwitcher';
 import OfflineStorageNote from '../components/OfflineStorageNote';
 import toast from 'react-hot-toast';
 
-function formatSize(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-}
-
-const pushSupported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
+const formatSize = formatBytes;
 
 function Profile() {
   const { user, isAdmin, refreshUser } = useAuth();
@@ -40,24 +33,8 @@ function Profile() {
   const [saving, setSaving] = useState(false);
   const [quota, setQuota] = useState<QuotaInfo | null>(null);
 
-  const [pushConfig, setPushConfig] = useState<PushConfig | null>(null);
-  const [pushPermission, setPushPermission] = useState<NotificationPermission>('default');
-  const [pushPrefs, setPushPrefs] = useState<NotificationPreferences | null>(null);
-  const [pushLoading, setPushLoading] = useState(false);
-  const [testLoading, setTestLoading] = useState(false);
-
-  const [webauthnEnabled, setWebauthnEnabled] = useState(false);
-  const [passkeys, setPasskeys] = useState<any[]>([]);
-  const [passkeyLoading, setPasskeyLoading] = useState(false);
-
   useEffect(() => {
     filesApi.getQuota().then(setQuota).catch(() => {});
-    if (!pushSupported) return;
-    setPushPermission(Notification.permission);
-    getPushConfig().then(setPushConfig).catch(() => {});
-    getNotificationPreferences().then(setPushPrefs).catch(() => {});
-    getWebAuthnConfig().then(c => setWebauthnEnabled(c.enabled)).catch(() => {});
-    listPasskeys().then(setPasskeys).catch(() => {});
   }, []);
 
   const handleProfileSave = async () => {
@@ -93,77 +70,6 @@ function Profile() {
       toast.error(err.response?.data?.error || 'Failed to change password');
     }
     setSaving(false);
-  };
-
-  const handleTogglePush = async () => {
-    if (!pushSupported || !pushConfig?.enabled) return;
-    setPushLoading(true);
-    try {
-      if (pushPermission === 'granted') {
-        await unsubscribePush();
-        setPushPermission(Notification.permission);
-        toast.success('Push notifications disabled');
-      } else {
-        const ok = await subscribePush();
-        if (ok) {
-          setPushPermission('granted');
-          toast.success('Push notifications enabled');
-        } else {
-          setPushPermission(Notification.permission);
-          if (Notification.permission === 'denied') toast.error('Notification permission denied');
-        }
-      }
-    } catch (err: any) {
-      toast.error(err.response?.data?.error || 'Push action failed');
-    }
-    setPushLoading(false);
-  };
-
-  const updatePref = async (key: keyof NotificationPreferences, value: boolean) => {
-    if (!pushPrefs) return;
-    const next = { ...pushPrefs, [key]: value };
-    setPushPrefs(next);
-    try {
-      const saved = await updateNotificationPreferences({ [key]: value });
-      setPushPrefs(saved);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error || 'Failed to update preferences');
-      setPushPrefs(pushPrefs);
-    }
-  };
-
-  const handleTestPush = async () => {
-    setTestLoading(true);
-    try {
-      await sendTestNotification();
-      toast.success('Test notification sent');
-    } catch (err: any) {
-      toast.error(err.response?.data?.error || 'Test failed');
-    }
-    setTestLoading(false);
-  };
-
-  const handleRegisterPasskey = async () => {
-    if (!window.PublicKeyCredential) { toast.error('Passkeys not supported in this browser'); return; }
-    setPasskeyLoading(true);
-    try {
-      await registerPasskey();
-      toast.success('Passkey registered');
-      setPasskeys(await listPasskeys());
-    } catch (err: any) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to register passkey');
-    }
-    setPasskeyLoading(false);
-  };
-
-  const handleRemovePasskey = async (id: string) => {
-    try {
-      await removePasskey(id);
-      setPasskeys(await listPasskeys());
-      toast.success('Passkey removed');
-    } catch (err: any) {
-      toast.error(err.response?.data?.error || 'Failed to remove passkey');
-    }
   };
 
   const quotaPercent = quota?.percent ?? 0;
@@ -340,123 +246,9 @@ function Profile() {
         </form>
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25 }}
-        className="glass rounded-2xl p-6"
-      >
-        <h3 className="text-lg font-semibold mb-1">
-          <FiBell className="inline mr-2" size={16} />
-          Push Notifications
-        </h3>
-        <p className="text-sm text-fg-subtle mb-5">Receive alerts about shares, uploads, and expirations</p>
+      <PushNotificationsCard />
 
-        {!pushSupported && (
-          <p className="text-sm text-fg-subtle">Push notifications are not supported in this browser.</p>
-        )}
-
-        {pushSupported && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
-              <div>
-                <p className="text-white text-sm font-medium">Browser push</p>
-                <p className="text-xs text-fg-subtle mt-0.5">
-                  {pushConfig?.enabled
-                    ? pushPermission === 'granted' ? 'Enabled' : pushPermission === 'denied' ? 'Blocked by browser' : 'Not subscribed'
-                    : 'Not configured on server'}
-                </p>
-              </div>
-              <button
-                onClick={handleTogglePush}
-                disabled={pushLoading || !pushConfig?.enabled}
-                className={`px-3 py-1.5 rounded-xl text-xs transition disabled:opacity-50 ${pushPermission === 'granted' ? 'bg-coral/20 text-coral hover:bg-coral/30' : 'bg-cyan/20 text-cyan hover:bg-cyan/30'}`}
-              >
-                {pushLoading ? '...' : pushPermission === 'granted' ? 'Disable' : 'Enable'}
-              </button>
-            </div>
-
-            {pushPermission === 'granted' && pushPrefs && (
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {[
-                    { key: 'shareActivity' as const, label: 'Share activity' },
-                    { key: 'shareExpiration' as const, label: 'Share expirations' },
-                    { key: 'uploadComplete' as const, label: 'Upload complete' },
-                    { key: 'weeklySummary' as const, label: 'Weekly summary' },
-                  ].map(({ key, label }) => (
-                    <label key={key} className="flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer">
-                      <span className="text-sm text-fg">{label}</span>
-                      <input
-                        type="checkbox"
-                        checked={pushPrefs[key]}
-                        onChange={e => updatePref(key, e.target.checked)}
-                        className="w-4 h-4 accent-cyan rounded"
-                      />
-                    </label>
-                  ))}
-                </div>
-                <button
-                  onClick={handleTestPush}
-                  disabled={testLoading}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 text-fg-muted text-xs hover:bg-white/20 transition disabled:opacity-50"
-                >
-                  {testLoading ? 'Sending...' : 'Send test notification'}
-                </button>
-              </>
-            )}
-          </div>
-        )}
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.28 }}
-        className="glass rounded-2xl p-6"
-      >
-        <h3 className="text-lg font-semibold mb-1">
-          <FiKey className="inline mr-2" size={16} />
-          Passkeys
-        </h3>
-        <p className="text-sm text-fg-subtle mb-5">Sign in with Face ID, Touch ID, or device PIN</p>
-
-        {!window.PublicKeyCredential && (
-          <p className="text-sm text-fg-subtle">Passkeys are not supported in this browser.</p>
-        )}
-
-        {window.PublicKeyCredential && (
-          <div className="space-y-4">
-            <button
-              onClick={handleRegisterPasskey}
-              disabled={passkeyLoading || !webauthnEnabled}
-              className="px-4 py-2 rounded-xl bg-cyan/20 text-cyan text-sm hover:bg-cyan/30 transition disabled:opacity-50"
-            >
-              {passkeyLoading ? 'Registering...' : 'Register a passkey'}
-            </button>
-
-            {passkeys.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-xs text-fg-subtle uppercase tracking-wide">Registered passkeys</p>
-                {passkeys.map(pk => (
-                  <div key={pk.id} className="flex items-center justify-between p-3 rounded-xl bg-white/5">
-                    <div>
-                      <p className="text-sm text-fg">{pk.devicename || 'Passkey'}</p>
-                      <p className="text-[11px] text-fg-subtle">{new Date(pk.createdat).toLocaleDateString()}</p>
-                    </div>
-                    <button
-                      onClick={() => handleRemovePasskey(pk.credentialid)}
-                      className="text-xs text-coral hover:text-coral/80"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </motion.div>
+      <PasskeysCard />
 
       <motion.div
         initial={{ opacity: 0, y: 10 }}

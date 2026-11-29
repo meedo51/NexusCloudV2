@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiKey } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
-import { authenticateWithPasskey, getWebAuthnConfig } from '../services/webauthn';
+import { authenticateWithPasskey, getWebAuthnConfig, passkeysSupported, passkeyAutofillSupported, cancelPasskeyPrompt, isPasskeyCancel, passkeyErrorMessage } from '../services/webauthn';
 import toast from 'react-hot-toast';
 
 export default function Login() {
@@ -18,8 +18,21 @@ export default function Login() {
   const [passkeySupported, setPasskeySupported] = useState(false);
 
   useEffect(() => {
-    getWebAuthnConfig().then(c => setPasskeySupported(c.enabled && !!window.PublicKeyCredential)).catch(() => setPasskeySupported(false));
+    getWebAuthnConfig().then(c => setPasskeySupported(c.enabled && passkeysSupported())).catch(() => setPasskeySupported(false));
   }, []);
+
+  // Offer saved passkeys in the username field's autofill list (where the browser supports it).
+  useEffect(() => {
+    if (!passkeySupported || isAuthenticated || pending2FA) return;
+    let active = true;
+    passkeyAutofillSupported().then(ok => {
+      if (!ok || !active) return;
+      authenticateWithPasskey({ autofill: true })
+        .then(res => { if (active) { passkeyLogin(res.token, res.user); toast.success('Welcome back!'); } })
+        .catch(err => { if (active && !isPasskeyCancel(err)) toast.error(passkeyErrorMessage(err, 'Passkey sign-in failed')); });
+    });
+    return () => { active = false; cancelPasskeyPrompt(); };
+  }, [passkeySupported, isAuthenticated, pending2FA, passkeyLogin]);
 
   if (isAuthenticated) return <Navigate to={redirect} replace />;
 
@@ -33,8 +46,11 @@ export default function Login() {
     try {
       await login(username, password);
       toast.success('Welcome back!');
-    } catch {
-      // 2FA required - pending2FA state is set in context
+    } catch (err: any) {
+      // "2FA required" is not an error: the code form appears (pending2FA is set in context).
+      if (err?.message !== '2FA required') {
+        toast.error(err?.response?.data?.error || (navigator.onLine ? 'Sign-in failed. Please try again.' : 'You are offline.'));
+      }
     }
     setLoading(false);
   };
@@ -55,18 +71,15 @@ export default function Login() {
     setLoading(false);
   };
 
+  // No username needed: the browser lists the passkeys it has for this site.
   const handlePasskey = async () => {
-    if (!username) {
-      toast.error('Enter your username first');
-      return;
-    }
     setLoading(true);
     try {
-      const res = await authenticateWithPasskey(username);
+      const res = await authenticateWithPasskey();
       passkeyLogin(res.token, res.user);
       toast.success('Welcome back!');
     } catch (err: any) {
-      toast.error(err.response?.data?.error || err.message || 'Passkey sign-in failed');
+      if (!isPasskeyCancel(err)) toast.error(passkeyErrorMessage(err, 'Passkey sign-in failed. Try again or use your password.'));
     }
     setLoading(false);
   };
@@ -100,8 +113,11 @@ export default function Login() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-xs text-fg-subtle block mb-1.5">Username</label>
+                <label htmlFor="login-username" className="text-xs text-fg-subtle block mb-1.5">Username</label>
                 <input
+                  id="login-username"
+                  name="username"
+                  autoComplete="username webauthn"
                   value={username}
                   onChange={e => setUsername(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
@@ -109,9 +125,11 @@ export default function Login() {
                 />
               </div>
               <div>
-                <label className="text-xs text-fg-subtle block mb-1.5">Password</label>
+                <label htmlFor="login-password" className="text-xs text-fg-subtle block mb-1.5">Password</label>
                 <input
+                  id="login-password"
                   type="password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"

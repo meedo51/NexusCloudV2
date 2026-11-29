@@ -166,63 +166,11 @@ setInterval(() => {
   import('./services/sessions').then(m => m.pruneSessions()).catch(err => console.error('Session prune error:', err));
 }, 24 * 60 * 60 * 1000).unref();
 
-// Schedule: share expiry push notifications (daily)
-const EXPIRY_NOTIFY_INTERVAL_MS = parseInt(process.env.EXPIRY_NOTIFY_INTERVAL_MS || '43200000', 10);
-setInterval(async () => {
-  try {
-    const { sendPush } = await import('./services/push');
-    const expiring = await prepare(`
-      SELECT sl.id, sl.token, sl.expiresAt, f.originalName, f.userId
-      FROM share_links sl
-      JOIN files f ON sl.fileId = f.id
-      WHERE sl.expiresAt IS NOT NULL
-        AND sl.expiresAt BETWEEN NOW() AND NOW() + INTERVAL '24 hours'
-        AND sl.expiryNotifiedAt IS NULL
-      LIMIT 100
-    `).all() as any[];
-    for (const row of expiring) {
-      if (!row.expiresAt) continue;
-      const hours = Math.max(1, Math.ceil((new Date(row.expiresAt).getTime() - Date.now()) / 3600000));
-      await sendPush(row.userId, 'shareExpiration', {
-        title: 'Share expiring soon',
-        body: `Your share "${row.originalName || row.name}" expires in ${hours} hour(s).`,
-        url: '/shares',
-        tag: 'share-expiry',
-      }).catch(() => {});
-      await prepare('UPDATE share_links SET expiryNotifiedAt = NOW() WHERE id = $?').run(row.id);
-    }
-    if (expiring.length > 0) console.log(`Sent ${expiring.length} share expiry notification(s)`);
-  } catch (err) { console.error('Share expiry notify error:', err); }
-}, EXPIRY_NOTIFY_INTERVAL_MS);
-
-// Schedule: weekly summary push (every 7 days)
-const WEEKLY_SUMMARY_INTERVAL_MS = parseInt(process.env.WEEKLY_SUMMARY_INTERVAL_MS || '604800000', 10);
-setInterval(async () => {
-  try {
-    const { sendPush, getNotificationPreferences } = await import('./services/push');
-    const users = await prepare('SELECT id FROM users').all() as any[];
-    for (const user of users) {
-      const prefs = await getNotificationPreferences(user.id);
-      if (!prefs.enabled || !prefs.weeklySummary) continue;
-      const [filesRow, downloadsRow] = await Promise.all([
-        prepare("SELECT COUNT(*)::bigint as c, COALESCE(SUM(size),0)::bigint as s FROM files WHERE userId = $? AND isFolder = FALSE AND deletedAt IS NULL AND createdAt > NOW() - INTERVAL '7 days'").get(user.id),
-        prepare("SELECT COALESCE(SUM(downloads),0)::bigint as d FROM share_links sl JOIN files f ON sl.fileId = f.id WHERE f.userId = $? AND sl.createdAt > NOW() - INTERVAL '7 days'").get(user.id),
-      ]);
-      const fileCount = Number(filesRow?.c || 0);
-      const storage = Number(filesRow?.s || 0);
-      const downloads = Number(downloadsRow?.d || 0);
-      if (fileCount === 0 && downloads === 0) continue;
-      const size = storage >= 1048576 ? `${(storage / 1048576).toFixed(1)} MB` : `${(storage / 1024).toFixed(1)} KB`;
-      await sendPush(user.id, 'weeklySummary', {
-        title: 'Your NexusCloud weekly summary',
-        body: `${fileCount} file(s) added (${size}), ${downloads} share download(s).`,
-        url: '/',
-        tag: 'weekly-summary',
-      }).catch(() => {});
-    }
-    console.log('Weekly summary notifications sent');
-  } catch (err) { console.error('Weekly summary error:', err); }
-}, WEEKLY_SUMMARY_INTERVAL_MS);
+// Schedule: push notification jobs (share expiry warnings, weekly summary).
+// Runs hourly and shortly after start; progress is stored in the database, so
+// restarts and deploys never skip or repeat a notification.
+import('./services/notification-jobs').then(({ startNotificationJobs }) => startNotificationJobs())
+  .catch(err => console.error('Notification jobs failed to start:', err));
 
 // Uploaded files: authenticated, and only the owner (or a workspace member with
 // access to the file) may read them. Never served as a public static directory.

@@ -139,35 +139,78 @@ async function handleOPFSRangeRequest(request, fileId) {
 // -------------------------------------------------------------
 // 2. Push & Notification Handlers
 // -------------------------------------------------------------
+// Only paths on this site may be opened from a notification.
+function safeNotificationUrl(url) {
+  try {
+    var u = new URL(url || '/', self.location.origin);
+    return u.origin === self.location.origin ? u.pathname + u.search + u.hash : '/';
+  } catch (e) { return '/'; }
+}
+
 self.addEventListener('push', function (event) {
   var data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+  try { data = event.data ? event.data.json() : {}; } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
   var title = data.title || 'NexusCloud';
+  var tag = data.tag || (data.data && data.data.tag) || undefined;
   var options = {
-    body: data.body,
+    body: data.body || '',
     icon: data.icon || '/icons/icon-192.png',
     badge: data.badge || '/icons/icon-192.png',
-    tag: data.tag,
-    renotify: !!data.tag,
-    data: { url: (data.data && data.data.url) ? data.data.url : '/' },
+    tag: tag,
+    renotify: !!tag,
+    timestamp: Date.now(),
+    data: { url: safeNotificationUrl(data.data && data.data.url) },
   };
+  // Browsers require a visible notification for every push (userVisibleOnly).
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var url = event.notification.data && event.notification.data.url ? event.notification.data.url : '/';
+  var url = safeNotificationUrl(event.notification.data && event.notification.data.url);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
-      var client = clients.find(function (c) { return c.url.indexOf(self.location.origin) !== -1 && 'focus' in c; });
+      var client = clients.find(function (c) { return c.url.indexOf(self.location.origin) === 0 && 'focus' in c; });
       if (client) {
-        client.navigate(url);
-        client.focus();
-      } else {
-        self.clients.openWindow(url);
+        return client.focus().then(function (c) {
+          return (c && 'navigate' in c) ? c.navigate(url).catch(function () { return self.clients.openWindow(url); }) : undefined;
+        });
       }
+      return self.clients.openWindow(url);
     })
   );
+});
+
+// The browser rotated the push subscription (expiry, key change): re-subscribe and
+// tell the server, proving ownership with the old endpoint (no login token here).
+self.addEventListener('pushsubscriptionchange', function (event) {
+  var oldSub = event.oldSubscription;
+  event.waitUntil((async function () {
+    var newSub = event.newSubscription;
+    if (!newSub) {
+      var key = oldSub && oldSub.options ? oldSub.options.applicationServerKey : null;
+      if (!key) {
+        try {
+          var cfg = await fetch('/api/push/config').then(function (r) { return r.json(); });
+          if (cfg && cfg.vapidPublicKey) {
+            var b64 = cfg.vapidPublicKey.replace(/-/g, '+').replace(/_/g, '/');
+            b64 += '='.repeat((4 - (b64.length % 4)) % 4);
+            key = Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
+          }
+        } catch (e) { /* offline */ }
+      }
+      if (!key) return;
+      newSub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    if (!oldSub) return; // nothing to swap; the app re-syncs on next open
+    await fetch('/api/push/resubscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ oldEndpoint: oldSub.endpoint, subscription: newSub.toJSON() }),
+    });
+  })().catch(function (err) { console.warn('[SW] pushsubscriptionchange failed', err); }));
 });
 
 // -------------------------------------------------------------

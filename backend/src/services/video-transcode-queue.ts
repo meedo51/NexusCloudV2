@@ -192,6 +192,15 @@ export async function processVideoTranscodeJob(
     if (finalRef !== inputPath) await storage.removeQuietly(inputPath);
 
     if (job) job.progress(100).catch(() => {});
+    import('./push').then(async ({ sendPush }) => {
+      const f = await prepare('SELECT folderId FROM files WHERE id = $?').get(fileId) as { folderId?: string | null } | undefined;
+      await sendPush(userId, 'uploadComplete', {
+        title: 'Your video is ready',
+        body: `"${webOriginalName}" has been processed and can now be played on any device.`,
+        url: f?.folderId ? `/folder/${f.folderId}` : '/',
+        tag: `video-ready-${fileId}`,
+      });
+    }).catch(() => {});
     transcodeEvents.broadcast({
       fileId,
       userId,

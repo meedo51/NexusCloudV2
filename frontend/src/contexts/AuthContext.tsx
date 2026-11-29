@@ -4,6 +4,7 @@ import { authApi } from '../services/api';
 import { setAccessToken, setCurrentUser, getAccessToken, getCurrentUser, clearAuth } from '../services/tokenStore';
 import { claimLocalData, wipeLocalData, localDataOwner } from '../services/localData';
 import { syncNow, getSyncStatus } from '../services/sync';
+import { syncPushSubscription, unsubscribePushOnLogout } from '../services/push';
 
 interface AuthContextType {
   user: User | null;
@@ -47,6 +48,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(newUser);
     setLocalReady(true);
   }, [localReady]);
+
+  // Keep this device's push subscription registered for whoever is signed in.
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId && navigator.onLine) void syncPushSubscription();
+  }, [userId]);
 
   useEffect(() => {
     const restore = async () => {
@@ -157,6 +164,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await Promise.race([syncNow({ force: true }), new Promise(r => setTimeout(r, 8000))]);
         }
       } catch {}
+      // Stop this browser receiving the account's notifications after sign-out.
+      await unsubscribePushOnLogout();
       await authApi.logout().catch(() => {});
       clearAuth();
       setLocalReady(false);

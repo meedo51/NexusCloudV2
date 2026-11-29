@@ -368,6 +368,11 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     await prepare('DELETE FROM documents WHERE ownerId = $1').run(id);
     await prepare('DELETE FROM activity_logs WHERE userId = $1').run(id);
     await revokeAllSessions(id);
+    // Devices and sign-in methods tied to the account.
+    await prepare('DELETE FROM push_subscriptions WHERE userId = $1').run(id);
+    await prepare('DELETE FROM notification_preferences WHERE userId = $1').run(id);
+    await prepare('DELETE FROM webauthn_credentials WHERE userId = $1').run(id);
+    await prepare('DELETE FROM webauthn_challenges WHERE userId = $1').run(id);
     await prepare('DELETE FROM users WHERE id = $1').run(id);
     invalidateWebDAVAuthCache(id);
 

@@ -29,6 +29,19 @@ const COLUMN_ALIASES: Record<string, string> = {
   thumbnail_path: 'thumbnailPath',
   tokenhash: 'tokenHash',
   lastusedat: 'lastUsedAt',
+  // push notifications + passkeys (Postgres folds unquoted names to lower case)
+  shareactivity: 'shareActivity',
+  shareexpiration: 'shareExpiration',
+  uploadcomplete: 'uploadComplete',
+  weeklysummary: 'weeklySummary',
+  lastweeklysummaryat: 'lastWeeklySummaryAt',
+  expirynotifiedat: 'expiryNotifiedAt',
+  credentialid: 'credentialID',
+  publickey: 'publicKey',
+  devicename: 'deviceName',
+  devicetype: 'deviceType',
+  backedup: 'backedUp',
+  lastsuccessat: 'lastSuccessAt',
   currentjti: 'currentJti',
   previousjti: 'previousJti',
   rotatedat: 'rotatedAt',
@@ -287,6 +300,15 @@ export async function initializeDatabase(): Promise<void> {
       )
     `);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_expires ON webauthn_challenges (expiresAt)`);
+    // Push / passkey hardening (2026-11)
+    await client.query(`ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS lastSuccessAt TIMESTAMPTZ`);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_push_subscriptions_endpoint ON push_subscriptions (endpoint)`);
+    await client.query(`ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS lastWeeklySummaryAt TIMESTAMPTZ`);
+    await client.query(`ALTER TABLE webauthn_credentials ADD COLUMN IF NOT EXISTS lastUsedAt TIMESTAMPTZ`);
+    await client.query(`ALTER TABLE webauthn_credentials ADD COLUMN IF NOT EXISTS backedUp BOOLEAN NOT NULL DEFAULT FALSE`);
+    await client.query(`ALTER TABLE webauthn_credentials ADD COLUMN IF NOT EXISTS deviceType TEXT DEFAULT ''`);
+    await client.query(`ALTER TABLE webauthn_challenges ADD COLUMN IF NOT EXISTS purpose TEXT NOT NULL DEFAULT 'login'`);
+    await client.query(`DELETE FROM webauthn_challenges WHERE expiresAt < NOW()`);
     await client.query(`
       CREATE TABLE IF NOT EXISTS app_passwords (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
