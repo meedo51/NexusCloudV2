@@ -110,7 +110,7 @@ export default function SyncStatusBadge() {
 
               {/* Disk Quota Bar */}
               <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between text-[11px] text-white/70">
+                <div className="flex justify-between text-[11px] text-fg-muted">
                   <span>Browser Storage Used:</span>
                   <span className="font-semibold text-white">
                     {formatBytes(storageInfo.usedBytes)} / {formatBytes(storageInfo.totalBytes)}
@@ -133,21 +133,21 @@ export default function SyncStatusBadge() {
 
               {/* Sync Metrics */}
               <div className="p-2.5 rounded-xl bg-white/5 border border-white/5 flex flex-col gap-1.5 text-xs">
-                <div className="flex items-center justify-between text-white/70">
+                <div className="flex items-center justify-between text-fg-muted">
                   <span className="flex items-center gap-1.5">
                     <FiDatabase size={13} className="text-cyan" />
                     <span>Pending Outbox:</span>
                   </span>
                   <span className="font-mono font-semibold text-white">{pendingCount} actions</span>
                 </div>
-                <div className="flex items-center justify-between text-white/70">
+                <div className="flex items-center justify-between text-fg-muted">
                   <span>Connectivity:</span>
                   <span className={`font-semibold ${online ? 'text-emerald-400' : 'text-amber-400'}`}>
                     {online ? 'Online' : 'Offline (Local-First)'}
                   </span>
                 </div>
                 {lastSyncedAt && (
-                  <div className="flex items-center justify-between text-white/50 text-[11px]">
+                  <div className="flex items-center justify-between text-fg-subtle text-[11px]">
                     <span>Last Cloud Sync:</span>
                     <span>{new Date(lastSyncedAt).toLocaleTimeString()}</span>
                   </div>

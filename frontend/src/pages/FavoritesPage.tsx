@@ -77,7 +77,7 @@ export default function FavoritesPage() {
       ) : favorites.length === 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass rounded-2xl p-12 text-center">
           <FiStar className="mx-auto mb-3 text-fg-subtle" size={48} />
-          <p className="text-lg font-medium text-white/60">No favorites yet</p>
+          <p className="text-lg font-medium text-fg-muted">No favorites yet</p>
           <p className="text-sm text-fg-subtle mt-1">Star files and folders to see them here</p>
         </motion.div>
       ) : (

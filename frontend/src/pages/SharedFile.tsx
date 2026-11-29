@@ -170,7 +170,7 @@ export default function SharedFile() {
           className="glass-strong rounded-3xl p-8 w-full max-w-sm text-center">
           <FiAlertCircle className="mx-auto mb-4 text-coral" size={48} />
           <h2 className="text-xl font-bold mb-2">Link Unavailable</h2>
-          <p className="text-white/60 text-sm">{error}</p>
+          <p className="text-fg-muted text-sm">{error}</p>
         </motion.div>
       </div>
     );
@@ -186,12 +186,12 @@ export default function SharedFile() {
             <FiLock size={28} className="text-coral" />
           </div>
           <h2 className="text-xl font-bold mb-2">Password Required</h2>
-          <p className="text-white/60 text-sm mb-6">This shared item is password protected</p>
+          <p className="text-fg-muted text-sm mb-6">This shared item is password protected</p>
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
             <input type="password" value={password} onChange={e => setPassword(e.target.value)}
               placeholder="Enter password"
-              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors" autoFocus />
-            <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-coral to-coral/80 text-white font-semibold hover:opacity-90 transition-opacity">
+              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors" autoFocus />
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-coral to-coral/80 text-snow font-semibold hover:opacity-90 transition-opacity">
               Unlock
             </button>
           </form>
@@ -315,12 +315,12 @@ export default function SharedFile() {
 
           {canUpload && (
             <div className="border-t border-white/5 pt-4">
-              <h3 className="text-sm font-medium text-white/60 mb-3 flex items-center gap-2">
+              <h3 className="text-sm font-medium text-fg-muted mb-3 flex items-center gap-2">
                 <FiUpload size={14} /> Upload to this folder
               </h3>
               <div className="flex items-center gap-2">
                 <input type="file" accept={acceptString || undefined} onChange={e => setSelectedFile(e.target.files?.[0] || null)}
-                  className="flex-1 text-sm text-white/60 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-cyan/10 file:text-cyan file:text-xs file:font-medium hover:file:bg-cyan/20" />
+                  className="flex-1 text-sm text-fg-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-cyan/10 file:text-cyan file:text-xs file:font-medium hover:file:bg-cyan/20" />
                 <button onClick={handleUpload} disabled={!selectedFile || uploading}
                   className="px-4 py-2 rounded-xl bg-cyan text-space text-sm font-semibold disabled:opacity-50 hover:opacity-90 transition-opacity">
                   {uploading ? '...' : 'Upload'}
@@ -377,7 +377,7 @@ export default function SharedFile() {
           <FiFile size={28} className="text-cyan" />
         </div>
         <h2 className="text-xl font-bold mb-1">{data?.file?.name}</h2>
-        <p className="text-white/60 text-sm mb-4">
+        <p className="text-fg-muted text-sm mb-4">
           {data?.file?.mimeType} &middot; {data?.file?.size ? formatSize(data.file.size) : 'Unknown size'}
         </p>
 

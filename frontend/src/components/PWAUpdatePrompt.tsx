@@ -20,7 +20,7 @@ export default function PWAUpdatePrompt() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-white">Update available</p>
-              <p className="text-xs text-white/50 mt-0.5">A new version of NexusCloud is ready. Refresh to apply it.</p>
+              <p className="text-xs text-fg-subtle mt-0.5">A new version of NexusCloud is ready. Refresh to apply it.</p>
               <div className="flex items-center gap-3 mt-3">
                 <button
                   onClick={() => updateSW(true)}

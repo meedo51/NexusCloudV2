@@ -85,7 +85,7 @@ export default function SmartTools({
           className={`p-2 rounded-lg transition-all ${
             activeTool === tool.type
               ? 'bg-cyan/20 text-cyan ring-1 ring-cyan/30'
-              : 'hover:bg-white/10 text-white/60'
+              : 'hover:bg-white/10 text-fg-muted'
           }`}
           title={tool.label}
         >
@@ -116,7 +116,7 @@ export default function SmartTools({
             value={bmLabel}
             onChange={e => setBmLabel(e.target.value)}
             placeholder="Bookmark label..."
-            className="bg-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-white/50 w-40 outline-none"
+            className="bg-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-fg-subtle w-40 outline-none"
             onKeyDown={e => e.key === 'Enter' && handleAddBookmark()}
           />
           <button onClick={handleAddBookmark} className="p-1.5 bg-cyan/20 rounded-lg text-cyan hover:bg-cyan/30">
@@ -134,7 +134,7 @@ export default function SmartTools({
             value={noteContent}
             onChange={e => setNoteContent(e.target.value)}
             placeholder="Write a note..."
-            className="bg-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-white/50 w-52 outline-none"
+            className="bg-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-fg-subtle w-52 outline-none"
             onKeyDown={e => e.key === 'Enter' && handleAddNote()}
           />
           <button aria-label="Confirm" title="Confirm" onClick={handleAddNote} className="p-1.5 bg-emerald/20 rounded-lg text-emerald hover:bg-emerald/30">

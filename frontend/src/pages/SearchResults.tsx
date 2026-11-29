@@ -231,7 +231,7 @@ export default function SearchResults() {
       ) : results.length === 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass rounded-2xl p-12 text-center">
           <FiSearch className="mx-auto mb-3 text-fg-subtle" size={48} />
-          <p className="text-lg font-medium text-white/60">No results found</p>
+          <p className="text-lg font-medium text-fg-muted">No results found</p>
           <p className="text-sm text-fg-subtle mt-1">Try a different search term or check spelling</p>
         </motion.div>
       ) : (
@@ -307,7 +307,7 @@ export default function SearchResults() {
                       {/* Snippet with PostgreSQL ts_headline <mark> / <b> tags highlighted */}
                       {file.snippet && (
                         <div
-                          className="text-xs text-white/70 mt-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/5 font-mono leading-relaxed [&>mark]:text-cyan [&>mark]:bg-cyan/15 [&>mark]:px-1 [&>mark]:py-0.5 [&>mark]:rounded [&>mark]:font-semibold [&>b]:text-cyan [&>b]:bg-cyan/15 [&>b]:px-1 [&>b]:py-0.5 [&>b]:rounded [&>b]:font-semibold"
+                          className="text-xs text-fg-muted mt-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/5 font-mono leading-relaxed [&>mark]:text-cyan [&>mark]:bg-cyan/15 [&>mark]:px-1 [&>mark]:py-0.5 [&>mark]:rounded [&>mark]:font-semibold [&>b]:text-cyan [&>b]:bg-cyan/15 [&>b]:px-1 [&>b]:py-0.5 [&>b]:rounded [&>b]:font-semibold"
                           dangerouslySetInnerHTML={{ __html: file.snippet }}
                         />
                       )}

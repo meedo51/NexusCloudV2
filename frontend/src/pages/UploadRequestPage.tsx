@@ -93,7 +93,7 @@ export default function UploadRequestPage() {
           </div>
           <div>
             <label className="text-xs text-fg-subtle block mb-1">Allowed types (comma-separated, leave empty for all)</label>
-            <input type="text" value={allowedTypes} onChange={e => setAllowedTypes(e.target.value)} placeholder="image/*, application/pdf" className="w-full px-4 py-2.5 rounded-xl glass text-white placeholder-white/50 outline-none focus:border-cyan/30" />
+            <input type="text" value={allowedTypes} onChange={e => setAllowedTypes(e.target.value)} placeholder="image/*, application/pdf" className="w-full px-4 py-2.5 rounded-xl glass text-white placeholder-fg-subtle outline-none focus:border-cyan/30" />
           </div>
           <button onClick={createRequest} className="px-6 py-2.5 bg-cyan text-space rounded-xl hover:bg-cyan/90 transition">Create Request</button>
         </div>

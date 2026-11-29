@@ -524,7 +524,7 @@ export default function EditorPage() {
                     setFileName(e.target.value);
                   }}
                   placeholder="filename.ext"
-                  className="bg-white/5 rounded-lg px-3 py-1.5 text-sm font-medium outline-none border border-cyan/30 w-64 text-white placeholder-white/50"
+                  className="bg-white/5 rounded-lg px-3 py-1.5 text-sm font-medium outline-none border border-cyan/30 w-64 text-white placeholder-fg-subtle"
                 />
                 <span className="text-xs text-fg-subtle">{lang === 'plaintext' ? 'Plain Text' : lang}</span>
               </div>
@@ -635,7 +635,7 @@ export default function EditorPage() {
                       </button>
                     </div>
                   </div>
-                  <div className="flex-1 overflow-y-auto custom-scrollbar pt-2 pb-2 space-y-1 text-white/80 select-text">
+                  <div className="flex-1 overflow-y-auto custom-scrollbar pt-2 pb-2 space-y-1 text-fg select-text">
                     {consoleOutput.map((line, idx) => (
                       <div key={idx} className="leading-relaxed font-mono text-[11px]">
                         {line}
@@ -649,7 +649,7 @@ export default function EditorPage() {
                       placeholder="Type JS expression or command (e.g. console.log(Date.now()))..."
                       value={replInput}
                       onChange={e => setReplInput(e.target.value)}
-                      className="flex-1 bg-transparent text-white font-mono text-xs outline-none placeholder-white/50"
+                      className="flex-1 bg-transparent text-white font-mono text-xs outline-none placeholder-fg-subtle"
                     />
                     <button type="submit" className="px-2.5 py-0.5 rounded bg-cyan/20 hover:bg-cyan/30 text-cyan text-[11px] font-semibold transition-colors">
                       Run
@@ -673,7 +673,7 @@ export default function EditorPage() {
                     title="Live Preview"
                     sandbox="allow-scripts allow-modals"
                     srcDoc={content}
-                    className="flex-1 w-full bg-white border-0"
+                    className="flex-1 w-full bg-snow border-0"
                   />
                 </div>
               )}

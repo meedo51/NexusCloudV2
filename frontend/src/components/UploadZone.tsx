@@ -135,7 +135,7 @@ export default function UploadZone({ folderId, onUploadComplete }: UploadZonePro
             className="glass rounded-2xl p-3 space-y-2"
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-white/60">{uploads.length} file(s)</span>
+              <span className="text-sm text-fg-muted">{uploads.length} file(s)</span>
               <button onClick={clearUploads} className="text-xs text-fg-subtle hover:text-coral">
                 Clear
               </button>

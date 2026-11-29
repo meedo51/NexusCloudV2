@@ -4,38 +4,38 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Text levels (all pass WCAG AA 4.5:1 on the app background)
+        // Every colour below reads a CSS variable so the light/dark theme can swap it
+        // (values live in src/index.css). `snow` is always pure white.
+        white: 'rgb(var(--c-white) / <alpha-value>)',
+        snow: '#ffffff',
+        ink: '#0B0F19',
         fg: {
-          DEFAULT: 'rgb(255 255 255 / 0.92)',
-          muted: 'rgb(255 255 255 / 0.68)',
-          subtle: 'rgb(255 255 255 / 0.54)',
+          DEFAULT: 'var(--fg)',
+          muted: 'var(--fg-muted)',
+          subtle: 'var(--fg-subtle)',
         },
-        // Status colours used across the app (previously undefined -> rendered uncoloured)
-        yellow: { DEFAULT: '#FBBF24' },
-        green: { DEFAULT: '#34D399' },
-        dark: { DEFAULT: '#0B0F19' },
-        // Surfaces and lines
+        dark: { DEFAULT: 'rgb(var(--c-space) / <alpha-value>)' },
         surface: {
-          DEFAULT: '#0F1521',
-          raised: '#141C2B',
-          overlay: '#182132',
+          DEFAULT: 'rgb(var(--c-surface) / <alpha-value>)',
+          raised: 'rgb(var(--c-surface-raised) / <alpha-value>)',
+          overlay: 'rgb(var(--c-surface-overlay) / <alpha-value>)',
         },
         line: {
-          DEFAULT: 'rgb(255 255 255 / 0.08)',
-          strong: 'rgb(255 255 255 / 0.14)',
+          DEFAULT: 'var(--line)',
+          strong: 'var(--line-strong)',
         },
         space: {
-          DEFAULT: '#0B0F19',
-          50: '#0F1521',
-          100: '#131B2A',
-          200: '#1A2438',
+          DEFAULT: 'rgb(var(--c-space) / <alpha-value>)',
+          50: 'rgb(var(--c-surface) / <alpha-value>)',
+          100: 'rgb(var(--c-surface-raised) / <alpha-value>)',
+          200: 'rgb(var(--c-surface-overlay) / <alpha-value>)',
           300: '#222E47',
           400: '#2A3856',
           500: '#334265',
           600: '#3C4D74',
         },
         cyan: {
-          DEFAULT: '#00F0FF',
+          DEFAULT: 'rgb(var(--c-cyan) / <alpha-value>)',
           50: '#00D4E6',
           100: '#00B8CC',
           200: '#00A0B3',
@@ -45,7 +45,7 @@ export default {
           600: '#00404D',
         },
         coral: {
-          DEFAULT: '#FF6B6B',
+          DEFAULT: 'rgb(var(--c-coral) / <alpha-value>)',
           50: '#FF5252',
           100: '#FF3838',
           200: '#FF1F1F',
@@ -54,6 +54,21 @@ export default {
           500: '#CC0000',
           600: '#AD0000',
         },
+        // Status colours: bright on dark, darker (readable) on light.
+        emerald: { 300: 'rgb(var(--c-emerald-300) / <alpha-value>)', 400: 'rgb(var(--c-emerald-400) / <alpha-value>)' },
+        green: { 400: 'rgb(var(--c-green-400) / <alpha-value>)', DEFAULT: 'rgb(var(--c-green) / <alpha-value>)' },
+        amber: { 300: 'rgb(var(--c-amber-300) / <alpha-value>)', 400: 'rgb(var(--c-amber-400) / <alpha-value>)' },
+        yellow: { 300: 'rgb(var(--c-yellow-300) / <alpha-value>)', 400: 'rgb(var(--c-yellow-400) / <alpha-value>)', DEFAULT: 'rgb(var(--c-yellow) / <alpha-value>)' },
+        red: { 300: 'rgb(var(--c-red-300) / <alpha-value>)', 400: 'rgb(var(--c-red-400) / <alpha-value>)' },
+        blue: { 300: 'rgb(var(--c-blue-300) / <alpha-value>)', 400: 'rgb(var(--c-blue-400) / <alpha-value>)' },
+        purple: { 300: 'rgb(var(--c-purple-300) / <alpha-value>)', 400: 'rgb(var(--c-purple-400) / <alpha-value>)' },
+        orange: { 400: 'rgb(var(--c-orange-400) / <alpha-value>)' },
+        pink: { 400: 'rgb(var(--c-pink-400) / <alpha-value>)' },
+        indigo: { 300: 'rgb(var(--c-indigo-300) / <alpha-value>)', 400: 'rgb(var(--c-indigo-400) / <alpha-value>)' },
+        violet: { 400: 'rgb(var(--c-violet-400) / <alpha-value>)' },
+        sky: { 400: 'rgb(var(--c-sky-400) / <alpha-value>)' },
+        teal: { 400: 'rgb(var(--c-teal-400) / <alpha-value>)' },
+        rose: { 400: 'rgb(var(--c-rose-400) / <alpha-value>)' },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],

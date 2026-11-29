@@ -474,42 +474,42 @@ export default function CanvasPage() {
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 p-1.5 glass-strong rounded-2xl border border-white/10 shadow-2xl">
           <button
             onClick={() => setTool('select')}
-            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'select' ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'}`}
+            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'select' ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'}`}
             title="Select / Move"
           >
             <FiMove size={16} />
           </button>
           <button
             onClick={() => setTool('rect')}
-            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'rect' ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'}`}
+            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'rect' ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'}`}
             title="Rectangle"
           >
             <FiSquare size={16} />
           </button>
           <button
             onClick={() => setTool('circle')}
-            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'circle' ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'}`}
+            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'circle' ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'}`}
             title="Circle"
           >
             <FiCircle size={16} />
           </button>
           <button
             onClick={() => setTool('arrow')}
-            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'arrow' ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'}`}
+            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'arrow' ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'}`}
             title="Arrow"
           >
             <FiArrowUpRight size={16} />
           </button>
           <button
             onClick={() => setTool('note')}
-            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'note' ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'}`}
+            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'note' ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'}`}
             title="Sticky Note"
           >
             <FiFileText size={16} />
           </button>
           <button
             onClick={() => setTool('draw')}
-            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'draw' ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'}`}
+            className={`p-2 rounded-xl text-xs transition-colors ${tool === 'draw' ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'}`}
             title="Freehand Pen"
           >
             <FiEdit2 size={16} />
@@ -545,14 +545,14 @@ export default function CanvasPage() {
 
         {/* Zoom & Reset Controls */}
         <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1 p-1.5 glass-strong rounded-2xl border border-white/10 text-xs">
-          <button aria-label="Zoom out" title="Zoom out" onClick={() => setZoom(z => Math.max(0.3, z - 0.1))} className="p-2 text-white/50 hover:text-white">
+          <button aria-label="Zoom out" title="Zoom out" onClick={() => setZoom(z => Math.max(0.3, z - 0.1))} className="p-2 text-fg-subtle hover:text-white">
             <FiZoomOut size={14} />
           </button>
-          <span className="font-mono text-white/60 px-1 w-12 text-center">{Math.round(zoom * 100)}%</span>
-          <button aria-label="Zoom in" title="Zoom in" onClick={() => setZoom(z => Math.min(2.5, z + 0.1))} className="p-2 text-white/50 hover:text-white">
+          <span className="font-mono text-fg-muted px-1 w-12 text-center">{Math.round(zoom * 100)}%</span>
+          <button aria-label="Zoom in" title="Zoom in" onClick={() => setZoom(z => Math.min(2.5, z + 0.1))} className="p-2 text-fg-subtle hover:text-white">
             <FiZoomIn size={14} />
           </button>
-          <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} className="p-2 text-white/50 hover:text-white" title="Reset View">
+          <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} className="p-2 text-fg-subtle hover:text-white" title="Reset View">
             <FiRotateCcw size={14} />
           </button>
         </div>

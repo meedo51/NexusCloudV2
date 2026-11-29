@@ -144,7 +144,7 @@ export default function DrawingTool({
         <button onClick={onClear} className="p-1 rounded hover:bg-white/10 text-fg-subtle hover:text-red-400" title="Clear page">
           <FiTrash2 size={12} />
         </button>
-        <button onClick={onToggle} className="p-1 rounded hover:bg-white/10 text-fg-subtle hover:text-white/70 text-xs" title="Disable drawing">
+        <button onClick={onToggle} className="p-1 rounded hover:bg-white/10 text-fg-subtle hover:text-fg-muted text-xs" title="Disable drawing">
           Off
         </button>
       </div>

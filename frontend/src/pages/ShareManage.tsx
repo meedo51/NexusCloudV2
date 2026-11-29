@@ -97,7 +97,7 @@ export default function ShareManage() {
           className="glass rounded-2xl p-12 text-center"
         >
           <FiLink className="mx-auto mb-3 text-fg-subtle" size={48} />
-          <p className="text-lg font-medium text-white/60">No shared links yet</p>
+          <p className="text-lg font-medium text-fg-muted">No shared links yet</p>
           <p className="text-sm text-fg-subtle mt-1">Share a file to create your first link</p>
         </motion.div>
       ) : (

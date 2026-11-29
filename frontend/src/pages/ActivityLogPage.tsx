@@ -38,7 +38,7 @@ export default function ActivityLogPage() {
     upload: 'text-cyan', download: 'text-green', delete: 'text-red',
     permanent_delete: 'text-red', restore: 'text-green', rename: 'text-yellow',
     move: 'text-blue', create: 'text-cyan', share_create: 'text-purple',
-    share_access: 'text-purple', login: 'text-white/60',
+    share_access: 'text-purple', login: 'text-fg-muted',
   };
 
   return (
@@ -53,7 +53,7 @@ export default function ActivityLogPage() {
       <div className="flex gap-2 flex-wrap">
         {['', 'upload', 'download', 'delete', 'restore', 'rename', 'move', 'create', 'share_create', 'login'].map(a => (
           <button key={a} onClick={() => { setAction(a); setPage(1); }}
-            className={`px-3 py-1.5 rounded-xl text-xs capitalize transition ${action === a ? 'bg-cyan/20 text-cyan' : 'bg-white/5 text-white/50 hover:text-white'}`}>
+            className={`px-3 py-1.5 rounded-xl text-xs capitalize transition ${action === a ? 'bg-cyan/20 text-cyan' : 'bg-white/5 text-fg-subtle hover:text-white'}`}>
             {a || 'All'}
           </button>
         ))}
@@ -65,7 +65,7 @@ export default function ActivityLogPage() {
             <div key={log.id} className="glass p-3 rounded-xl flex items-center justify-between">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-medium capitalize ${actionColors[log.action] || 'text-white/60'}`}>{log.action.replace(/_/g, ' ')}</span>
+                  <span className={`text-xs font-medium capitalize ${actionColors[log.action] || 'text-fg-muted'}`}>{log.action.replace(/_/g, ' ')}</span>
                   <span className="text-white text-sm truncate">{log.itemName}</span>
                 </div>
                 <div className="text-xs text-fg-subtle mt-1">
@@ -79,7 +79,7 @@ export default function ActivityLogPage() {
           {total > limit && (
             <div className="flex justify-center gap-2 pt-4">
               <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1.5 bg-white/10 text-white rounded-xl disabled:opacity-30">Previous</button>
-              <span className="px-3 py-1.5 text-white/50">Page {page} of {Math.ceil(total / limit)}</span>
+              <span className="px-3 py-1.5 text-fg-subtle">Page {page} of {Math.ceil(total / limit)}</span>
               <button disabled={page >= Math.ceil(total / limit)} onClick={() => setPage(p => p + 1)} className="px-3 py-1.5 bg-white/10 text-white rounded-xl disabled:opacity-30">Next</button>
             </div>
           )}

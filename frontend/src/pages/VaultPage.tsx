@@ -264,7 +264,7 @@ export default function VaultPage() {
                   setCryptoKey(null);
                   toast.success('Vault locked');
                 }}
-                className="px-3 py-1.5 rounded-xl glass text-xs text-white/50 hover:text-white"
+                className="px-3 py-1.5 rounded-xl glass text-xs text-fg-subtle hover:text-white"
               >
                 Lock Vault
               </button>
@@ -372,7 +372,7 @@ export default function VaultPage() {
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowAddItem(false)}
-                className="px-4 py-2 rounded-xl glass text-xs text-white/60 hover:text-white"
+                className="px-4 py-2 rounded-xl glass text-xs text-fg-muted hover:text-white"
               >
                 Cancel
               </button>
@@ -420,7 +420,7 @@ export default function VaultPage() {
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowNewVault(false)}
-                className="px-4 py-2 rounded-xl glass text-xs text-white/60 hover:text-white"
+                className="px-4 py-2 rounded-xl glass text-xs text-fg-muted hover:text-white"
               >
                 Cancel
               </button>

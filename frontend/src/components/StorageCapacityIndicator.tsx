@@ -25,11 +25,11 @@ export const StorageCapacityIndicator: React.FC<StorageCapacityIndicatorProps> =
     return (
       <div className={`space-y-1.5 ${className}`}>
         <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center space-x-1.5 text-white/50">
+          <div className="flex items-center space-x-1.5 text-fg-subtle">
             <FiHardDrive size={13} className={isWarning ? 'text-amber-400' : 'text-cyan/70'} />
             <span className="font-medium text-[11px]">Browser Storage</span>
           </div>
-          <span className={`text-[11px] font-semibold ${isWarning ? 'text-amber-400 font-bold' : 'text-white/60'}`}>
+          <span className={`text-[11px] font-semibold ${isWarning ? 'text-amber-400 font-bold' : 'text-fg-muted'}`}>
             {usagePercent}%
           </span>
         </div>
@@ -93,7 +93,7 @@ export const StorageCapacityIndicator: React.FC<StorageCapacityIndicatorProps> =
         />
       </div>
 
-      <div className="flex items-center justify-between text-xs text-white/60">
+      <div className="flex items-center justify-between text-xs text-fg-muted">
         <span>{formattedUsage} consumed</span>
         <span>{formattedQuota} allocated</span>
       </div>

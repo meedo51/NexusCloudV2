@@ -28,7 +28,18 @@
     <meta property="twitter:description" content="NexusCloud is a high-performance cloud storage and file management application. Store, organize, edit, and synchronize files with Google Drive." />
     <meta property="twitter:image" content="/nexuscloud-logo-512.png" />
 
-    <meta name="theme-color" content="#00F0FF" />
+    <script>
+      // Apply the saved colour theme before first paint (see src/contexts/ThemeContext.tsx).
+      (function () {
+        var pref = 'dark';
+        try { pref = localStorage.getItem('nc.theme') || 'dark'; } catch (e) {}
+        var light = pref === 'light' || (pref === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+        var root = document.documentElement;
+        root.classList.add(light ? 'light' : 'dark');
+        root.style.colorScheme = light ? 'light' : 'dark';
+      })();
+    </script>
+    <meta name="theme-color" content="#0B0F19" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

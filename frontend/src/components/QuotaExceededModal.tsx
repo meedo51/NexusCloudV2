@@ -12,7 +12,7 @@ export const QuotaExceededModal: React.FC<QuotaExceededModalProps> = ({ t, messa
     <div
       className={`${
         t.visible ? 'animate-enter' : 'animate-leave'
-      } max-w-md w-full bg-[#121926] border border-red-500/50 shadow-2xl rounded-2xl p-4 text-white pointer-events-auto transition-all`}
+      } max-w-md w-full bg-surface-raised border border-red-500/50 shadow-2xl rounded-2xl p-4 text-white pointer-events-auto transition-all`}
     >
       <div className="flex items-start gap-3">
         <div className="p-2.5 rounded-xl bg-red-500/20 text-red-400 shrink-0">
@@ -32,7 +32,7 @@ export const QuotaExceededModal: React.FC<QuotaExceededModalProps> = ({ t, messa
               Uploads Paused
             </span>
           </div>
-          <p className="text-xs text-white/70 leading-relaxed">
+          <p className="text-xs text-fg-muted leading-relaxed">
             {message ||
               'Local browser storage quota has been reached. The offline upload queue has been paused to protect your workspace from data loss.'}
           </p>
@@ -56,14 +56,14 @@ export const QuotaExceededModal: React.FC<QuotaExceededModalProps> = ({ t, messa
                 toast.dismiss(t.id);
                 toast.success('Offline upload queue resumed');
               }}
-              className="px-3 py-1.5 bg-white/10 hover:bg-white/15 text-white/80 rounded-xl text-xs font-medium transition"
+              className="px-3 py-1.5 bg-white/10 hover:bg-white/15 text-fg rounded-xl text-xs font-medium transition"
             >
               Resume Queue
             </button>
             <button
               type="button"
               onClick={() => toast.dismiss(t.id)}
-              className="px-2.5 py-1.5 text-fg-subtle hover:text-white/70 text-xs transition"
+              className="px-2.5 py-1.5 text-fg-subtle hover:text-fg-muted text-xs transition"
             >
               Dismiss
             </button>

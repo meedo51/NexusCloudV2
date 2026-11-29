@@ -20,7 +20,7 @@ export default function BackButton({ onClick, whitePage }: BackButtonProps) {
         shadow-2xl select-none
         ${whitePage
           ? 'text-gray-600 hover:text-gray-900 border-gray-200 hover:border-gray-400 bg-white/80'
-          : 'text-white/60 hover:text-cyan border-white/5 hover:border-cyan/30 bg-white/5 hover:bg-white/10'
+          : 'text-fg-muted hover:text-cyan border-white/5 hover:border-cyan/30 bg-white/5 hover:bg-white/10'
         }
       `}
       style={{ pointerEvents: 'auto', WebkitTapHighlightColor: 'transparent' }}

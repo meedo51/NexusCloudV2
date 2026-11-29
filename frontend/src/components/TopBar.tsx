@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiMenu, FiUser, FiShield, FiChevronDown, FiZap, FiLogOut, FiSearch, FiSidebar } from 'react-icons/fi';
+import ThemeSwitcher from './ThemeSwitcher';
 import { useAuth } from '../contexts/AuthContext';
 import AIAssistantModal from './AIAssistantModal';
 import SearchBar from './SearchBar';
@@ -110,6 +111,10 @@ export default function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
                 </div>
                 <MenuItem icon={<FiUser size={15} />} onClick={() => go('/profile')}>Profile &amp; security</MenuItem>
                 {isAdmin && <MenuItem icon={<FiShield size={15} />} onClick={() => go('/admin')}>Admin</MenuItem>}
+                <div className="px-4 py-2">
+                  <p className="text-xs text-fg-subtle mb-1.5">Appearance</p>
+                  <ThemeSwitcher />
+                </div>
                 <div className="my-1 border-t border-line" />
                 <MenuItem icon={<FiLogOut size={15} />} onClick={() => { setMenuOpen(false); logout(); }} danger>Sign out</MenuItem>
               </div>

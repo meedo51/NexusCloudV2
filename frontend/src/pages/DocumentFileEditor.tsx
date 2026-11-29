@@ -44,7 +44,7 @@ export default function DocumentFileEditor() {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#0B0F19] flex items-center justify-center">
+      <div className="fixed inset-0 z-50 bg-space flex items-center justify-center">
         <div className="gradient-mesh" />
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan/20 to-transparent border border-cyan/20 flex items-center justify-center mx-auto mb-4">

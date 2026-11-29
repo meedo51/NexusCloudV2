@@ -16,7 +16,7 @@ export default function FolderCard({ folder, onClick }: FolderCardProps) {
         <div className="w-12 h-12 rounded-xl bg-cyan/5 flex items-center justify-center group-hover:scale-110 transition-transform">
           <FiFolder size={24} className="text-cyan/60 group-hover:text-cyan transition-colors" />
         </div>
-        <p className="text-xs text-white/70 group-hover:text-white transition-colors truncate max-w-full">
+        <p className="text-xs text-fg-muted group-hover:text-white transition-colors truncate max-w-full">
           {folder.name}
         </p>
         <span className="text-[11px] text-fg-subtle">Folder</span>

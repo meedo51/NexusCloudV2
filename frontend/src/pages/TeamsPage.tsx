@@ -307,7 +307,7 @@ export default function TeamsPage() {
                         </select>
                       </div>
 
-                      <h4 className="text-xs font-medium text-white/90 leading-snug">{card.title}</h4>
+                      <h4 className="text-xs font-medium text-fg leading-snug">{card.title}</h4>
 
                       {card.description && (
                         <p className="text-[11px] text-fg-subtle line-clamp-2">{card.description}</p>
@@ -476,7 +476,7 @@ export default function TeamsPage() {
               <div className="flex gap-2">
                 <button
                   onClick={() => setShowCardModal(false)}
-                  className="px-4 py-2 rounded-xl glass text-xs text-white/60 hover:text-white"
+                  className="px-4 py-2 rounded-xl glass text-xs text-fg-muted hover:text-white"
                 >
                   Cancel
                 </button>
@@ -524,7 +524,7 @@ export default function TeamsPage() {
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowNewBoard(false)}
-                className="px-4 py-2 rounded-xl glass text-xs text-white/60 hover:text-white"
+                className="px-4 py-2 rounded-xl glass text-xs text-fg-muted hover:text-white"
               >
                 Cancel
               </button>

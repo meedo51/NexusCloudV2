@@ -37,7 +37,7 @@ export default function ImageToolbar({ editor }: ImageToolbarProps) {
         className={`p-1.5 rounded-lg text-sm transition-all ${
           currentAttrs.alignment === 'left'
             ? 'bg-[var(--editor-active-bg)] text-[var(--editor-active)]'
-            : 'text-white/50 hover:text-white hover:bg-white/10'
+            : 'text-fg-subtle hover:text-white hover:bg-white/10'
         }`}
         title="Align left"
       >
@@ -48,7 +48,7 @@ export default function ImageToolbar({ editor }: ImageToolbarProps) {
         className={`p-1.5 rounded-lg text-sm transition-all ${
           !currentAttrs.alignment || currentAttrs.alignment === 'center'
             ? 'bg-[var(--editor-active-bg)] text-[var(--editor-active)]'
-            : 'text-white/50 hover:text-white hover:bg-white/10'
+            : 'text-fg-subtle hover:text-white hover:bg-white/10'
         }`}
         title="Align center"
       >
@@ -59,7 +59,7 @@ export default function ImageToolbar({ editor }: ImageToolbarProps) {
         className={`p-1.5 rounded-lg text-sm transition-all ${
           currentAttrs.alignment === 'right'
             ? 'bg-[var(--editor-active-bg)] text-[var(--editor-active)]'
-            : 'text-white/50 hover:text-white hover:bg-white/10'
+            : 'text-fg-subtle hover:text-white hover:bg-white/10'
         }`}
         title="Align right"
       >

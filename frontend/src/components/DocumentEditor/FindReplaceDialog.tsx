@@ -137,7 +137,7 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
         >
           <div className="glass-strong rounded-2xl border border-white/10 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/5">
-              <span className="text-xs text-white/60 font-medium">
+              <span className="text-xs text-fg-muted font-medium">
                 {results.length > 0 ? `${activeIndex + 1} of ${results.length} matches` : 'Find'}
               </span>
               <div className="flex items-center gap-1">
@@ -169,10 +169,10 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
                       if (e.key === 'Escape') onClose();
                     }}
                     placeholder="Find..."
-                    className="w-full px-3 py-1.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none border border-white/5 focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-1.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none border border-white/5 focus:border-cyan/30 transition-colors"
                   />
                   {search && (
-                    <button aria-label="Close" title="Close" onClick={clearSearch} className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-white/60">
+                    <button aria-label="Close" title="Close" onClick={clearSearch} className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg-muted">
                       <FiX size={13} />
                     </button>
                   )}
@@ -200,7 +200,7 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
               <button
                 onClick={() => setCaseSensitive(!caseSensitive)}
                 className={`text-xs px-2 py-1 rounded-lg transition-all ${
-                  caseSensitive ? 'bg-cyan/10 text-cyan' : 'text-fg-subtle hover:text-white/60 hover:bg-white/5'
+                  caseSensitive ? 'bg-cyan/10 text-cyan' : 'text-fg-subtle hover:text-fg-muted hover:bg-white/5'
                 }`}
               >
                 Aa
@@ -217,7 +217,7 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
                     value={replace}
                     onChange={e => setReplace(e.target.value)}
                     placeholder="Replace with..."
-                    className="w-full px-3 py-1.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none border border-white/5 focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-1.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none border border-white/5 focus:border-cyan/30 transition-colors"
                   />
                   <div className="flex gap-2">
                     <button
@@ -230,7 +230,7 @@ export default function FindReplaceDialog({ editor, isOpen, onClose }: FindRepla
                     <button
                       onClick={replaceAll}
                       disabled={results.length === 0}
-                      className="flex-1 px-3 py-1.5 rounded-xl glass text-white/60 text-xs hover:text-white hover:bg-white/5 transition-all disabled:opacity-20 disabled:cursor-not-allowed"
+                      className="flex-1 px-3 py-1.5 rounded-xl glass text-fg-muted text-xs hover:text-white hover:bg-white/5 transition-all disabled:opacity-20 disabled:cursor-not-allowed"
                     >
                       Replace All
                     </button>

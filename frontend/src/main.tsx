@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './contexts/AuthContext';
 import { PWAProvider } from './contexts/PWAContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import SyncEngine from './components/SyncEngine';
 import App from './App';
 import './index.css'
@@ -16,6 +17,7 @@ installDialogA11y();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
+      <ThemeProvider>
       <PWAProvider>
         <AuthProvider>
           <App />
@@ -24,16 +26,17 @@ createRoot(document.getElementById('root')!).render(
             position="bottom-right"
             toastOptions={{
               style: {
-                background: 'rgba(15, 21, 33, 0.9)',
+                background: 'var(--glass-strong)',
                 backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(0, 240, 255, 0.1)',
-                color: '#fff',
+                border: '1px solid var(--line-strong)',
+                color: 'var(--fg)',
                 borderRadius: '12px',
               },
             }}
           />
         </AuthProvider>
       </PWAProvider>
+      </ThemeProvider>
     </BrowserRouter>
   </StrictMode>
 );

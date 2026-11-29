@@ -231,7 +231,7 @@ export default function FileTypeManager() {
             key={p.id}
             onClick={() => handlePreset(p.id)}
             disabled={applyingPreset !== null}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass text-xs font-medium text-white/60 hover:text-white hover:bg-white/5 transition-all disabled:opacity-40"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass text-xs font-medium text-fg-muted hover:text-white hover:bg-white/5 transition-all disabled:opacity-40"
           >
             {applyingPreset === p.id ? (
               <FiRefreshCw size={12} className="animate-spin" />
@@ -251,7 +251,7 @@ export default function FileTypeManager() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search extensions..."
-            className="w-full pl-9 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
           />
         </div>
         <select
@@ -400,7 +400,7 @@ export default function FileTypeManager() {
                                       <motion.div
                                         animate={{ x: item.enabled ? 16 : 2 }}
                                         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                                        className="absolute top-[2px] w-[14px] h-[14px] bg-white rounded-full shadow"
+                                        className="absolute top-[2px] w-[14px] h-[14px] bg-snow rounded-full shadow"
                                       />
                                     </button>
                                   )}
@@ -461,37 +461,37 @@ export default function FileTypeManager() {
               </div>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm text-white/60 mb-1">Extension *</label>
+                  <label className="block text-sm text-fg-muted mb-1">Extension *</label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle font-mono text-sm">.</span>
                     <input
                       value={customForm.extension}
                       onChange={e => setCustomForm({ ...customForm, extension: e.target.value.toLowerCase() })}
                       placeholder="e.g. myext"
-                      className="w-full pl-7 pr-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors font-mono"
+                      className="w-full pl-7 pr-3 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors font-mono"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm text-white/60 mb-1">MIME Type</label>
+                  <label className="block text-sm text-fg-muted mb-1">MIME Type</label>
                   <input
                     value={customForm.mimeType}
                     onChange={e => setCustomForm({ ...customForm, mimeType: e.target.value })}
                     placeholder="e.g. application/octet-stream"
-                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-white/60 mb-1">Display Name</label>
+                  <label className="block text-sm text-fg-muted mb-1">Display Name</label>
                   <input
                     value={customForm.name}
                     onChange={e => setCustomForm({ ...customForm, name: e.target.value })}
                     placeholder="e.g. My Custom File"
-                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-white/60 mb-1">Category</label>
+                  <label className="block text-sm text-fg-muted mb-1">Category</label>
                   <select
                     value={customForm.category}
                     onChange={e => setCustomForm({ ...customForm, category: e.target.value })}
@@ -533,14 +533,14 @@ export default function FileTypeManager() {
                 <FiTrash2 size={24} className="text-coral" />
               </div>
               <h3 className="text-lg font-semibold mb-2">Delete Extension</h3>
-              <p className="text-sm text-white/60 mb-6">
+              <p className="text-sm text-fg-muted mb-6">
                 Are you sure you want to delete <span className="text-white font-mono">.{deleteTarget.extension}</span>?
               </p>
               <div className="flex gap-2">
                 <button onClick={() => setDeleteTarget(null)} className="flex-1 py-2.5 rounded-xl glass hover:bg-white/5 text-sm">
                   Cancel
                 </button>
-                <button onClick={handleDeleteCustom} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-coral to-coral/80 text-white text-sm font-semibold">
+                <button onClick={handleDeleteCustom} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-coral to-coral/80 text-snow text-sm font-semibold">
                   Delete
                 </button>
               </div>

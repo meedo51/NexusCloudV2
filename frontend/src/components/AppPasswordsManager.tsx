@@ -132,7 +132,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
         </div>
       )}
 
-      <p className="text-xs text-white/50 leading-relaxed">
+      <p className="text-xs text-fg-subtle leading-relaxed">
         App-Specific Passwords allow third-party clients (such as WebDAV, davfs2, Cyberduck, or Windows Network Drive) to authenticate securely. When Two-Factor Authentication (2FA) is enabled on your account, WebDAV requires an App-Specific Password.
       </p>
 
@@ -150,7 +150,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
             <FiShield size={16} />
             <span>New App-Specific Password Generated</span>
           </div>
-          <p className="text-xs text-white/70">
+          <p className="text-xs text-fg-muted">
             Please copy this password now. For your security, <strong className="text-white">it will never be displayed again</strong>.
           </p>
           <div className="flex items-center space-x-2">
@@ -183,7 +183,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
         <form onSubmit={handleGenerate} className="p-4 bg-white/5 border border-white/10 rounded-2xl space-y-3">
           <div className="font-medium text-sm text-white">Generate App Password</div>
           <div>
-            <label className="block text-xs text-white/60 mb-1">
+            <label className="block text-xs text-fg-muted mb-1">
               Device or Application Label
             </label>
             <input
@@ -192,7 +192,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
               placeholder="e.g. Ubuntu davfs2, Cyberduck macOS, Windows Network Drive"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="w-full bg-dark/60 border border-white/15 rounded-xl px-3 py-2 text-sm text-white placeholder-white/50 focus:outline-none focus:border-cyan"
+              className="w-full bg-dark/60 border border-white/15 rounded-xl px-3 py-2 text-sm text-white placeholder-fg-subtle focus:outline-none focus:border-cyan"
             />
           </div>
           <div className="flex justify-end space-x-2 pt-1">
@@ -202,7 +202,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
                 setIsCreating(false);
                 setLabel('');
               }}
-              className="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-white/70 text-xs rounded-xl transition"
+              className="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-fg-muted text-xs rounded-xl transition"
             >
               Cancel
             </button>
@@ -260,7 +260,7 @@ export const AppPasswordsManager: React.FC<AppPasswordsManagerProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmRevokeId(null)}
-                      className="px-2 py-1 text-white/50 hover:text-white text-xs rounded-lg transition"
+                      className="px-2 py-1 text-fg-subtle hover:text-white text-xs rounded-lg transition"
                     >
                       Cancel
                     </button>

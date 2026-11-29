@@ -23,7 +23,7 @@ export default function WebDAVSettings() {
     <div className="max-w-3xl mx-auto w-full space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">WebDAV Access</h1>
-        <p className="text-white/50 mt-1">Mount your NexusCloud as a network drive</p>
+        <p className="text-fg-subtle mt-1">Mount your NexusCloud as a network drive</p>
       </div>
 
       {!info ? (
@@ -45,7 +45,7 @@ export default function WebDAVSettings() {
               </div>
               <div>
                 <label className="text-xs text-fg-subtle">Password</label>
-                <p className="text-white/70 bg-white/5 px-3 py-2 rounded-lg mt-1">
+                <p className="text-fg-muted bg-white/5 px-3 py-2 rounded-lg mt-1">
                   NexusCloud password (or App-Specific Password if 2FA is enabled)
                 </p>
               </div>
@@ -57,15 +57,15 @@ export default function WebDAVSettings() {
             <div className="space-y-4">
               <div>
                 <h3 className="text-sm font-medium text-cyan mb-1">Windows</h3>
-                <p className="text-sm text-white/60">{info.instructions?.windows || ''}</p>
+                <p className="text-sm text-fg-muted">{info.instructions?.windows || ''}</p>
               </div>
               <div>
                 <h3 className="text-sm font-medium text-cyan mb-1">macOS</h3>
-                <p className="text-sm text-white/60">{info.instructions?.mac || ''}</p>
+                <p className="text-sm text-fg-muted">{info.instructions?.mac || ''}</p>
               </div>
               <div>
                 <h3 className="text-sm font-medium text-cyan mb-1">Linux</h3>
-                <p className="text-sm text-white/60">{info.instructions?.linux || ''}</p>
+                <p className="text-sm text-fg-muted">{info.instructions?.linux || ''}</p>
               </div>
             </div>
           </div>

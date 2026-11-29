@@ -112,7 +112,7 @@ export default function Trash() {
               <button onClick={handleRestoreAll} disabled={isProcessing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl glass hover:bg-white/5 text-cyan text-xs">
                 <FiRotateCcw size={14} /> Restore All
               </button>
-              <button onClick={handlePurgeOld} disabled={isProcessing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl glass hover:bg-white/5 text-white/60 hover:text-white text-xs">
+              <button onClick={handlePurgeOld} disabled={isProcessing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl glass hover:bg-white/5 text-fg-muted hover:text-white text-xs">
                 <FiClock size={14} /> Purge 30d+
               </button>
               <button onClick={handlePurgeAll} disabled={isProcessing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl glass hover:bg-white/5 text-coral text-xs">
@@ -132,7 +132,7 @@ export default function Trash() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search trash..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+          className="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
         />
       </div>
 
@@ -145,7 +145,7 @@ export default function Trash() {
       ) : filtered.length === 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass rounded-2xl p-12 text-center">
           <FiTrash2 className="mx-auto mb-3 text-fg-subtle" size={48} />
-          <p className="text-lg font-medium text-white/60">Trash is empty</p>
+          <p className="text-lg font-medium text-fg-muted">Trash is empty</p>
           <p className="text-sm text-fg-subtle mt-1">Deleted files will appear here</p>
         </motion.div>
       ) : (
@@ -160,7 +160,7 @@ export default function Trash() {
                 className="flex items-center gap-4 px-4 py-3 hover:bg-white/5 transition-colors group"
               >
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                  file.isFolder ? 'bg-cyan/10 text-cyan' : 'bg-white/5 text-white/60'
+                  file.isFolder ? 'bg-cyan/10 text-cyan' : 'bg-white/5 text-fg-muted'
                 }`}>
                   {file.isFolder ? <FiClock size={18} /> : <FiTrash2 size={16} className="text-coral/60" />}
                 </div>

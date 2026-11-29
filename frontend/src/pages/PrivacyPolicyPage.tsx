@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
             <img
               src="/nexuscloud-logo-120.png"
               alt="NexusCloud Logo"
-              className="w-9 h-9 rounded-xl shadow-lg shadow-cyan/20 group-hover:scale-105 transition-transform object-contain border border-cyan/30 bg-[#0B0F19]"
+              className="w-9 h-9 rounded-xl shadow-lg shadow-cyan/20 group-hover:scale-105 transition-transform object-contain border border-cyan/30 bg-space"
             />
             <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-cyan via-blue-400 to-indigo-300 bg-clip-text text-transparent">
               NexusCloud
@@ -35,7 +35,7 @@ export default function PrivacyPolicyPage() {
           <div className="flex items-center gap-4">
             <Link
               to="/terms"
-              className="text-sm text-white/60 hover:text-white transition-colors"
+              className="text-sm text-fg-muted hover:text-white transition-colors"
             >
               Terms of Service
             </Link>
@@ -63,8 +63,8 @@ export default function PrivacyPolicyPage() {
           <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl text-white mb-4">
             NexusCloud Privacy Policy
           </h1>
-          <p className="text-white/60 text-sm">
-            Last Updated: <span className="text-white/90 font-medium">{lastUpdated}</span>
+          <p className="text-fg-muted text-sm">
+            Last Updated: <span className="text-fg font-medium">{lastUpdated}</span>
           </p>
         </motion.div>
 
@@ -75,7 +75,7 @@ export default function PrivacyPolicyPage() {
               <FiEyeOff size={20} />
             </div>
             <h3 className="font-semibold text-white">Zero Tracking or Ads</h3>
-            <p className="text-xs text-white/60 leading-relaxed">
+            <p className="text-xs text-fg-muted leading-relaxed">
               We do not sell, rent, or monetize your personal files, metadata, or Google Drive content.
             </p>
           </div>
@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
               <FiLock size={20} />
             </div>
             <h3 className="font-semibold text-white">Local-First Storage</h3>
-            <p className="text-xs text-white/60 leading-relaxed">
+            <p className="text-xs text-fg-muted leading-relaxed">
               Files are stored client-side in your Origin Private File System (OPFS) and synced under your direct control.
             </p>
           </div>
@@ -95,14 +95,14 @@ export default function PrivacyPolicyPage() {
               <FiKey size={20} />
             </div>
             <h3 className="font-semibold text-white">Google Limited Use</h3>
-            <p className="text-xs text-white/60 leading-relaxed">
+            <p className="text-xs text-fg-muted leading-relaxed">
               Google Drive integration strictly complies with Google API Services User Data Policy.
             </p>
           </div>
         </div>
 
         {/* Legal Text Sections */}
-        <div className="space-y-10 text-white/80 text-sm leading-relaxed">
+        <div className="space-y-10 text-fg text-sm leading-relaxed">
           {/* Section 1 */}
           <section className="p-8 rounded-2xl bg-white/[0.02] border border-white/10">
             <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
@@ -137,7 +137,7 @@ export default function PrivacyPolicyPage() {
             <p className="mb-3">
               When you choose to connect your Google Drive account to NexusCloud via Google OAuth 2.0, NexusCloud requests explicit permission to access specific scopes:
             </p>
-            <ul className="list-disc list-inside space-y-1.5 mb-4 text-white/70">
+            <ul className="list-disc list-inside space-y-1.5 mb-4 text-fg-muted">
               <li><code className="text-cyan bg-white/5 px-1.5 py-0.5 rounded text-xs">https://www.googleapis.com/auth/drive</code>: Used strictly to allow you to browse, create, edit, rename, and transfer files between Google Drive and your NexusCloud workspace.</li>
               <li><code className="text-cyan bg-white/5 px-1.5 py-0.5 rounded text-xs">https://www.googleapis.com/auth/userinfo.profile</code> & <code className="text-cyan bg-white/5 px-1.5 py-0.5 rounded text-xs">userinfo.email</code>: Used solely to display your Google profile avatar and email inside the Google Drive Studio interface.</li>
             </ul>
@@ -171,19 +171,19 @@ export default function PrivacyPolicyPage() {
             <div className="space-y-4">
               <div>
                 <h3 className="font-semibold text-white mb-1">Account Information</h3>
-                <p className="text-white/70">
+                <p className="text-fg-muted">
                   When you register for an account, we store your chosen username, email address, password hash (hashed via Argon2/bcrypt), and account creation timestamps.
                 </p>
               </div>
               <div>
                 <h3 className="font-semibold text-white mb-1">User Content & Files</h3>
-                <p className="text-white/70">
+                <p className="text-fg-muted">
                   Files you upload, create, or import into NexusCloud are stored in your encrypted local Origin Private File System (OPFS) and/or synchronized to your designated private workspace.
                 </p>
               </div>
               <div>
                 <h3 className="font-semibold text-white mb-1">Operational & Activity Logs</h3>
-                <p className="text-white/70">
+                <p className="text-fg-muted">
                   For security and audit purposes, NexusCloud maintains an internal activity log (e.g. login events, file deletions, quota checks) visible to you in your Activity Log dashboard.
                 </p>
               </div>
@@ -198,7 +198,7 @@ export default function PrivacyPolicyPage() {
             <p className="mb-3">
               We enforce strict industry-leading security practices across our software stack:
             </p>
-            <ul className="list-disc list-inside space-y-2 text-white/70">
+            <ul className="list-disc list-inside space-y-2 text-fg-muted">
               <li><strong>Transport Encryption:</strong> All data in transit is encrypted using TLS 1.3 / HTTPS.</li>
               <li><strong>Local-First Isolation:</strong> Client-side storage uses browser-isolated Origin Private File System (OPFS) and IndexedDB accessible only to your authenticated origin.</li>
               <li><strong>Authentication & Tokens:</strong> Stateless JSON Web Tokens (JWT) with HTTP-only, secure, SameSite cookies and PKCE OAuth2 verification.</li>
@@ -214,7 +214,7 @@ export default function PrivacyPolicyPage() {
             <p className="mb-3">
               You maintain complete ownership and control over your data:
             </p>
-            <ul className="list-disc list-inside space-y-1.5 text-white/70 mb-4">
+            <ul className="list-disc list-inside space-y-1.5 text-fg-muted mb-4">
               <li><strong>Export:</strong> You can download or export all your files and workspaces at any time.</li>
               <li><strong>Deletion:</strong> You can permanently purge files, empty trash, and delete your account directly from your settings.</li>
               <li><strong>Cache Clearing:</strong> You can clear your local OPFS browser cache anytime without affecting cloud peers.</li>

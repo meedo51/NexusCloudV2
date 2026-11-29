@@ -73,7 +73,7 @@ export default function AICopilotModal({
           <button
             onClick={() => handleRunCopilot('summarize')}
             className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition-colors ${
-              selectedAction === 'summarize' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-white/60 hover:text-white'
+              selectedAction === 'summarize' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-fg-muted hover:text-white'
             }`}
           >
             📋 Summarize
@@ -81,7 +81,7 @@ export default function AICopilotModal({
           <button
             onClick={() => handleRunCopilot('fix_grammar')}
             className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition-colors ${
-              selectedAction === 'fix_grammar' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-white/60 hover:text-white'
+              selectedAction === 'fix_grammar' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-fg-muted hover:text-white'
             }`}
           >
             ✨ Fix Grammar
@@ -89,7 +89,7 @@ export default function AICopilotModal({
           <button
             onClick={() => handleRunCopilot('change_tone')}
             className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition-colors ${
-              selectedAction === 'change_tone' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-white/60 hover:text-white'
+              selectedAction === 'change_tone' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-fg-muted hover:text-white'
             }`}
           >
             🎭 Change Tone
@@ -97,7 +97,7 @@ export default function AICopilotModal({
           <button
             onClick={() => handleRunCopilot('generate_outline')}
             className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition-colors ${
-              selectedAction === 'generate_outline' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-white/60 hover:text-white'
+              selectedAction === 'generate_outline' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-fg-muted hover:text-white'
             }`}
           >
             📑 Make Outline
@@ -105,7 +105,7 @@ export default function AICopilotModal({
           <button
             onClick={() => handleRunCopilot('make_table')}
             className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition-colors ${
-              selectedAction === 'make_table' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-white/60 hover:text-white'
+              selectedAction === 'make_table' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-fg-muted hover:text-white'
             }`}
           >
             📊 Make Table
@@ -113,7 +113,7 @@ export default function AICopilotModal({
           <button
             onClick={() => handleRunCopilot('translate')}
             className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition-colors ${
-              selectedAction === 'translate' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-white/60 hover:text-white'
+              selectedAction === 'translate' ? 'bg-cyan/20 text-cyan border border-cyan/30' : 'glass text-fg-muted hover:text-white'
             }`}
           >
             🌐 Translate
@@ -122,7 +122,7 @@ export default function AICopilotModal({
 
         {/* Options Row (Language / Tone) */}
         {selectedAction === 'translate' && (
-          <div className="flex items-center gap-2 text-xs text-white/60">
+          <div className="flex items-center gap-2 text-xs text-fg-muted">
             <span>Target Language:</span>
             <select
               value={targetLang}
@@ -137,7 +137,7 @@ export default function AICopilotModal({
         )}
 
         {selectedAction === 'change_tone' && (
-          <div className="flex items-center gap-2 text-xs text-white/60">
+          <div className="flex items-center gap-2 text-xs text-fg-muted">
             <span>Desired Tone:</span>
             <select
               value={targetTone}
@@ -160,7 +160,7 @@ export default function AICopilotModal({
               value={promptText}
               onChange={e => setPromptText(e.target.value)}
               placeholder="Paste or type text to process..."
-              className="w-full flex-1 p-3 rounded-2xl glass border border-white/10 text-xs text-white/90 focus:outline-none focus:border-cyan"
+              className="w-full flex-1 p-3 rounded-2xl glass border border-white/10 text-xs text-fg focus:outline-none focus:border-cyan"
             />
           </div>
 
@@ -191,7 +191,7 @@ export default function AICopilotModal({
           <div className="flex gap-2">
             <button
               onClick={onClose}
-              className="px-3 py-1.5 rounded-xl glass text-xs text-white/60 hover:text-white"
+              className="px-3 py-1.5 rounded-xl glass text-xs text-fg-muted hover:text-white"
             >
               Cancel
             </button>

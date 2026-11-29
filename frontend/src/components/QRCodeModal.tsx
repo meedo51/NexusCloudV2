@@ -156,7 +156,7 @@ export default function QRCodeModal({ isOpen, onClose, url, title, subtitle, typ
             ))}
 
             {/* Main card */}
-            <div className="relative rounded-3xl border border-white/10 overflow-hidden backdrop-blur-2xl bg-[#0B0E14]/90">
+            <div className="relative rounded-3xl border border-white/10 overflow-hidden backdrop-blur-2xl bg-space/90">
               {/* Animated gradient border */}
               <motion.div
                 animate={{ backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }}
@@ -185,14 +185,14 @@ export default function QRCodeModal({ isOpen, onClose, url, title, subtitle, typ
                       <p className="text-[11px] text-fg-subtle">{type === 'share' ? 'File share link' : 'Upload request link'}</p>
                     </div>
                   </div>
-                  <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-xl hover:bg-white/5 text-fg-subtle hover:text-white/60 transition-colors">
+                  <button aria-label="Close" title="Close" onClick={onClose} className="p-1.5 rounded-xl hover:bg-white/5 text-fg-subtle hover:text-fg-muted transition-colors">
                     <FiX size={18} />
                   </button>
                 </div>
 
                 {/* Title info */}
                 <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.05]">
-                  <p className="text-sm font-medium text-white/80 truncate">{title}</p>
+                  <p className="text-sm font-medium text-fg truncate">{title}</p>
                   {subtitle && <p className="text-xs text-fg-subtle mt-0.5 truncate">{subtitle}</p>}
                 </div>
 
@@ -251,7 +251,7 @@ export default function QRCodeModal({ isOpen, onClose, url, title, subtitle, typ
                 {/* URL display */}
                 <div className="mb-4 px-3 py-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.06]">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-mono text-white/50 truncate flex-1">{shortUrl}</span>
+                    <span className="text-[11px] font-mono text-fg-subtle truncate flex-1">{shortUrl}</span>
                     <button
                       onClick={copyUrl}
                       className="p-1.5 rounded-lg hover:bg-white/5 text-cyan transition-colors flex-shrink-0"
@@ -287,14 +287,14 @@ export default function QRCodeModal({ isOpen, onClose, url, title, subtitle, typ
                   <button
                     onClick={downloadQR}
                     disabled={!qrReady}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-2xl bg-gradient-to-r from-cyan/20 to-purple/20 hover:from-cyan/30 hover:to-purple/30 text-white/80 text-sm font-medium transition-all disabled:opacity-30"
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-2xl bg-gradient-to-r from-cyan/20 to-purple/20 hover:from-cyan/30 hover:to-purple/30 text-fg text-sm font-medium transition-all disabled:opacity-30"
                   >
                     <FiDownload size={15} />
                     Download
                   </button>
                   <button
                     onClick={onClose}
-                    className="flex-1 py-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.08] text-white/50 text-sm transition-all"
+                    className="flex-1 py-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.08] text-fg-subtle text-sm transition-all"
                   >
                     Close
                   </button>

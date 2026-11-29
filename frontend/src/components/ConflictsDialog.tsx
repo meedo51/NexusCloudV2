@@ -62,10 +62,10 @@ export default function ConflictsDialog({ open, onClose }: ConflictsDialogProps)
             </div>
 
             {conflicts.length === 0 ? (
-              <p className="text-sm text-white/50">No unresolved conflicts.</p>
+              <p className="text-sm text-fg-subtle">No unresolved conflicts.</p>
             ) : (
               <>
-                <p className="text-sm text-white/60 mb-4">
+                <p className="text-sm text-fg-muted mb-4">
                   The server has a newer version of these items. Choose which version to keep.
                 </p>
                 <div className="space-y-3 mb-4">
@@ -79,7 +79,7 @@ export default function ConflictsDialog({ open, onClose }: ConflictsDialogProps)
                         <button
                           disabled={loading === c.id}
                           onClick={() => handleResolve(c.id, 'server')}
-                          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-white/80 text-xs hover:bg-white/20 transition disabled:opacity-50"
+                          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-fg text-xs hover:bg-white/20 transition disabled:opacity-50"
                         >
                           <FiServer size={12} /> Use server
                         </button>

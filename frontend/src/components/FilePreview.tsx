@@ -78,7 +78,7 @@ export default function FilePreview({ file, onClose }: FilePreviewProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xl"
+        className="theme-dark fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xl"
         onClick={onClose}
       >
         <motion.div
@@ -148,7 +148,7 @@ export default function FilePreview({ file, onClose }: FilePreviewProps) {
             ) : previewMode === 'text' && textContent !== null ? (
               <div className="w-full max-h-[70vh] overflow-auto">
                 <div className="glass rounded-xl p-5">
-                  <pre className="text-sm text-white/80 font-mono whitespace-pre-wrap leading-relaxed">
+                  <pre className="text-sm text-fg font-mono whitespace-pre-wrap leading-relaxed">
                     {textContent}
                   </pre>
                 </div>

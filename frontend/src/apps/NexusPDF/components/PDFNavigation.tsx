@@ -16,7 +16,7 @@ export default function PDFNavigation({
       <button aria-label="Previous" title="Previous"
         onClick={onPrev}
         disabled={currentPage <= 1}
-        className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 disabled:opacity-20 transition-all"
+        className="p-1.5 rounded-lg hover:bg-white/10 text-fg-muted disabled:opacity-20 transition-all"
       >
         <FiChevronLeft size={16} />
       </button>
@@ -39,7 +39,7 @@ export default function PDFNavigation({
       <button aria-label="Next" title="Next"
         onClick={onNext}
         disabled={currentPage >= numPages}
-        className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 disabled:opacity-20 transition-all"
+        className="p-1.5 rounded-lg hover:bg-white/10 text-fg-muted disabled:opacity-20 transition-all"
       >
         <FiChevronRight size={16} />
       </button>

@@ -158,7 +158,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
             </button>
           </div>
 
-          <p className="text-sm text-white/60 mb-4 truncate">{fileName}</p>
+          <p className="text-sm text-fg-muted mb-4 truncate">{fileName}</p>
 
           {queuedForSync && (
             <div className="space-y-3">
@@ -271,9 +271,9 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                       className="sr-only"
                     />
                     <div className={`w-8 h-4 rounded-full transition-colors relative ${neverExpire ? 'bg-cyan' : 'bg-white/10'}`}>
-                      <div className={`w-3 h-3 rounded-full bg-white absolute top-0.5 transition-transform ${neverExpire ? 'left-4' : 'left-0.5'}`} />
+                      <div className={`w-3 h-3 rounded-full bg-snow absolute top-0.5 transition-transform ${neverExpire ? 'left-4' : 'left-0.5'}`} />
                     </div>
-                    <span className="text-xs text-white/70 font-medium">Never Expire</span>
+                    <span className="text-xs text-fg-muted font-medium">Never Expire</span>
                   </label>
                 </div>
 
@@ -310,7 +310,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="Leave empty for no password"
-                  className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/50 outline-none"
+                  className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none"
                 />
               </div>
 
@@ -325,7 +325,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${
                           permission === p.value
                             ? 'glass text-cyan'
-                            : 'text-white/50 hover:text-white hover:bg-white/5'
+                            : 'text-fg-subtle hover:text-white hover:bg-white/5'
                         }`}
                       >
                         <p.icon size={16} />
@@ -344,7 +344,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                 <button
                   type="button"
                   onClick={() => setShowEnterprise(!showEnterprise)}
-                  className="w-full flex items-center justify-between text-xs font-semibold text-white/70 hover:text-cyan transition-colors"
+                  className="w-full flex items-center justify-between text-xs font-semibold text-fg-muted hover:text-cyan transition-colors"
                 >
                   <span className="flex items-center gap-1.5">
                     🏢 Enterprise White-Label & Security Options
@@ -361,7 +361,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                         placeholder="e.g. Acme Corp Client Portal"
                         value={customTitle}
                         onChange={e => setCustomTitle(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/50 outline-none"
+                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-fg-subtle outline-none"
                       />
                     </div>
 
@@ -372,7 +372,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                         placeholder="https://example.com/logo.png"
                         value={customLogo}
                         onChange={e => setCustomLogo(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/50 outline-none"
+                        className="w-full px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-fg-subtle outline-none"
                       />
                     </div>
 
@@ -412,7 +412,7 @@ export default function ShareDialog({ fileId, fileName, isFolder = false, onClos
                         onChange={e => setWatermarkEnabled(e.target.checked)}
                         className="w-3.5 h-3.5 rounded border-white/20 text-cyan bg-white/5"
                       />
-                      <span className="text-xs text-white/70">Enable Confidential Watermark Banner</span>
+                      <span className="text-xs text-fg-muted">Enable Confidential Watermark Banner</span>
                     </label>
                   </div>
                 )}

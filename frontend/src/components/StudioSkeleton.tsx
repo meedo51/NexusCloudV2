@@ -2,9 +2,9 @@ import { motion } from 'framer-motion';
 
 export default function StudioSkeleton() {
   return (
-    <div className="flex flex-col h-full w-full bg-[#0B0F19] text-gray-200 select-none overflow-hidden animate-pulse">
+    <div className="flex flex-col h-full w-full bg-space text-gray-200 select-none overflow-hidden animate-pulse">
       {/* Studio Header Bar Skeleton */}
-      <div className="h-14 border-b border-gray-800 bg-[#0E1322] px-6 flex items-center justify-between">
+      <div className="h-14 border-b border-gray-800 bg-surface px-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-gray-800/80 animate-pulse" />
           <div className="h-5 w-36 rounded bg-gray-800/80" />
@@ -17,7 +17,7 @@ export default function StudioSkeleton() {
       </div>
 
       {/* Sub-toolbar Skeleton */}
-      <div className="h-11 border-b border-gray-800/80 bg-[#0B0F19]/90 px-6 flex items-center gap-4">
+      <div className="h-11 border-b border-gray-800/80 bg-space/90 px-6 flex items-center gap-4">
         <div className="h-6 w-16 rounded bg-gray-800/60" />
         <div className="h-6 w-16 rounded bg-gray-800/60" />
         <div className="h-4 w-px bg-gray-800" />

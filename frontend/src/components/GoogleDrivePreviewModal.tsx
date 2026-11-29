@@ -179,7 +179,7 @@ export default function GoogleDrivePreviewModal({
               {onShare && (
                 <button
                   onClick={() => onShare(item)}
-                  className="p-2 rounded-xl glass hover:bg-white/10 text-white/60 hover:text-white transition-colors"
+                  className="p-2 rounded-xl glass hover:bg-white/10 text-fg-muted hover:text-white transition-colors"
                   title="Share"
                 >
                   <FiShare2 size={16} />
@@ -191,7 +191,7 @@ export default function GoogleDrivePreviewModal({
                   href={item.webViewLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 rounded-xl glass hover:bg-white/10 text-white/60 hover:text-white transition-colors"
+                  className="p-2 rounded-xl glass hover:bg-white/10 text-fg-muted hover:text-white transition-colors"
                   title="Open in Google Drive"
                 >
                   <FiExternalLink size={16} />
@@ -200,7 +200,7 @@ export default function GoogleDrivePreviewModal({
 
               <button aria-label="Close" title="Close"
                 onClick={onClose}
-                className="p-2 rounded-xl glass hover:bg-white/10 text-white/60 hover:text-white transition-colors"
+                className="p-2 rounded-xl glass hover:bg-white/10 text-fg-muted hover:text-white transition-colors"
               >
                 <FiX size={18} />
               </button>
@@ -244,7 +244,7 @@ export default function GoogleDrivePreviewModal({
                   readOnly={!isEditing}
                   spellCheck={false}
                   placeholder="Empty file..."
-                  className={`w-full h-full p-6 font-mono text-xs text-white/90 bg-space/60 outline-none resize-none custom-scrollbar leading-relaxed ${
+                  className={`w-full h-full p-6 font-mono text-xs text-fg bg-space/60 outline-none resize-none custom-scrollbar leading-relaxed ${
                     isEditing ? 'border-2 border-cyan/40 focus:border-cyan' : ''
                   }`}
                 />

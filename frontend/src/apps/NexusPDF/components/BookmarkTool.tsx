@@ -42,7 +42,7 @@ export default function BookmarkTool({
         className={`p-2 rounded-lg transition-all ${
           isCurrentPageBookmarked
             ? 'bg-cyan/20 text-cyan'
-            : 'hover:bg-white/10 text-white/60'
+            : 'hover:bg-white/10 text-fg-muted'
         }`}
         title={isCurrentPageBookmarked ? 'Remove bookmark' : 'Add bookmark'}
       >
@@ -86,12 +86,12 @@ export default function BookmarkTool({
                 value={bookmarkLabel}
                 onChange={e => onLabelChange(e.target.value)}
                 placeholder="Bookmark name (optional)"
-                className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder-white/50 outline-none focus:border-cyan/40"
+                className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/40"
                 autoFocus
                 onKeyDown={e => e.key === 'Enter' && onAdd()}
               />
               <div className="flex justify-end gap-2 mt-3">
-                <button onClick={onCancel} className="px-3 py-1.5 rounded-lg text-xs bg-white/5 hover:bg-white/10 text-white/60 transition-all">
+                <button onClick={onCancel} className="px-3 py-1.5 rounded-lg text-xs bg-white/5 hover:bg-white/10 text-fg-muted transition-all">
                   Cancel
                 </button>
                 <button onClick={onAdd} className="px-3 py-1.5 rounded-lg text-xs bg-cyan hover:bg-cyan/85 text-space font-medium hover:opacity-90 transition-all">
@@ -123,7 +123,7 @@ export default function BookmarkTool({
                 }`}
               >
                 <FiBookmark size={12} className="shrink-0 text-cyan" />
-                <span className="text-sm text-white/80 flex-1 truncate">{bm.label}</span>
+                <span className="text-sm text-fg flex-1 truncate">{bm.label}</span>
                 <span className="text-xs text-fg-subtle shrink-0">p.{bm.pageNumber}</span>
                 <button aria-label="Delete" title="Delete"
                   onClick={e => { e.stopPropagation(); onRemove(bm.id); }}

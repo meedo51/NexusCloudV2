@@ -134,7 +134,7 @@ export default function CloudImageBrowser({ onInsert }: CloudImageBrowserProps) 
             <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center mx-auto mb-4">
               <FiImage size={28} className="text-fg-subtle" />
             </div>
-            <p className="text-white/50 text-sm mb-2">No images found</p>
+            <p className="text-fg-subtle text-sm mb-2">No images found</p>
             <p className="text-fg-subtle text-xs">Upload images to your files to see them here</p>
           </div>
         )}

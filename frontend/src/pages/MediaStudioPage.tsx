@@ -309,7 +309,7 @@ export default function MediaStudioPage() {
           <button
             onClick={() => setActiveTab('audio')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-              activeTab === 'audio' ? 'bg-cyan/20 text-cyan shadow-sm' : 'text-white/50 hover:text-white'
+              activeTab === 'audio' ? 'bg-cyan/20 text-cyan shadow-sm' : 'text-fg-subtle hover:text-white'
             }`}
           >
             <FiMusic size={16} /> Audio Studio
@@ -317,7 +317,7 @@ export default function MediaStudioPage() {
           <button
             onClick={() => setActiveTab('video')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-              activeTab === 'video' ? 'bg-cyan/20 text-cyan shadow-sm' : 'text-white/50 hover:text-white'
+              activeTab === 'video' ? 'bg-cyan/20 text-cyan shadow-sm' : 'text-fg-subtle hover:text-white'
             }`}
           >
             <FiVideo size={16} /> Video Theater
@@ -325,7 +325,7 @@ export default function MediaStudioPage() {
           <button
             onClick={() => setActiveTab('image')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-              activeTab === 'image' ? 'bg-cyan/20 text-cyan shadow-sm' : 'text-white/50 hover:text-white'
+              activeTab === 'image' ? 'bg-cyan/20 text-cyan shadow-sm' : 'text-fg-subtle hover:text-white'
             }`}
           >
             <FiImage size={16} /> Image Editor
@@ -419,7 +419,7 @@ export default function MediaStudioPage() {
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <button aria-label="Previous track" title="Previous track" onClick={playPrev} className="p-3 rounded-2xl glass hover:bg-white/10 text-white/70 hover:text-white transition-colors">
+                  <button aria-label="Previous track" title="Previous track" onClick={playPrev} className="p-3 rounded-2xl glass hover:bg-white/10 text-fg-muted hover:text-white transition-colors">
                     <FiSkipBack size={20} />
                   </button>
                   <button
@@ -428,7 +428,7 @@ export default function MediaStudioPage() {
                   >
                     {isPlaying ? <FiPause size={24} /> : <FiPlay size={24} className="translate-x-0.5" />}
                   </button>
-                  <button aria-label="Next track" title="Next track" onClick={playNext} className="p-3 rounded-2xl glass hover:bg-white/10 text-white/70 hover:text-white transition-colors">
+                  <button aria-label="Next track" title="Next track" onClick={playNext} className="p-3 rounded-2xl glass hover:bg-white/10 text-fg-muted hover:text-white transition-colors">
                     <FiSkipForward size={20} />
                   </button>
                 </div>
@@ -474,7 +474,7 @@ export default function MediaStudioPage() {
           {/* Queue & Playlists Sidebar */}
           <div className="glass rounded-3xl p-5 border border-white/5 flex flex-col h-[520px]">
             <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-3">
-              <h3 className="font-semibold text-sm text-white/90 flex items-center gap-2">
+              <h3 className="font-semibold text-sm text-fg flex items-center gap-2">
                 <FiList className="text-cyan" /> Audio Tracks ({audioFiles.length})
               </h3>
               <button
@@ -498,7 +498,7 @@ export default function MediaStudioPage() {
                     className={`p-3 rounded-2xl cursor-pointer flex items-center justify-between transition-all ${
                       isSelected
                         ? 'bg-cyan/20 border border-cyan/40 text-cyan shadow-sm'
-                        : 'glass-card hover:bg-white/5 text-white/70 hover:text-white'
+                        : 'glass-card hover:bg-white/5 text-fg-muted hover:text-white'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -595,7 +595,7 @@ export default function MediaStudioPage() {
 
           {/* Video List & Timestamp Bookmarks */}
           <div className="glass rounded-3xl p-5 border border-white/5 flex flex-col h-[520px]">
-            <h3 className="font-semibold text-sm text-white/90 mb-3 flex items-center gap-2">
+            <h3 className="font-semibold text-sm text-fg mb-3 flex items-center gap-2">
               <FiVideo className="text-purple-400" /> Video Library ({videoFiles.length})
             </h3>
             <div className="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar mb-4 pb-2 border-b border-white/5">
@@ -604,7 +604,7 @@ export default function MediaStudioPage() {
                   key={v.id}
                   onClick={() => setSelectedVideo(v)}
                   className={`p-2.5 rounded-xl cursor-pointer flex items-center justify-between text-xs transition-all ${
-                    selectedVideo?.id === v.id ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40' : 'glass-card text-white/60 hover:text-white'
+                    selectedVideo?.id === v.id ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40' : 'glass-card text-fg-muted hover:text-white'
                   }`}
                 >
                   <span className="truncate">{v.originalName}</span>
@@ -613,7 +613,7 @@ export default function MediaStudioPage() {
               ))}
             </div>
 
-            <h3 className="font-semibold text-sm text-white/90 mb-2 flex items-center gap-2">
+            <h3 className="font-semibold text-sm text-fg mb-2 flex items-center gap-2">
               <FiBookmark className="text-cyan" /> Timestamp Markers ({videoBookmarks.length})
             </h3>
             <div className="flex-1 overflow-y-auto space-y-1.5 custom-scrollbar">
@@ -632,7 +632,7 @@ export default function MediaStudioPage() {
                     className="cursor-pointer flex-1 min-w-0"
                   >
                     <span className="font-mono text-cyan mr-2 font-semibold">[{formatTime(b.timestamp)}]</span>
-                    <span className="text-white/80 truncate">{b.label}</span>
+                    <span className="text-fg truncate">{b.label}</span>
                   </div>
                   <button aria-label="Delete" title="Delete"
                     onClick={() => deleteVideoBookmark(b.id)}
@@ -672,7 +672,7 @@ export default function MediaStudioPage() {
           {/* Adjustments & Filters Control Panel */}
           <div className="glass rounded-3xl p-5 border border-white/5 space-y-4 h-[540px] overflow-y-auto custom-scrollbar">
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <h3 className="font-semibold text-sm text-white/90 flex items-center gap-2">
+              <h3 className="font-semibold text-sm text-fg flex items-center gap-2">
                 <FiSliders className="text-pink-400" /> Image Adjustments
               </h3>
               <button
@@ -705,7 +705,7 @@ export default function MediaStudioPage() {
             {/* Sliders */}
             <div className="space-y-3">
               <div>
-                <div className="flex justify-between text-xs text-white/60 mb-1">
+                <div className="flex justify-between text-xs text-fg-muted mb-1">
                   <span>Brightness</span>
                   <span>{brightness}%</span>
                 </div>
@@ -720,7 +720,7 @@ export default function MediaStudioPage() {
               </div>
 
               <div>
-                <div className="flex justify-between text-xs text-white/60 mb-1">
+                <div className="flex justify-between text-xs text-fg-muted mb-1">
                   <span>Contrast</span>
                   <span>{contrast}%</span>
                 </div>
@@ -735,7 +735,7 @@ export default function MediaStudioPage() {
               </div>
 
               <div>
-                <div className="flex justify-between text-xs text-white/60 mb-1">
+                <div className="flex justify-between text-xs text-fg-muted mb-1">
                   <span>Saturation</span>
                   <span>{saturation}%</span>
                 </div>
@@ -750,7 +750,7 @@ export default function MediaStudioPage() {
               </div>
 
               <div>
-                <div className="flex justify-between text-xs text-white/60 mb-1">
+                <div className="flex justify-between text-xs text-fg-muted mb-1">
                   <span>Sepia Filter</span>
                   <span>{sepia}%</span>
                 </div>
@@ -805,7 +805,7 @@ export default function MediaStudioPage() {
             {/* Download Button */}
             <button
               onClick={downloadEditedImage}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-medium text-xs shadow-lg shadow-pink-500/20 hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-snow font-medium text-xs shadow-lg shadow-pink-500/20 hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
             >
               <FiDownload size={14} /> Download Processed Image
             </button>
@@ -845,7 +845,7 @@ export default function MediaStudioPage() {
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowNewPlaylist(false)}
-                className="px-4 py-2 rounded-xl glass text-xs text-white/60 hover:text-white"
+                className="px-4 py-2 rounded-xl glass text-xs text-fg-muted hover:text-white"
               >
                 Cancel
               </button>

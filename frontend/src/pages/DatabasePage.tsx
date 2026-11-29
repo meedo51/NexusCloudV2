@@ -278,7 +278,7 @@ export default function DatabasePage() {
             <button
               onClick={() => setActiveTab('grid')}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                activeTab === 'grid' ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'
+                activeTab === 'grid' ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'
               }`}
             >
               <FiTable size={14} /> Data Grid
@@ -286,7 +286,7 @@ export default function DatabasePage() {
             <button
               onClick={() => setActiveTab('sql')}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                activeTab === 'sql' ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'
+                activeTab === 'sql' ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'
               }`}
             >
               <FiPlay size={14} /> SQL Console
@@ -294,7 +294,7 @@ export default function DatabasePage() {
             <button
               onClick={() => setActiveTab('charts')}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                activeTab === 'charts' ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'
+                activeTab === 'charts' ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'
               }`}
             >
               <FiBarChart2 size={14} /> Visual Charts
@@ -338,7 +338,7 @@ export default function DatabasePage() {
           ) : (
             <>
               <div className="overflow-x-auto rounded-2xl border border-white/5 custom-scrollbar">
-                <table className="w-full text-left text-xs text-white/80">
+                <table className="w-full text-left text-xs text-fg">
                   <thead className="bg-white/5 text-fg-subtle font-mono uppercase tracking-wider text-[11px]">
                     <tr>
                       <th className="p-3 w-12 text-center">#</th>
@@ -400,7 +400,7 @@ export default function DatabasePage() {
                                     <span className={typeof row[col] === 'number' ? 'text-cyan' : ''}>
                                       {String(row[col] ?? '')}
                                     </span>
-                                    <FiEdit2 size={11} className="opacity-0 group-hover:opacity-40 text-white/50 ml-1" />
+                                    <FiEdit2 size={11} className="opacity-0 group-hover:opacity-40 text-fg-subtle ml-1" />
                                   </div>
                                 )}
                               </td>
@@ -467,7 +467,7 @@ export default function DatabasePage() {
             <div className="space-y-2 pt-4 border-t border-white/5">
               <h4 className="text-xs font-mono text-fg-subtle uppercase tracking-wider">Results ({sqlResults.length})</h4>
               <div className="overflow-x-auto rounded-2xl border border-white/5 bg-black/40">
-                <table className="w-full text-left text-xs text-white/80 font-mono">
+                <table className="w-full text-left text-xs text-fg font-mono">
                   <thead className="bg-white/5 text-fg-subtle text-[11px]">
                     <tr>
                       {sqlResults.length > 0 && Object.keys(sqlResults[0]).map(k => (

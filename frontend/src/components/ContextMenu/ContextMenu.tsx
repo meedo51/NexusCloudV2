@@ -132,7 +132,7 @@ export default function ContextMenu({ items, position, onClose }: ContextMenuPro
               w-full px-3 py-2.5 flex items-center gap-3 text-sm transition-all duration-100
               ${idx === focusIndex ? 'bg-white/10' : 'hover:bg-white/5'}
               ${item.disabled ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer'}
-              ${item.color || 'text-white/80'}
+              ${item.color || 'text-fg'}
             `}
           >
             {item.icon && <span className="w-4 h-4 shrink-0 opacity-60">{item.icon}</span>}
@@ -183,7 +183,7 @@ function SubMenu({ parentItem, onAction }: { parentItem: ContextMenuItem; onActi
           onClick={() => { sub.action?.(); onAction(); }}
           className={`
             w-full px-3 py-1.5 flex items-center gap-3 text-sm transition-all
-            hover:bg-white/5 text-white/60 hover:text-white
+            hover:bg-white/5 text-fg-muted hover:text-white
             ${sub.color || ''}
           `}
         >

@@ -188,7 +188,7 @@ function BackupTable({ rows, empty, renderActions }: { rows: BackupEntry[]; empt
                 {b.error && b.status !== 'failed' && <p className="text-[11px] text-amber-300 mt-1 font-sans">{b.error}</p>}
                 {b.status === 'failed' && b.error && <p className="text-[11px] text-red-300 mt-1 font-sans break-all">{b.error}</p>}
               </td>
-              <td className="p-3.5 capitalize text-white/60">{b.type}</td>
+              <td className="p-3.5 capitalize text-fg-muted">{b.type}</td>
               <td className="p-3.5">{formatBytes(b.size)}</td>
               <td className="p-3.5"><StatusBadge b={b} /></td>
               <td className="p-3.5 text-fg-subtle">{new Date(b.createdAt).toLocaleString()}</td>

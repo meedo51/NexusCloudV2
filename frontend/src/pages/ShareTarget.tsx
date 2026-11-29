@@ -31,7 +31,7 @@ export default function ShareTarget() {
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-space px-6">
         <div className="text-center">
           <p className="text-xl font-bold text-white mb-2">Share into NexusCloud</p>
-          <p className="text-sm text-white/50 mb-6">You need to sign in to save shared content.</p>
+          <p className="text-sm text-fg-subtle mb-6">You need to sign in to save shared content.</p>
           <button
             onClick={() => navigate(`/login?redirect=${encodeURIComponent('/share-target')}`)}
             className="px-5 py-2.5 rounded-xl bg-cyan hover:bg-cyan/85 text-space font-semibold text-sm hover:opacity-90 transition-opacity"
@@ -85,7 +85,7 @@ export default function ShareTarget() {
         </div>
 
         {title && <p className="text-sm font-medium text-white">{title}</p>}
-        {text && text !== url && <p className="text-sm text-white/60 break-words">{text}</p>}
+        {text && text !== url && <p className="text-sm text-fg-muted break-words">{text}</p>}
         {url && (
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-cyan break-all">
             <FiLink size={14} className="flex-shrink-0" />
@@ -110,7 +110,7 @@ export default function ShareTarget() {
           </button>
           <button
             onClick={() => navigate('/?action=upload')}
-            className="px-4 py-2.5 rounded-xl glass text-sm text-white/70 hover:bg-white/5 transition-colors"
+            className="px-4 py-2.5 rounded-xl glass text-sm text-fg-muted hover:bg-white/5 transition-colors"
           >
             Upload a file instead
           </button>

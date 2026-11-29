@@ -41,7 +41,7 @@ function DetailRow({ icon, label, value }: DetailRowProps) {
     <div className="flex items-center gap-3 py-2.5 px-3 rounded-xl glass">
       <span className="text-cyan/60 w-4 h-4 flex items-center justify-center flex-shrink-0">{icon}</span>
       <span className="text-xs text-fg-subtle w-20 flex-shrink-0">{label}</span>
-      <span className="text-sm text-white/80 truncate">{value}</span>
+      <span className="text-sm text-fg truncate">{value}</span>
     </div>
   );
 }

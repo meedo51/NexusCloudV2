@@ -137,7 +137,7 @@ export default function DocumentEditorPage() {
 
   if (showGallery) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#0B0F19] flex items-center justify-center">
+      <div className="fixed inset-0 z-50 bg-space flex items-center justify-center">
         <div className="gradient-mesh" />
         <TemplateGalleryPage onSelect={handleCreate} onSkip={() => handleCreate({ id: 'blank', name: 'Blank Document', category: 'general', content: '' })} />
       </div>
@@ -146,7 +146,7 @@ export default function DocumentEditorPage() {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#0B0F19] flex items-center justify-center">
+      <div className="fixed inset-0 z-50 bg-space flex items-center justify-center">
         <div className="gradient-mesh" />
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
@@ -168,7 +168,7 @@ export default function DocumentEditorPage() {
 
   if (!document) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#0B0F19] flex items-center justify-center">
+      <div className="fixed inset-0 z-50 bg-space flex items-center justify-center">
         <p className="text-fg-subtle">Document not found</p>
       </div>
     );
@@ -207,7 +207,7 @@ function TemplateGalleryPage({ onSelect, onSkip }: { onSelect: (t: DocumentTempl
         animate={{ opacity: 1, x: 0 }}
         whileHover={{ scale: 1.05 }}
         onClick={() => window.history.back()}
-        className="mb-6 glass rounded-2xl px-4 py-2 text-sm text-white/60 hover:text-cyan flex items-center gap-2 border border-white/5 hover:border-cyan/30 transition-all w-fit"
+        className="mb-6 glass rounded-2xl px-4 py-2 text-sm text-fg-muted hover:text-cyan flex items-center gap-2 border border-white/5 hover:border-cyan/30 transition-all w-fit"
       >
         ← Back
       </motion.button>

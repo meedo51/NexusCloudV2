@@ -23,7 +23,7 @@ export default function TermsOfServicePage() {
             <img
               src="/nexuscloud-logo-120.png"
               alt="NexusCloud Logo"
-              className="w-9 h-9 rounded-xl shadow-lg shadow-cyan/20 group-hover:scale-105 transition-transform object-contain border border-cyan/30 bg-[#0B0F19]"
+              className="w-9 h-9 rounded-xl shadow-lg shadow-cyan/20 group-hover:scale-105 transition-transform object-contain border border-cyan/30 bg-space"
             />
             <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-cyan via-blue-400 to-indigo-300 bg-clip-text text-transparent">
               NexusCloud
@@ -32,7 +32,7 @@ export default function TermsOfServicePage() {
           <div className="flex items-center gap-4">
             <Link
               to="/privacy"
-              className="text-sm text-white/60 hover:text-white transition-colors"
+              className="text-sm text-fg-muted hover:text-white transition-colors"
             >
               Privacy Policy
             </Link>
@@ -60,13 +60,13 @@ export default function TermsOfServicePage() {
           <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl text-white mb-4">
             NexusCloud Terms of Service
           </h1>
-          <p className="text-white/60 text-sm">
-            Last Updated: <span className="text-white/90 font-medium">{lastUpdated}</span>
+          <p className="text-fg-muted text-sm">
+            Last Updated: <span className="text-fg font-medium">{lastUpdated}</span>
           </p>
         </motion.div>
 
         {/* Legal Text Sections */}
-        <div className="space-y-10 text-white/80 text-sm leading-relaxed">
+        <div className="space-y-10 text-fg text-sm leading-relaxed">
           {/* Section 1 */}
           <section className="p-8 rounded-2xl bg-white/[0.02] border border-white/10">
             <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
@@ -98,7 +98,7 @@ export default function TermsOfServicePage() {
             <p className="mb-3">
               To use certain features of the Service, you must register for an account. You agree to:
             </p>
-            <ul className="list-disc list-inside space-y-1.5 text-white/70 mb-3">
+            <ul className="list-disc list-inside space-y-1.5 text-fg-muted mb-3">
               <li>Provide accurate, current, and complete registration information.</li>
               <li>Maintain the security and confidentiality of your credentials, password, and two-factor authentication recovery codes.</li>
               <li>Notify us immediately of any unauthorized use or security breach related to your account.</li>
@@ -113,7 +113,7 @@ export default function TermsOfServicePage() {
             <p className="mb-3">
               NexusCloud provides optional integration with third-party services, including Google Drive. By enabling Google Drive synchronization:
             </p>
-            <ul className="list-disc list-inside space-y-2 text-white/70">
+            <ul className="list-disc list-inside space-y-2 text-fg-muted">
               <li>You authorize NexusCloud to interact with your Google Drive account solely on your behalf for requested file operations.</li>
               <li>You agree to comply with Google&apos;s Terms of Service and acceptable use policies.</li>
               <li>You acknowledge that NexusCloud does not claim ownership or rights over any data stored in your Google Drive.</li>
@@ -139,7 +139,7 @@ export default function TermsOfServicePage() {
               <span className="text-cyan font-mono text-base">06.</span> Acceptable Use Policy
             </h2>
             <p className="mb-3">You agree not to use NexusCloud to:</p>
-            <ul className="list-disc list-inside space-y-1.5 text-white/70">
+            <ul className="list-disc list-inside space-y-1.5 text-fg-muted">
               <li>Distribute malware, malicious code, or participate in denial-of-service attacks.</li>
               <li>Store or transmit illegal content or content that infringes third-party intellectual property.</li>
               <li>Attempt to circumvent security controls, authentication mechanisms, or storage quotas.</li>
@@ -151,7 +151,7 @@ export default function TermsOfServicePage() {
             <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
               <span className="text-cyan font-mono text-base">07.</span> Disclaimer of Warranties & Limitation of Liability
             </h2>
-            <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-white/70 text-xs mb-3 space-y-2">
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-fg-muted text-xs mb-3 space-y-2">
               <p>
                 THE SERVICE IS PROVIDED &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED.
               </p>

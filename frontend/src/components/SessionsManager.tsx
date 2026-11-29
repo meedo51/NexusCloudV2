@@ -70,7 +70,7 @@ export function SessionsManager() {
             return (
               <li key={s.id} className="flex items-center justify-between p-3 rounded-xl bg-white/5">
                 <div className="flex items-center gap-3 min-w-0">
-                  <Icon className="text-white/50 shrink-0" size={16} />
+                  <Icon className="text-fg-subtle shrink-0" size={16} />
                   <div className="min-w-0">
                     <p className="text-sm text-white truncate">
                       {d.label}
@@ -83,7 +83,7 @@ export function SessionsManager() {
                 </div>
                 {!s.current && (
                   <button onClick={() => revoke(s.id)} disabled={busy === s.id} title="Sign out this device"
-                    className="p-2 rounded-lg text-white/50 hover:text-coral hover:bg-white/10 transition disabled:opacity-50">
+                    className="p-2 rounded-lg text-fg-subtle hover:text-coral hover:bg-white/10 transition disabled:opacity-50">
                     <FiLogOut size={14} />
                   </button>
                 )}

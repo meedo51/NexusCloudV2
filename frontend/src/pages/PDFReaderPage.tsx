@@ -54,7 +54,7 @@ export default function PDFReaderPage() {
   return (
     <div className="max-w-7xl mx-auto w-full space-y-6">
       <div className="mb-6">
-        <button onClick={() => navigate('/studio')} className="flex items-center gap-1 text-fg-subtle hover:text-white/70 text-sm mb-4 transition-colors">
+        <button onClick={() => navigate('/studio')} className="flex items-center gap-1 text-fg-subtle hover:text-fg-muted text-sm mb-4 transition-colors">
           <FiArrowLeft size={14} />
           Back to Studio
         </button>
@@ -70,7 +70,7 @@ export default function PDFReaderPage() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search PDF files..."
-          className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+          className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
         />
       </div>
 
@@ -100,7 +100,7 @@ export default function PDFReaderPage() {
                   <FiFileText size={20} className="text-purple-400" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-white/80 text-sm font-medium truncate">{file.originalName || file.name}</p>
+                  <p className="text-fg text-sm font-medium truncate">{file.originalName || file.name}</p>
                   <p className="text-fg-subtle text-xs">{formatSize(file.size)}</p>
                 </div>
               </div>

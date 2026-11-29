@@ -16,7 +16,7 @@ export default function NavSection({ label, icon, expanded, onToggle, action, ch
       <div className="flex items-center justify-between px-3 py-2 group">
         <button
           onClick={onToggle}
-          className="flex items-center gap-1.5 text-xs font-medium text-fg-subtle uppercase tracking-wider hover:text-white/50 transition-colors"
+          className="flex items-center gap-1.5 text-xs font-medium text-fg-subtle uppercase tracking-wider hover:text-fg-subtle transition-colors"
         >
           {icon && <span className="opacity-50">{icon}</span>}
           <span>{label}</span>

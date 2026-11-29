@@ -1,17 +1,18 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, DragEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiGrid, FiList, FiSearch, FiArrowLeft, FiFolderPlus, FiFilter,
   FiFilePlus, FiUpload, FiInfo, FiCheckSquare, FiSquare,
-  FiArchive, FiTrash2, FiMove, FiX, FiCopy, FiClipboard,
+  FiArchive, FiTrash2, FiMove, FiX, FiCopy, FiClipboard, FiArrowUp, FiArrowDown, FiSidebar,
 } from 'react-icons/fi';
 import { filesApi } from '../services/api';
 import * as offline from '../services/offlineOps';
 import { getCachedFiles } from '../services/sync';
 import { useSync } from '../hooks/useSync';
 import { FileItem } from '../types';
-import FileCard from '../components/FileCard';
+import FileCard, { LIST_COLS } from '../components/FileCard';
+import DetailsPanel from '../components/DetailsPanel';
 import UploadZone from '../components/UploadZone';
 import ContextMenu, { MenuItem } from '../components/ContextMenu';
 import DetailsDialog from '../components/DetailsDialog';
@@ -26,13 +27,28 @@ import { Page, PageHeader, IconButton, Button } from '../components/ui';
 import { FOCUS_SEARCH_EVENT } from '../components/TopBar';
 import toast from 'react-hot-toast';
 
+type SortKey = 'name' | 'modified' | 'size';
+const DRAG_TYPE = 'application/x-nexuscloud-ids';
+const pref = {
+  get<T extends string>(k: string, fallback: T): T { try { return (localStorage.getItem(`nc.files.${k}`) as T) || fallback; } catch { return fallback; } },
+  set(k: string, v: string) { try { localStorage.setItem(`nc.files.${k}`, v); } catch { /* private mode */ } },
+};
+const nameOf = (f: FileItem) => f.originalName || f.name || '';
+
 export default function Dashboard() {
   const { folderId } = useParams();
   const navigate = useNavigate();
   const { pendingCount, syncing } = useSync();
   const [files, setFiles] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewModeState] = useState<'grid' | 'list'>(() => pref.get('view', 'grid'));
+  const setViewMode = (v: 'grid' | 'list') => { setViewModeState(v); pref.set('view', v); };
+  const [sortKey, setSortKey] = useState<SortKey>(() => pref.get('sort', 'name'));
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>(() => pref.get('dir', 'asc'));
+  const [showPanel, setShowPanel] = useState(() => pref.get<string>('panel', 'off') === 'on');
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [folderName, setFolderName] = useState('My Files');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [showUpload, setShowUpload] = useState(false);
@@ -107,9 +123,77 @@ export default function Dashboard() {
     loadFiles();
   }, [loadFiles]);
 
+  // Reload when queued changes (moves, renames, uploads) finish syncing.
+  const prevPending = useRef(pendingCount);
+  useEffect(() => {
+    if (prevPending.current > 0 && pendingCount === 0) loadFiles();
+    prevPending.current = pendingCount;
+  }, [pendingCount, loadFiles]);
+
   useEffect(() => {
     setSelectedIds(new Set());
+    setFocusedId(null);
+    setFolderName('My Files');
+    if (folderId) {
+      filesApi.breadcrumb(folderId).then((c: { name: string }[]) => { if (c?.length) setFolderName(c[c.length - 1].name); }).catch(() => {});
+    }
   }, [folderId]);
+
+  const changeSort = (key: SortKey) => {
+    const dir = key === sortKey ? (sortDir === 'asc' ? 'desc' : 'asc') : (key === 'name' ? 'asc' : 'desc');
+    setSortKey(key); setSortDir(dir); pref.set('sort', key); pref.set('dir', dir);
+  };
+  const togglePanel = () => setShowPanel(v => { pref.set('panel', v ? 'off' : 'on'); return !v; });
+
+  const { folders, plainFiles } = useMemo(() => {
+    const m = sortDir === 'asc' ? 1 : -1;
+    const cmp = (a: FileItem, b: FileItem) => {
+      let r = 0;
+      if (sortKey === 'size') r = (Number(a.size) || 0) - (Number(b.size) || 0);
+      else if (sortKey === 'modified') r = new Date(a.updatedAt || a.createdAt).getTime() - new Date(b.updatedAt || b.createdAt).getTime();
+      // Ties (and the Name sort itself) fall back to A-Z by name.
+      if (r !== 0) return r * m;
+      const byName = nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true, sensitivity: 'base' });
+      return sortKey === 'name' ? byName * m : byName;
+    };
+    return {
+      folders: files.filter(f => f.isFolder).sort(cmp),
+      plainFiles: files.filter(f => !f.isFolder).sort(cmp),
+    };
+  }, [files, sortKey, sortDir]);
+  const focusedFile = files.find(f => f.id === focusedId) || null;
+
+  // Drag files onto a folder to move them (drags the whole selection if the item is selected).
+  const onItemDragStart = (e: DragEvent, file: FileItem) => {
+    const ids = selectedIds.has(file.id) && selectedIds.size > 1 ? Array.from(selectedIds) : [file.id];
+    e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(ids));
+    e.dataTransfer.effectAllowed = 'move';
+  };
+  const onFolderDragOver = (e: DragEvent, folder: FileItem) => {
+    if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (dropTarget !== folder.id) setDropTarget(folder.id);
+  };
+  const onFolderDrop = async (e: DragEvent, folder: FileItem) => {
+    setDropTarget(null);
+    const raw = e.dataTransfer.getData(DRAG_TYPE);
+    if (!raw) return;
+    e.preventDefault();
+    let ids: string[] = [];
+    try { ids = (JSON.parse(raw) as string[]).filter(id => id !== folder.id); } catch { return; }
+    if (ids.length === 0) return;
+    try {
+      await offline.batchMove(ids, folder.id);
+      toast.success(`Moved ${ids.length === 1 ? '1 item' : `${ids.length} items`} to ${nameOf(folder)}`);
+      setSelectedIds(new Set());
+      setSelectionMode(false);
+      // Hide them right away; the list refreshes again once the move has synced.
+      setFiles(prev => prev.filter(f => !ids.includes(f.id)));
+    } catch {
+      toast.error('Could not move the items');
+    }
+  };
 
   useEffect(() => {
     const handleAction = (e: Event) => {
@@ -152,8 +236,6 @@ export default function Dashboard() {
     if (!newFileName.trim()) return;
     const parentId = overrideParentId !== undefined ? overrideParentId : (folderId || null);
     const payload = { name: newFileName.trim(), parentId };
-    console.log('Create file payload:', payload);
-    console.log(payload);
     try {
       const rec = await offline.createFile(payload.name, newFileContent, payload.parentId);
       toast.success(rec.pending ? 'File created (pending sync)' : 'File created');
@@ -173,6 +255,7 @@ export default function Dashboard() {
   };
 
   const handleSelect = (id: string, ctrl?: boolean) => {
+    if (ctrl) setSelectionMode(true);
     setSelectedIds(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -405,6 +488,49 @@ export default function Dashboard() {
     setSelRect(null);
   };
 
+  const sortHeader = (key: SortKey, label: string, cls: string, alignRight = false) => (
+    <span className={cls}>
+      <button
+        type="button"
+        onClick={() => changeSort(key)}
+        aria-label={`Sort by ${label}${sortKey === key ? (sortDir === 'asc' ? ', currently ascending' : ', currently descending') : ''}`}
+        className={`inline-flex items-center gap-1 hover:text-white transition-colors ${alignRight ? 'flex-row-reverse' : ''} ${sortKey === key ? 'text-fg' : ''}`}
+      >
+        {label}
+        {sortKey === key && (sortDir === 'asc' ? <FiArrowUp size={12} aria-hidden /> : <FiArrowDown size={12} aria-hidden />)}
+      </button>
+    </span>
+  );
+
+  const itemWrapper = (file: FileItem, mode: 'grid' | 'list' | 'tile') => (
+    <div
+      key={file.id}
+      data-file-id={file.id}
+      draggable
+      onDragStart={e => onItemDragStart(e, file)}
+      onDragEnd={() => setDropTarget(null)}
+      {...(file.isFolder ? {
+        onDragOver: (e: DragEvent) => onFolderDragOver(e, file),
+        onDragLeave: (e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTarget(null); },
+        onDrop: (e: DragEvent) => onFolderDrop(e, file),
+      } : {})}
+      className={`rounded-2xl transition-shadow ${dropTarget === file.id ? 'ring-2 ring-cyan shadow-lg shadow-cyan/20' : ''}`}
+    >
+      <FileCard
+        file={file}
+        viewMode={mode}
+        onRefresh={loadFiles}
+        onClick={() => handleFileClick(file)}
+        selected={selectedIds.has(file.id)}
+        onSelect={handleSelect}
+        selectionMode={selectionMode}
+        favorited={favIds.has(file.id)}
+        active={showPanel && focusedId === file.id}
+        onFocusItem={f => setFocusedId(f.id)}
+      />
+    </div>
+  );
+
   const fileTypes = [
     { label: 'All', value: '' },
     { label: 'Images', value: 'image' },
@@ -435,7 +561,7 @@ export default function Dashboard() {
         />
       )}
 
-      <Page>
+      <Page width={showPanel ? 'wide' : 'default'}>
       <PageHeader
         back={!!folderId}
         title={
@@ -455,6 +581,13 @@ export default function Dashboard() {
               icon={<FiCheckSquare size={18} />}
               active={selectionMode}
               onClick={toggleSelectionMode}
+            />
+            <IconButton
+              className="hidden xl:inline-flex"
+              label={showPanel ? 'Hide details panel' : 'Show details panel'}
+              icon={<FiSidebar size={18} />}
+              active={showPanel}
+              onClick={togglePanel}
             />
             <div className="flex rounded-xl border border-line-strong p-0.5" role="group" aria-label="View">
               <IconButton size="sm" label="Grid view" icon={<FiGrid size={16} />} active={viewMode === 'grid'} onClick={() => setViewMode('grid')} />
@@ -557,7 +690,7 @@ export default function Dashboard() {
                 onChange={e => setNewFolderName(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && createFolder()}
                 placeholder="Folder name..."
-                className="flex-1 px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+                className="flex-1 px-3 py-2 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
               />
               <button onClick={createFolder} className="px-4 py-2 rounded-xl bg-cyan text-space text-sm font-semibold">
                 Create
@@ -585,14 +718,14 @@ export default function Dashboard() {
                 onChange={e => setNewFileName(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && createFile()}
                 placeholder="filename.ext (e.g. notes.md, script.py)"
-                className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+                className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
               />
               <textarea
                 value={newFileContent}
                 onChange={e => setNewFileContent(e.target.value)}
                 placeholder="File content (optional)..."
                 rows={4}
-                className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors resize-none font-mono"
+                className="w-full px-3 py-2 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors resize-none font-mono"
               />
               <div className="flex gap-2">
                 <button
@@ -625,6 +758,8 @@ export default function Dashboard() {
         )}
       </AnimatePresence>
 
+      <div className="flex gap-6 items-start">
+      <div className="flex-1 min-w-0 space-y-6">
       <PullToRefresh onRefresh={loadFiles}>
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -646,55 +781,76 @@ export default function Dashboard() {
             className="glass rounded-2xl p-12 text-center"
           >
             <FiSearch className="mx-auto mb-3 text-fg-subtle" size={48} />
-            <p className="text-lg font-medium text-white/60">
+            <p className="text-lg font-medium text-fg-muted">
               {search || typeFilter ? 'No files match your search' : 'This folder is empty'}
             </p>
             <p className="text-sm text-fg-subtle mt-1">
               {search || typeFilter
                 ? 'Try different search terms or filters'
-                : 'Right-click here for options, or use the buttons above'}
+                : 'Upload files or create a folder with the buttons above'}
             </p>
           </motion.div>
         ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            <AnimatePresence>
-              {files.map(file => (
-                <div key={file.id} data-file-id={file.id}>
-                  <FileCard
-                    file={file}
-                    viewMode="grid"
-                    onRefresh={loadFiles}
-                    onClick={() => handleFileClick(file)}
-                    selected={selectedIds.has(file.id)}
-                    onSelect={handleSelect}
-                    selectionMode={selectionMode}
-                    favorited={favIds.has(file.id)}
-                  />
+          <div className="space-y-6">
+            <div className="flex items-center justify-end gap-2 text-xs text-fg-subtle">
+              <label htmlFor="files-sort">Sort by</label>
+              <select
+                id="files-sort"
+                value={sortKey}
+                onChange={e => changeSort(e.target.value as SortKey)}
+                className="h-8 rounded-lg bg-white/5 border border-line px-2 text-fg-muted text-xs outline-none focus:border-cyan/50"
+              >
+                <option value="name">Name</option>
+                <option value="modified">Last modified</option>
+                <option value="size">Size</option>
+              </select>
+              <IconButton
+                size="sm"
+                label={sortDir === 'asc' ? 'Ascending (click for descending)' : 'Descending (click for ascending)'}
+                icon={sortDir === 'asc' ? <FiArrowUp size={14} /> : <FiArrowDown size={14} />}
+                onClick={() => changeSort(sortKey)}
+              />
+            </div>
+            {folders.length > 0 && (
+              <section aria-label="Folders">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-fg-subtle mb-3">Folders</h2>
+                <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 ${showPanel ? '' : 'lg:grid-cols-4'} gap-3`}>
+                  {folders.map(file => itemWrapper(file, 'tile'))}
                 </div>
-              ))}
-            </AnimatePresence>
+              </section>
+            )}
+            {plainFiles.length > 0 && (
+              <section aria-label="Files">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-fg-subtle mb-3">Files</h2>
+                <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 ${showPanel ? '' : 'lg:grid-cols-5'} gap-4`}>
+                  {plainFiles.map(file => itemWrapper(file, 'grid'))}
+                </div>
+              </section>
+            )}
           </div>
         ) : (
-          <div className="glass rounded-2xl overflow-hidden divide-y divide-white/5">
-            <AnimatePresence>
-              {files.map(file => (
-                <div key={file.id} data-file-id={file.id}>
-                  <FileCard
-                    file={file}
-                    viewMode="list"
-                    onRefresh={loadFiles}
-                    onClick={() => handleFileClick(file)}
-                    selected={selectedIds.has(file.id)}
-                    onSelect={handleSelect}
-                    selectionMode={selectionMode}
-                    favorited={favIds.has(file.id)}
-                  />
-                </div>
-              ))}
-            </AnimatePresence>
+          <div className="glass rounded-2xl overflow-hidden">
+            <div className="flex items-center gap-3 px-3 sm:px-4 h-10 border-b border-line text-xs font-medium text-fg-subtle">
+              {selectionMode && <span className="w-[18px]" aria-hidden />}
+              <span className="w-9" aria-hidden />
+              {sortHeader('name', 'Name', 'flex-1 min-w-0')}
+              {sortHeader('modified', 'Modified', LIST_COLS.modified)}
+              {sortHeader('size', 'Size', LIST_COLS.size, true)}
+              <span className={LIST_COLS.actions}><span className="sr-only">Actions</span></span>
+            </div>
+            <div className="divide-y divide-white/5">
+              {[...folders, ...plainFiles].map(file => itemWrapper(file, 'list'))}
+            </div>
           </div>
         )}
       </PullToRefresh>
+      </div>
+      {showPanel && (
+        <div className="hidden xl:block w-72 shrink-0">
+          <DetailsPanel file={focusedFile} folderName={folderName} onClose={togglePanel} />
+        </div>
+      )}
+      </div>
 
       {contextMenu && (
         <ContextMenu x={contextMenu.x} y={contextMenu.y} items={emptyMenuItems} onClose={() => setContextMenu(null)} />
@@ -722,13 +878,13 @@ export default function Dashboard() {
             className="glass-strong rounded-2xl p-6 w-full max-w-sm"
           >
             <h3 className="text-lg font-semibold mb-2">Compress to ZIP</h3>
-            <p className="text-sm text-white/60 mb-4">{selectedIds.size} items selected</p>
+            <p className="text-sm text-fg-muted mb-4">{selectedIds.size} items selected</p>
             <input
               autoFocus
               value={batchZipName}
               onChange={e => setBatchZipName(e.target.value)}
               placeholder="Archive name (optional)"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors mb-4"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors mb-4"
             />
             <div className="flex flex-col gap-2">
               <button onClick={handleBatchSaveZip} disabled={isProcessing} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan/80 text-space text-sm font-semibold disabled:opacity-50">
@@ -762,12 +918,12 @@ export default function Dashboard() {
               <FiTrash2 size={24} className="text-coral" />
             </div>
             <h3 className="text-lg font-semibold mb-2">Delete {selectedIds.size} item(s)?</h3>
-            <p className="text-sm text-white/60 mb-6">This action cannot be undone</p>
+            <p className="text-sm text-fg-muted mb-6">This action cannot be undone</p>
             <div className="flex gap-2">
               <button onClick={() => setShowBatchDeleteConfirm(false)} className="flex-1 py-2.5 rounded-xl glass hover:bg-white/5 text-sm">
                 Cancel
               </button>
-              <button onClick={handleBatchDelete} disabled={isProcessing} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-coral to-coral/80 text-white text-sm font-semibold disabled:opacity-50">
+              <button onClick={handleBatchDelete} disabled={isProcessing} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-coral to-coral/80 text-snow text-sm font-semibold disabled:opacity-50">
                 {isProcessing ? 'Deleting...' : 'Delete'}
               </button>
             </div>

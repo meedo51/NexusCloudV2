@@ -48,7 +48,7 @@ export default function FileTree({ currentFileId, folderId }: FileTreeProps) {
   return (
     <div className="py-1">
       <button onClick={() => setCollapsed(!collapsed)}
-        className="flex items-center gap-1 px-2 py-1 text-[11px] text-fg-subtle hover:text-white/70 transition-colors w-full text-left">
+        className="flex items-center gap-1 px-2 py-1 text-[11px] text-fg-subtle hover:text-fg-muted transition-colors w-full text-left">
         {collapsed ? <FiChevronRight size={10} /> : <FiChevronDown size={10} />}
         <FolderIcon size="xs" color="code" />
         <span className="font-medium ml-1">Files</span>
@@ -70,7 +70,7 @@ export default function FileTree({ currentFileId, folderId }: FileTreeProps) {
                 onClick={() => editable && navigate(`/editor/${f.id}`)}
                 disabled={!editable}
                 className={`flex items-center gap-1.5 w-full px-2 py-1 rounded-lg text-xs transition-colors ${
-                  active ? 'bg-cyan/10 text-cyan' : editable ? 'text-fg-subtle hover:text-white/70 hover:bg-white/5' : 'text-fg-subtle cursor-default'
+                  active ? 'bg-cyan/10 text-cyan' : editable ? 'text-fg-subtle hover:text-fg-muted hover:bg-white/5' : 'text-fg-subtle cursor-default'
                 }`}>
                 <FileIcon filename={f.originalName} mime={f.mimeType} size="xs" />
                 <span className="truncate">{f.originalName}</span>

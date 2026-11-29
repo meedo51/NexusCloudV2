@@ -36,7 +36,7 @@ export default function NavItem({
         disabled={placeholder}
         className={`
           w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-all duration-150
-          ${placeholder ? 'opacity-40 cursor-not-allowed' : active ? 'glass text-cyan shadow-sm' : 'text-white/50 hover:text-white hover:bg-white/5'}
+          ${placeholder ? 'opacity-40 cursor-not-allowed' : active ? 'glass text-cyan shadow-sm' : 'text-fg-subtle hover:text-white hover:bg-white/5'}
         `}
         style={{ paddingLeft: `${12 + depth * 12}px` }}
         title={placeholder ? 'Coming soon' : label}

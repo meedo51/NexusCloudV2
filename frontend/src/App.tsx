@@ -1,4 +1,4 @@
-import { useEffect, Suspense, lazy } from 'react';
+import { useEffect, Suspense, lazy , type ReactNode } from 'react';
 import { Routes, Route, Navigate, useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import Layout from './components/Layout';
@@ -76,14 +76,14 @@ function HomeRoute() {
   return <Layout />;
 }
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
-function AdminRoute({ children }: { children: React.ReactNode }) {
+function AdminRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isAdmin, loading } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
@@ -117,6 +117,11 @@ function AppShortcuts() {
   return null;
 }
 
+/** Studio apps (editors, media, PDF, canvas) always use the dark palette. */
+function Studio({ children, full }: { children: ReactNode; full?: boolean }) {
+  return <div className={`theme-dark bg-space text-fg ${full ? 'min-h-screen' : 'rounded-2xl min-h-[calc(100vh-7rem)]'}`}>{children}</div>;
+}
+
 export default function App() {
   return (
     <ConfirmProvider>
@@ -145,8 +150,8 @@ export default function App() {
             <Route path="trash" element={<ProtectedRoute><Trash /></ProtectedRoute>} />
             <Route path="favorites" element={<ProtectedRoute><FavoritesPage /></ProtectedRoute>} />
             <Route path="search" element={<ProtectedRoute><SearchResults /></ProtectedRoute>} />
-            <Route path="editor" element={<ProtectedRoute><FileEditor /></ProtectedRoute>} />
-            <Route path="editor/:fileId" element={<ProtectedRoute><FileEditor /></ProtectedRoute>} />
+            <Route path="editor" element={<ProtectedRoute><Studio><FileEditor /></Studio></ProtectedRoute>} />
+            <Route path="editor/:fileId" element={<ProtectedRoute><Studio><FileEditor /></Studio></ProtectedRoute>} />
             <Route path="activity" element={<ProtectedRoute><ActivityLogPage /></ProtectedRoute>} />
             <Route path="upload-requests" element={<ProtectedRoute><UploadRequestPage /></ProtectedRoute>} />
             <Route path="2fa" element={<ProtectedRoute><TwoFactorSetupPage /></ProtectedRoute>} />
@@ -155,24 +160,24 @@ export default function App() {
             <Route path="webdav" element={<ProtectedRoute><WebDAVSettings /></ProtectedRoute>} />
             <Route path="documents" element={<ProtectedRoute><DocumentsListPage /></ProtectedRoute>} />
             <Route path="studio" element={<ProtectedRoute><StudioPage /></ProtectedRoute>} />
-            <Route path="media" element={<ProtectedRoute><MediaStudioPage /></ProtectedRoute>} />
-            <Route path="media/:fileId" element={<ProtectedRoute><MediaStudioPage /></ProtectedRoute>} />
+            <Route path="media" element={<ProtectedRoute><Studio><MediaStudioPage /></Studio></ProtectedRoute>} />
+            <Route path="media/:fileId" element={<ProtectedRoute><Studio><MediaStudioPage /></Studio></ProtectedRoute>} />
             <Route path="database" element={<ProtectedRoute><DatabasePage /></ProtectedRoute>} />
             <Route path="teams" element={<ProtectedRoute><TeamsPage /></ProtectedRoute>} />
-            <Route path="canvas" element={<ProtectedRoute><CanvasPage /></ProtectedRoute>} />
-            <Route path="canvas/:id" element={<ProtectedRoute><CanvasPage /></ProtectedRoute>} />
+            <Route path="canvas" element={<ProtectedRoute><Studio><CanvasPage /></Studio></ProtectedRoute>} />
+            <Route path="canvas/:id" element={<ProtectedRoute><Studio><CanvasPage /></Studio></ProtectedRoute>} />
             <Route path="vault" element={<ProtectedRoute><VaultPage /></ProtectedRoute>} />
             <Route path="automations" element={<ProtectedRoute><AutomationsPage /></ProtectedRoute>} />
             <Route path="backups" element={<ProtectedRoute><BackupsPage /></ProtectedRoute>} />
             <Route path="gdrive" element={<ProtectedRoute><GoogleDrivePage /></ProtectedRoute>} />
             <Route path="gdrive/:folderId" element={<ProtectedRoute><GoogleDrivePage /></ProtectedRoute>} />
             <Route path="admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-            <Route path="pdf" element={<ProtectedRoute><PDFReaderPage /></ProtectedRoute>} />
-            <Route path="pdf/:fileId" element={<ProtectedRoute><PDFReaderPage /></ProtectedRoute>} />
+            <Route path="pdf" element={<ProtectedRoute><Studio><PDFReaderPage /></Studio></ProtectedRoute>} />
+            <Route path="pdf/:fileId" element={<ProtectedRoute><Studio><PDFReaderPage /></Studio></ProtectedRoute>} />
           </Route>
-          <Route path="/documents/new" element={<ProtectedRoute><DocumentEditorPage /></ProtectedRoute>} />
-          <Route path="/documents/:docId" element={<ProtectedRoute><DocumentEditorPage /></ProtectedRoute>} />
-          <Route path="/document-editor/:fileId" element={<ProtectedRoute><DocumentFileEditor /></ProtectedRoute>} />
+          <Route path="/documents/new" element={<ProtectedRoute><Studio full><DocumentEditorPage /></Studio></ProtectedRoute>} />
+          <Route path="/documents/:docId" element={<ProtectedRoute><Studio full><DocumentEditorPage /></Studio></ProtectedRoute>} />
+          <Route path="/document-editor/:fileId" element={<ProtectedRoute><Studio full><DocumentFileEditor /></Studio></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

@@ -26,21 +26,21 @@ export default function TableProperties({ editor }: TablePropertiesProps) {
       <span className="text-[11px] text-fg-subtle px-1">Row</span>
       <button
         onMouseDown={(e) => { e.preventDefault(); addRowAbove(); }}
-        className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+        className="p-1.5 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/10 transition-all"
         title="Insert row above"
       >
         <FiChevronUp size={13} />
       </button>
       <button
         onMouseDown={(e) => { e.preventDefault(); addRowBelow(); }}
-        className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+        className="p-1.5 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/10 transition-all"
         title="Insert row below"
       >
         <FiChevronDown size={13} />
       </button>
       <button
         onMouseDown={(e) => { e.preventDefault(); deleteRow(); }}
-        className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+        className="p-1.5 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/10 transition-all"
         title="Delete row"
       >
         <FiTrash2 size={12} />
@@ -51,21 +51,21 @@ export default function TableProperties({ editor }: TablePropertiesProps) {
       <span className="text-[11px] text-fg-subtle px-1">Col</span>
       <button
         onMouseDown={(e) => { e.preventDefault(); addColumnLeft(); }}
-        className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+        className="p-1.5 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/10 transition-all"
         title="Insert column left"
       >
         <FiChevronLeft size={13} />
       </button>
       <button
         onMouseDown={(e) => { e.preventDefault(); addColumnRight(); }}
-        className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+        className="p-1.5 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/10 transition-all"
         title="Insert column right"
       >
         <FiChevronRight size={13} />
       </button>
       <button
         onMouseDown={(e) => { e.preventDefault(); deleteColumn(); }}
-        className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+        className="p-1.5 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/10 transition-all"
         title="Delete column"
       >
         <FiTrash2 size={12} />
@@ -76,14 +76,14 @@ export default function TableProperties({ editor }: TablePropertiesProps) {
       <span className="text-[11px] text-fg-subtle px-1">Cell</span>
       <button
         onMouseDown={(e) => { e.preventDefault(); mergeCells(); }}
-        className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+        className="p-1.5 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/10 transition-all"
         title="Merge cells"
       >
         <FiPlus size={14} />
       </button>
       <button
         onMouseDown={(e) => { e.preventDefault(); splitCell(); }}
-        className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+        className="p-1.5 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/10 transition-all"
         title="Split cell"
       >
         <FiMinus size={14} />
@@ -93,7 +93,7 @@ export default function TableProperties({ editor }: TablePropertiesProps) {
 
       <button
         onMouseDown={(e) => { e.preventDefault(); toggleHeader(); }}
-        className="p-1.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+        className="p-1.5 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/10 transition-all"
         title="Toggle header"
       >
         <FiTable size={14} />

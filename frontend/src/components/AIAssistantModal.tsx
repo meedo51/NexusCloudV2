@@ -140,14 +140,14 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
             <div className="flex items-center gap-1">
               <button
                 onClick={startNewChat}
-                className="p-2 rounded-xl glass hover:bg-white/10 text-white/60 hover:text-cyan transition-colors"
+                className="p-2 rounded-xl glass hover:bg-white/10 text-fg-muted hover:text-cyan transition-colors"
                 title="New Chat"
               >
                 <FiPlus size={16} />
               </button>
               <button aria-label="Close" title="Close"
                 onClick={onClose}
-                className="p-2 rounded-xl glass hover:bg-white/10 text-white/60 hover:text-white transition-colors"
+                className="p-2 rounded-xl glass hover:bg-white/10 text-fg-muted hover:text-white transition-colors"
               >
                 <FiX size={16} />
               </button>
@@ -166,7 +166,7 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
                   <div
                     className={`p-3.5 rounded-2xl max-w-[90%] text-xs leading-relaxed ${
                       isAssistant
-                        ? 'glass border border-cyan/20 text-white/90 bg-slate-900/60'
+                        ? 'glass border border-cyan/20 text-fg bg-slate-900/60'
                         : 'bg-gradient-to-r from-cyan to-blue-500 text-black font-medium shadow-md'
                     }`}
                   >
@@ -179,9 +179,9 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
                           Cited Sources:
                         </span>
                         {m.sources.map((src, sIdx) => (
-                          <div key={sIdx} className="text-[11px] text-white/60 flex items-center gap-1">
+                          <div key={sIdx} className="text-[11px] text-fg-muted flex items-center gap-1">
                             <FiFileText size={10} className="text-cyan shrink-0" />
-                            <span className="font-semibold text-white/80">{src.fileName}</span>
+                            <span className="font-semibold text-fg">{src.fileName}</span>
                           </div>
                         ))}
                       </div>
@@ -209,19 +209,19 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
             <div className="flex flex-wrap gap-1.5">
               <button
                 onClick={() => handleSend('Summarize all my recent documents and notes')}
-                className="text-[11px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-white/70 hover:text-cyan transition-colors"
+                className="text-[11px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-fg-muted hover:text-cyan transition-colors"
               >
                 📋 Summarize recent docs
               </button>
               <button
                 onClick={() => handleSend('What projects or milestones are mentioned in my files?')}
-                className="text-[11px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-white/70 hover:text-cyan transition-colors"
+                className="text-[11px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-fg-muted hover:text-cyan transition-colors"
               >
                 🎯 Find project milestones
               </button>
               <button
                 onClick={() => handleSend('Find any invoices, payments, or contracts')}
-                className="text-[11px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-white/70 hover:text-cyan transition-colors"
+                className="text-[11px] px-2.5 py-1 rounded-lg glass hover:bg-cyan/20 text-fg-muted hover:text-cyan transition-colors"
               >
                 💳 Find invoices & contracts
               </button>
@@ -236,7 +236,7 @@ export default function AIAssistantModal({ isOpen, onClose, contextFileId }: AIA
               value={inputMessage}
               onChange={e => setInputMessage(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSend()}
-              className="flex-1 px-4 py-3 rounded-2xl glass border border-white/10 text-xs text-white placeholder-white/50 focus:outline-none focus:border-cyan"
+              className="flex-1 px-4 py-3 rounded-2xl glass border border-white/10 text-xs text-white placeholder-fg-subtle focus:outline-none focus:border-cyan"
             />
             <button aria-label="Send" title="Send"
               onClick={() => handleSend()}

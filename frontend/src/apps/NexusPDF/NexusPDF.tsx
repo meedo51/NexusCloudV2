@@ -244,14 +244,14 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
     if (result) toast.success('Bookmark added');
   }, [addBookmark]);
 
-  const bgMap = { light: 'bg-[#0B0F19]', dark: 'bg-gray-950', sepia: 'bg-amber-950' };
+  const bgMap = { light: 'bg-space', dark: 'bg-gray-950', sepia: 'bg-amber-950' };
   const borderMap = { light: 'border-white/10', dark: 'border-white/5', sepia: 'border-amber-800/30' };
 
   if (viewer.error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
+      <div className="min-h-screen flex items-center justify-center bg-space">
         <div className="text-center">
-          <p className="text-white/60 text-lg">{viewer.error}</p>
+          <p className="text-fg-muted text-lg">{viewer.error}</p>
           <button onClick={() => navigate('/pdf')} className="mt-4 px-4 py-2 rounded-lg bg-cyan/20 text-cyan hover:bg-cyan/30 transition-all">
             Back
           </button>
@@ -270,11 +270,11 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
         <div className="flex items-center gap-2">
           <button aria-label="Previous" title="Previous"
             onClick={onBack || (() => navigate('/pdf'))}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 transition-all"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-fg-muted transition-all"
           >
             <FiChevronLeft size={16} />
           </button>
-          <span className="text-white/70 text-sm font-medium">
+          <span className="text-fg-muted text-sm font-medium">
             {viewer.currentPage} <span className="text-fg-subtle">/ {viewer.numPages}</span>
           </span>
           <div className="hidden sm:flex items-center gap-1.5 ml-2">
@@ -311,7 +311,7 @@ export default function NexusPDF({ fileId, onBack }: NexusPDFProps) {
                 key={m.key}
                 onClick={() => updatePrefs({ readingMode: m.key })}
                 className={`p-1.5 rounded-md transition-all ${
-                  prefs.readingMode === m.key ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white/70'
+                  prefs.readingMode === m.key ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-fg-muted'
                 }`}
                 title={m.label}
               >

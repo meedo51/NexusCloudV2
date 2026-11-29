@@ -69,7 +69,7 @@ export default function MoveDialog({ fileId, fileName, currentFolderId, onClose,
             className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-all ${
               isSelected
                 ? 'glass text-cyan'
-                : 'text-white/60 hover:text-white hover:bg-white/5'
+                : 'text-fg-muted hover:text-white hover:bg-white/5'
             }`}
             style={{ paddingLeft: `${12 + depth * 16}px` }}
           >
@@ -108,7 +108,7 @@ export default function MoveDialog({ fileId, fileName, currentFolderId, onClose,
             </button>
           </div>
 
-          <p className="text-sm text-white/60 mb-4 truncate">{fileName}</p>
+          <p className="text-sm text-fg-muted mb-4 truncate">{fileName}</p>
 
           <div className="flex-1 overflow-y-auto min-h-0 space-y-0.5 mb-4 rounded-xl glass p-2">
             <button
@@ -116,7 +116,7 @@ export default function MoveDialog({ fileId, fileName, currentFolderId, onClose,
               className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-all ${
                 selectedId === null
                   ? 'glass text-cyan'
-                  : 'text-white/60 hover:text-white hover:bg-white/5'
+                  : 'text-fg-muted hover:text-white hover:bg-white/5'
               }`}
             >
               <FolderIcon size="sm" color="default" />

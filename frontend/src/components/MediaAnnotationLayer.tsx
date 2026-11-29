@@ -123,9 +123,9 @@ export default function MediaAnnotationLayer({
               whileHover={{ scale: 1.2 }}
               className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-lg transition-all ${
                 ann.resolved
-                  ? 'bg-slate-700 text-white/50 border border-white/20'
+                  ? 'bg-slate-700 text-fg-subtle border border-white/20'
                   : isSelected
-                  ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white scale-110 ring-4 ring-pink-500/30'
+                  ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-snow scale-110 ring-4 ring-pink-500/30'
                   : 'bg-gradient-to-r from-cyan to-blue-500 text-black shadow-cyan/50'
               }`}
             >
@@ -160,7 +160,7 @@ export default function MediaAnnotationLayer({
                   </div>
                 </div>
 
-                <p className="text-white/90 leading-relaxed whitespace-pre-wrap">{ann.content}</p>
+                <p className="text-fg leading-relaxed whitespace-pre-wrap">{ann.content}</p>
 
                 {/* Replies */}
                 {ann.replies && ann.replies.length > 0 && (
@@ -171,7 +171,7 @@ export default function MediaAnnotationLayer({
                           <span className="font-semibold text-cyan">{r.displayName || r.username}</span>
                           <span>{new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
-                        <p className="text-white/80">{r.content}</p>
+                        <p className="text-fg">{r.content}</p>
                       </div>
                     ))}
                   </div>
@@ -208,7 +208,7 @@ export default function MediaAnnotationLayer({
           onClick={e => e.stopPropagation()}
         >
           <div className="w-6 h-6 rounded-full bg-pink-500 animate-ping absolute inset-0 -m-0.5 opacity-50" />
-          <div className="w-5 h-5 rounded-full bg-pink-500 text-white font-bold text-[11px] flex items-center justify-center shadow-lg" />
+          <div className="w-5 h-5 rounded-full bg-pink-500 text-snow font-bold text-[11px] flex items-center justify-center shadow-lg" />
 
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 10 }}

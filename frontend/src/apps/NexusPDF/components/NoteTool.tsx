@@ -49,13 +49,13 @@ export default function NoteTool({
                 value={noteContent}
                 onChange={e => onContentChange(e.target.value)}
                 placeholder="Write your note here..."
-                className="w-full h-28 rounded-xl bg-white/5 border border-white/10 p-3 text-sm text-white placeholder-white/50 outline-none focus:border-purple-500/40 resize-none"
+                className="w-full h-28 rounded-xl bg-white/5 border border-white/10 p-3 text-sm text-white placeholder-fg-subtle outline-none focus:border-purple-500/40 resize-none"
                 autoFocus
               />
               <div className="flex justify-end gap-2 mt-4">
                 <button
                   onClick={onCancel}
-                  className="px-4 py-2 rounded-lg text-sm bg-white/5 hover:bg-white/10 text-white/60 transition-all"
+                  className="px-4 py-2 rounded-lg text-sm bg-white/5 hover:bg-white/10 text-fg-muted transition-all"
                 >
                   Cancel
                 </button>

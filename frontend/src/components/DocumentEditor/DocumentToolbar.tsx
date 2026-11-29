@@ -7,6 +7,7 @@ import {
 } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import ToolbarButton from './ToolbarButton';
+import LinkDialog from './LinkDialog';
 
 interface DocumentToolbarProps {
   editor: Editor;
@@ -54,12 +55,8 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const addLink = useCallback(() => {
-    const url = window.prompt('Enter URL:');
-    if (url) {
-      editor.chain().focus().setLink({ href: url }).run();
-    }
-  }, [editor]);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const addLink = useCallback(() => setLinkOpen(true), []);
 
   const addTable = useCallback(() => {
     editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -86,7 +83,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
       <div className="relative" ref={headingRef}>
         <button
           onMouseDown={(e) => { e.preventDefault(); setShowHeading(!showHeading); setShowFontFamily(false); setShowFontSize(false); }}
-          className="p-2 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/5 flex items-center gap-1"
+          className="p-2 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/5 flex items-center gap-1"
           title="Heading"
         >
           <FiType size={15} />
@@ -97,7 +94,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
           <div className="absolute top-full left-0 mt-1 glass-strong rounded-xl border border-white/5 p-2 z-50 min-w-[140px] shadow-2xl">
             <button
               onMouseDown={(e) => { e.preventDefault(); editor.chain().focus().setParagraph().run(); setShowHeading(false); }}
-              className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition-all ${!headingLevel ? 'text-cyan bg-cyan/10' : 'text-white/50 hover:text-white hover:bg-white/5'}`}
+              className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition-all ${!headingLevel ? 'text-cyan bg-cyan/10' : 'text-fg-subtle hover:text-white hover:bg-white/5'}`}
             >
               Paragraph
             </button>
@@ -106,7 +103,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
                 key={level}
                 onMouseDown={(e) => { e.preventDefault(); editor.chain().focus().toggleHeading({ level: level as any }).run(); setShowHeading(false); }}
                 className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition-all ${
-                  editor.isActive('heading', { level }) ? 'text-cyan bg-cyan/10' : 'text-white/50 hover:text-white hover:bg-white/5'
+                  editor.isActive('heading', { level }) ? 'text-cyan bg-cyan/10' : 'text-fg-subtle hover:text-white hover:bg-white/5'
                 }`}
               >
                 Heading {level}
@@ -119,7 +116,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
       <div className="relative" ref={fontFamilyRef}>
         <button
           onMouseDown={(e) => { e.preventDefault(); setShowFontFamily(!showFontFamily); setShowHeading(false); setShowFontSize(false); }}
-          className="p-2 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/5 flex items-center gap-1"
+          className="p-2 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/5 flex items-center gap-1"
           title="Font Family"
         >
           <span className="text-xs max-w-[60px] truncate">{cleanFontName(currentFont)}</span>
@@ -132,7 +129,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
                 key={family}
                 onMouseDown={(e) => { e.preventDefault(); setFontFamily(family); }}
                 className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition-all ${
-                  currentFont === family ? 'text-cyan bg-cyan/10' : 'text-white/50 hover:text-white hover:bg-white/5'
+                  currentFont === family ? 'text-cyan bg-cyan/10' : 'text-fg-subtle hover:text-white hover:bg-white/5'
                 }`}
                 style={{ fontFamily: family }}
               >
@@ -146,7 +143,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
       <div className="relative" ref={fontSizeRef}>
         <button
           onMouseDown={(e) => { e.preventDefault(); setShowFontSize(!showFontSize); setShowHeading(false); setShowFontFamily(false); }}
-          className="p-2 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/5 flex items-center gap-1"
+          className="p-2 rounded-lg text-sm text-fg-subtle hover:text-white hover:bg-white/5 flex items-center gap-1"
           title="Font Size"
         >
           <span className="text-xs min-w-[28px]">{currentSize}</span>
@@ -159,7 +156,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
                 key={size}
                 onMouseDown={(e) => { e.preventDefault(); setFontSize(size); }}
                 className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition-all ${
-                  currentSize === size ? 'text-cyan bg-cyan/10' : 'text-white/50 hover:text-white hover:bg-white/5'
+                  currentSize === size ? 'text-cyan bg-cyan/10' : 'text-fg-subtle hover:text-white hover:bg-white/5'
                 }`}
               >
                 {size}
@@ -212,7 +209,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
       {/* Mobile toggle button */}
       <button
         onMouseDown={(e) => { e.preventDefault(); setShowMobile(!showMobile); }}
-        className="md:hidden glass rounded-2xl border border-white/5 p-2 flex items-center gap-2 text-white/60 hover:text-white hover:bg-white/5 transition-all w-full"
+        className="md:hidden glass rounded-2xl border border-white/5 p-2 flex items-center gap-2 text-fg-muted hover:text-white hover:bg-white/5 transition-all w-full"
       >
         <FiMenu size={16} />
         <span className="text-xs">Formatting tools</span>
@@ -247,6 +244,7 @@ export default function DocumentToolbar({ editor, onToggleWhitePage, isWhitePage
           </motion.div>
         )}
       </AnimatePresence>
+      <LinkDialog editor={editor} open={linkOpen} onClose={() => setLinkOpen(false)} />
     </div>
   );
 }

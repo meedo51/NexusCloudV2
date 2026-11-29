@@ -114,7 +114,7 @@ export default function WorkspaceDetail() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white leading-tight flex items-center gap-2">{ws.name}</h1>
-          {ws.description && <p className="text-white/50 mt-1">{ws.description}</p>}
+          {ws.description && <p className="text-fg-subtle mt-1">{ws.description}</p>}
         </div>
         <button onClick={() => navigate('/workspaces')} className="text-fg-subtle hover:text-white text-sm">All Workspaces</button>
       </div>
@@ -123,7 +123,7 @@ export default function WorkspaceDetail() {
         {['members', 'files', 'settings'].map(t => (
           <button key={t} onClick={() => { setTab(t as any); if (t === 'invites') loadInvites(); }}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition capitalize ${
-              tab === t ? 'bg-cyan/20 text-cyan' : 'text-white/50 hover:text-white'
+              tab === t ? 'bg-cyan/20 text-cyan' : 'text-fg-subtle hover:text-white'
             }`}>{t === 'files' ? 'Files' : t === 'members' ? 'Members' : 'Settings'}</button>
         ))}
       </div>
@@ -140,7 +140,7 @@ export default function WorkspaceDetail() {
           </div>
           {showInvite && (
             <div className="glass p-4 rounded-2xl space-y-3">
-              <input type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="User email" className="w-full px-4 py-2 rounded-xl glass text-white placeholder-white/50 outline-none focus:border-cyan/30" />
+              <input type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="User email" className="w-full px-4 py-2 rounded-xl glass text-white placeholder-fg-subtle outline-none focus:border-cyan/30" />
               <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="w-full px-4 py-2 rounded-xl glass text-white outline-none focus:border-cyan/30">
                 <option value="member">Member</option>
                 <option value="viewer">Viewer</option>
@@ -202,9 +202,9 @@ export default function WorkspaceDetail() {
           <div className="glass p-6 rounded-2xl space-y-4">
             <h2 className="text-lg font-semibold text-white">Workspace Settings</h2>
             {isOwner ? (
-              <button onClick={deleteWorkspace} className="px-4 py-2 bg-red/80 text-white rounded-xl hover:bg-red transition">Delete Workspace</button>
+              <button onClick={deleteWorkspace} className="px-4 py-2 bg-red/80 text-snow rounded-xl hover:bg-red transition">Delete Workspace</button>
             ) : (
-              <button onClick={leaveWorkspace} className="px-4 py-2 bg-white/10 text-white/70 rounded-xl hover:bg-white/20 transition">Leave Workspace</button>
+              <button onClick={leaveWorkspace} className="px-4 py-2 bg-white/10 text-fg-muted rounded-xl hover:bg-white/20 transition">Leave Workspace</button>
             )}
           </div>
         </div>

@@ -167,7 +167,7 @@ export default function AutomationsPage() {
             </div>
 
             {rule.description && (
-              <p className="text-xs text-white/50">{rule.description}</p>
+              <p className="text-xs text-fg-subtle">{rule.description}</p>
             )}
 
             {/* Workflow Pipeline Display */}
@@ -202,7 +202,7 @@ export default function AutomationsPage() {
         </h3>
 
         <div className="overflow-x-auto rounded-2xl border border-white/5 bg-black/40">
-          <table className="w-full text-left text-xs font-mono text-white/80">
+          <table className="w-full text-left text-xs font-mono text-fg">
             <thead className="bg-white/5 text-fg-subtle text-[11px]">
               <tr>
                 <th className="p-3">Status</th>
@@ -222,7 +222,7 @@ export default function AutomationsPage() {
                   </td>
                   <td className="p-3 text-white font-medium">{log.ruleName || 'Automation Rule'}</td>
                   <td className="p-3 text-cyan">{log.triggerType || 'file_upload'}</td>
-                  <td className="p-3 text-white/60 truncate max-w-xs">{JSON.stringify(log.details)}</td>
+                  <td className="p-3 text-fg-muted truncate max-w-xs">{JSON.stringify(log.details)}</td>
                   <td className="p-3 text-fg-subtle">{new Date(log.executedAt).toLocaleString()}</td>
                 </tr>
               ))}
@@ -306,7 +306,7 @@ export default function AutomationsPage() {
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowNewRule(false)}
-                className="px-4 py-2 rounded-xl glass text-xs text-white/60 hover:text-white"
+                className="px-4 py-2 rounded-xl glass text-xs text-fg-muted hover:text-white"
               >
                 Cancel
               </button>

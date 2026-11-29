@@ -52,7 +52,7 @@ export default function RenameModal({ open, currentName, onConfirm, onCancel, lo
                   <h3 className="text-white font-semibold text-lg">Rename</h3>
                   <p className="text-fg-subtle text-sm">Enter a new name for this document</p>
                 </div>
-                <button aria-label="Close" title="Close" type="button" onClick={onCancel} className="ml-auto p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-white/60 transition-all">
+                <button aria-label="Close" title="Close" type="button" onClick={onCancel} className="ml-auto p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-fg-muted transition-all">
                   <FiX size={18} />
                 </button>
               </div>
@@ -71,14 +71,14 @@ export default function RenameModal({ open, currentName, onConfirm, onCancel, lo
                   type="button"
                   onClick={onCancel}
                   disabled={loading}
-                  className="flex-1 py-2.5 rounded-xl text-sm text-white/60 hover:text-white bg-white/5 hover:bg-white/10 transition-all disabled:opacity-40"
+                  className="flex-1 py-2.5 rounded-xl text-sm text-fg-muted hover:text-white bg-white/5 hover:bg-white/10 transition-all disabled:opacity-40"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading || !name.trim() || name.trim() === currentName}
-                  className="flex-1 py-2.5 rounded-xl text-sm text-white font-medium bg-gradient-to-r from-cyan to-blue-500 hover:from-cyan/80 hover:to-blue-500/80 transition-all disabled:opacity-40"
+                  className="flex-1 py-2.5 rounded-xl text-sm text-snow font-medium bg-gradient-to-r from-cyan to-blue-500 hover:from-cyan/80 hover:to-blue-500/80 transition-all disabled:opacity-40"
                 >
                   {loading ? 'Saving...' : 'Rename'}
                 </button>

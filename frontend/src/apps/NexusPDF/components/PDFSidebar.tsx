@@ -65,7 +65,7 @@ export default function PDFSidebar({
           <button
             onClick={() => setTab('notes')}
             className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-              tab === 'notes' ? 'bg-purple-500/20 text-purple-400' : 'text-fg-subtle hover:text-white/60'
+              tab === 'notes' ? 'bg-purple-500/20 text-purple-400' : 'text-fg-subtle hover:text-fg-muted'
             }`}
           >
             <FiFileText size={12} className="inline mr-1" />
@@ -74,7 +74,7 @@ export default function PDFSidebar({
           <button
             onClick={() => setTab('thumbnails')}
             className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-              tab === 'thumbnails' ? 'bg-cyan-500/20 text-cyan-400' : 'text-fg-subtle hover:text-white/60'
+              tab === 'thumbnails' ? 'bg-cyan-500/20 text-cyan-400' : 'text-fg-subtle hover:text-fg-muted'
             }`}
           >
             <FiSidebar size={12} className="inline mr-1" />
@@ -101,7 +101,7 @@ export default function PDFSidebar({
                 className="group p-3 rounded-lg bg-white/5 border border-white/[0.06] hover:border-purple-500/20 transition-all"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm text-white/80 flex-1 leading-relaxed">{note.content}</p>
+                  <p className="text-sm text-fg flex-1 leading-relaxed">{note.content}</p>
                   <button aria-label="Delete" title="Delete"
                     onClick={() => onNoteDelete(note.id)}
                     className="shrink-0 p-1 rounded hover:bg-white/10 text-fg-subtle hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"

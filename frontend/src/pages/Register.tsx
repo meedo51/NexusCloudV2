@@ -44,7 +44,7 @@ export default function Register() {
         <div className="mb-4">
           <Link
             to="/home"
-            className="text-xs text-white/50 hover:text-cyan transition-colors inline-flex items-center gap-1.5"
+            className="text-xs text-fg-subtle hover:text-cyan transition-colors inline-flex items-center gap-1.5"
           >
             ← Back to NexusCloud Home
           </Link>
@@ -64,7 +64,7 @@ export default function Register() {
             <input
               value={username}
               onChange={e => setUsername(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
               placeholder="Choose a username"
             />
           </div>
@@ -74,7 +74,7 @@ export default function Register() {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
               placeholder="your@email.com"
             />
           </div>
@@ -84,7 +84,7 @@ export default function Register() {
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-4 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
               placeholder="At least 8 characters"
             />
           </div>
@@ -104,9 +104,9 @@ export default function Register() {
         </p>
 
         <div className="flex items-center justify-center gap-4 mt-6 text-xs text-fg-subtle">
-          <Link to="/privacy" className="hover:text-white/60 transition-colors">Privacy Policy</Link>
+          <Link to="/privacy" className="hover:text-fg-muted transition-colors">Privacy Policy</Link>
           <span>•</span>
-          <Link to="/terms" className="hover:text-white/60 transition-colors">Terms of Service</Link>
+          <Link to="/terms" className="hover:text-fg-muted transition-colors">Terms of Service</Link>
         </div>
       </motion.div>
     </div>

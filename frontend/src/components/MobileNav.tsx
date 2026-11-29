@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { FiFolder, FiSearch, FiGrid, FiMenu, FiUser, FiLogOut } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
+import ThemeSwitcher from './ThemeSwitcher';
 import { PRIMARY_NAV, APPS, MORE_NAV, ADMIN_NAV, isNavActive, NavEntry } from '../config/navigation';
 import { Modal } from './ui';
 import QuotaMeter from './QuotaMeter';
@@ -82,6 +83,7 @@ export default function MobileNav() {
         </div>
         <SheetGroup title="Apps">{APPS.map(e => <SheetLink key={e.path} entry={e} onNavigate={close} />)}</SheetGroup>
         <SheetGroup title="More">{MORE_NAV.map(e => <SheetLink key={e.path} entry={e} onNavigate={close} />)}</SheetGroup>
+        <SheetGroup title="Appearance"><div className="px-3 py-1"><ThemeSwitcher /></div></SheetGroup>
         <SheetGroup title="Account">
           <SheetLink entry={{ label: 'Profile & security', path: '/profile', icon: FiUser }} onNavigate={close} />
           {isAdmin && <SheetLink entry={ADMIN_NAV} onNavigate={close} />}

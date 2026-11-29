@@ -372,7 +372,7 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
   if (!editor) return null;
 
   return (
-    <div className={`document-editor ${whitePage ? 'white-page' : ''} fixed inset-0 z-50 overflow-hidden ${whitePage ? 'bg-white' : 'bg-[#0B0F19]'}`}>
+    <div className={`document-editor ${whitePage ? 'white-page' : ''} fixed inset-0 z-50 overflow-hidden ${whitePage ? 'bg-snow' : 'bg-space'}`}>
       {!whitePage && <div className="gradient-mesh" />}
 
       {/* Back button rendered via Portal to document.body */}
@@ -408,7 +408,7 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
               ? 'text-cyan border-cyan/30'
               : whitePage
                 ? 'text-gray-500 hover:text-gray-700 border-gray-200 hover:border-gray-400 bg-white/80'
-                : 'text-white/60 hover:text-cyan border-white/5 hover:border-cyan/30'
+                : 'text-fg-muted hover:text-cyan border-white/5 hover:border-cyan/30'
           }`}
           title="Toggle sidebar"
         >
@@ -418,7 +418,7 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
           whileHover={{ scale: 1.05 }}
           onClick={() => setShowExport(true)}
           className={`glass rounded-2xl px-4 py-2 text-sm flex items-center gap-2 border transition-all ${
-            whitePage ? 'text-gray-500 hover:text-gray-700 border-gray-200 hover:border-gray-400 bg-white/80' : 'text-white/60 hover:text-cyan border-white/5 hover:border-cyan/30'
+            whitePage ? 'text-gray-500 hover:text-gray-700 border-gray-200 hover:border-gray-400 bg-white/80' : 'text-fg-muted hover:text-cyan border-white/5 hover:border-cyan/30'
           }`}
         >
           <FiDownload size={14} />
@@ -442,8 +442,8 @@ export default function DocumentEditor({ document, onSave, onBack }: DocumentEdi
           <div className="max-w-4xl mx-auto my-6">
             <div className={`rounded-2xl shadow-2xl border overflow-hidden ${
               whitePage
-                ? 'bg-white border-gray-200 shadow-gray-200/50'
-                : 'bg-[#0F1521] border-white/5'
+                ? 'bg-snow border-gray-200 shadow-gray-200/50'
+                : 'bg-surface border-white/5'
             }`}>
               <BubbleMenu editor={editor} tippyOptions={{ duration: 150 }}>
                 <FloatingToolbar editor={editor} />

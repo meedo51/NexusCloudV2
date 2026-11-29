@@ -134,7 +134,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                         className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition-all flex items-center gap-2 ${
                           activeHeadingPos === h.pos
                             ? 'bg-cyan/10 text-cyan border-l-2 border-cyan'
-                            : 'text-white/50 hover:text-white hover:bg-white/5 border-l-2 border-transparent'
+                            : 'text-fg-subtle hover:text-white hover:bg-white/5 border-l-2 border-transparent'
                         }`}
                         style={{ paddingLeft: `${12 + (h.level - 1) * 16}px` }}
                       >
@@ -182,7 +182,7 @@ export default function DocumentSidebar({ editor, document, isOpen, onClose }: D
                           className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all ${
                             editor?.isActive('heading', { level })
                               ? 'bg-cyan/10 text-cyan border-l-2 border-cyan'
-                              : 'text-white/50 hover:text-white hover:bg-white/5 border-l-2 border-transparent'
+                              : 'text-fg-subtle hover:text-white hover:bg-white/5 border-l-2 border-transparent'
                           }`}
                         >
                           <span className="font-mono text-[11px] text-fg-subtle mr-2">H{level}</span>
@@ -302,7 +302,7 @@ function PropertyRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-2 py-1">
       <span className="text-xs text-fg-subtle shrink-0">{label}</span>
-      <span className="text-xs text-white/70 text-right truncate">{value}</span>
+      <span className="text-xs text-fg-muted text-right truncate">{value}</span>
     </div>
   );
 }

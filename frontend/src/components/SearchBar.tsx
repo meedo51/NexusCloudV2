@@ -285,13 +285,13 @@ export default function SearchBar({
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="w-full pl-10 pr-9 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/40 transition-colors"
+          className="w-full pl-10 pr-9 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/40 transition-colors"
         />
         {rawQuery && (
           <button aria-label="Close" title="Close"
             type="button"
             onClick={clearInput}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-white/70 p-1 rounded-md transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg-muted p-1 rounded-md transition-colors"
           >
             <FiX size={14} />
           </button>
@@ -376,7 +376,7 @@ export default function SearchBar({
                           {/* Highlighted text snippet from PostgreSQL ts_headline or local worker */}
                           {item.snippet ? (
                             <div
-                              className="text-xs text-white/60 mt-1 line-clamp-2 bg-white/5 px-2 py-1 rounded border border-white/5 font-mono [&>mark]:text-cyan [&>mark]:font-bold [&>mark]:bg-cyan/15 [&>mark]:px-1 [&>mark]:py-0.5 [&>mark]:rounded [&>b]:text-cyan [&>b]:font-bold [&>b]:bg-cyan/10 [&>b]:px-0.5 [&>b]:rounded"
+                              className="text-xs text-fg-muted mt-1 line-clamp-2 bg-white/5 px-2 py-1 rounded border border-white/5 font-mono [&>mark]:text-cyan [&>mark]:font-bold [&>mark]:bg-cyan/15 [&>mark]:px-1 [&>mark]:py-0.5 [&>mark]:rounded [&>b]:text-cyan [&>b]:font-bold [&>b]:bg-cyan/10 [&>b]:px-0.5 [&>b]:rounded"
                               dangerouslySetInnerHTML={{ __html: item.snippet }}
                             />
                           ) : (

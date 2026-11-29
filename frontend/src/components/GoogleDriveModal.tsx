@@ -290,7 +290,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                       <FiCheckCircle size={10} /> Connected
                     </span>
                   ) : (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-white/50 border border-white/10 font-normal">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-fg-subtle border border-white/10 font-normal">
                       Not Connected
                     </span>
                   )}
@@ -305,7 +305,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
               {isConnected && (
                 <button
                   onClick={handleDisconnect}
-                  className="p-2 rounded-xl glass hover:bg-red-500/20 text-white/50 hover:text-red-400 transition-colors"
+                  className="p-2 rounded-xl glass hover:bg-red-500/20 text-fg-subtle hover:text-red-400 transition-colors"
                   title="Disconnect Google Drive"
                 >
                   <FiLogOut size={16} />
@@ -313,7 +313,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
               )}
               <button aria-label="Close" title="Close"
                 onClick={onClose}
-                className="p-2 rounded-xl glass hover:bg-white/10 text-white/50 hover:text-white transition-colors"
+                className="p-2 rounded-xl glass hover:bg-white/10 text-fg-subtle hover:text-white transition-colors"
               >
                 <FiX size={18} />
               </button>
@@ -328,7 +328,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
               </div>
               <div className="max-w-md space-y-1.5">
                 <h3 className="text-base font-semibold text-white">Connect Google Drive</h3>
-                <p className="text-xs text-white/50 leading-relaxed">
+                <p className="text-xs text-fg-subtle leading-relaxed">
                   Stream multi-gigabyte files directly between your Google Drive and local OPFS storage. Imports and exports execute inside dedicated Web Workers without consuming main-thread memory.
                 </p>
               </div>
@@ -336,7 +336,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
               <button
                 onClick={handleConnect}
                 disabled={isLoading}
-                className="px-6 py-3 rounded-2xl bg-white text-gray-900 font-semibold text-sm hover:bg-gray-100 transition-all flex items-center gap-3 shadow-lg shadow-white/10 active:scale-95"
+                className="px-6 py-3 rounded-2xl bg-snow text-gray-900 font-semibold text-sm hover:bg-gray-100 transition-all flex items-center gap-3 shadow-lg shadow-white/10 active:scale-95"
               >
                 {isLoading ? (
                   <FiRefreshCw className="animate-spin text-blue-600" size={18} />
@@ -361,7 +361,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                     className={`px-4 py-2.5 rounded-t-xl text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
                       activeTab === 'import'
                         ? 'border-cyan text-cyan bg-cyan/10'
-                        : 'border-transparent text-white/50 hover:text-white'
+                        : 'border-transparent text-fg-subtle hover:text-white'
                     }`}
                   >
                     <FiDownloadCloud size={14} /> Import from Drive ({driveFiles.length})
@@ -371,7 +371,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                     className={`px-4 py-2.5 rounded-t-xl text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
                       activeTab === 'export'
                         ? 'border-cyan text-cyan bg-cyan/10'
-                        : 'border-transparent text-white/50 hover:text-white'
+                        : 'border-transparent text-fg-subtle hover:text-white'
                     }`}
                   >
                     <FiUploadCloud size={14} /> Export Local Files ({localFiles.length})
@@ -382,7 +382,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                   <button
                     onClick={() => loadDriveFiles(searchQuery)}
                     disabled={isLoading}
-                    className="p-2 rounded-xl glass hover:bg-white/10 text-white/50 hover:text-white transition-colors text-xs flex items-center gap-1"
+                    className="p-2 rounded-xl glass hover:bg-white/10 text-fg-subtle hover:text-white transition-colors text-xs flex items-center gap-1"
                   >
                     <FiRefreshCw size={13} className={isLoading ? 'animate-spin' : ''} /> Refresh
                   </button>
@@ -419,7 +419,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                       onChange={(e) => setSearchQuery(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && loadDriveFiles(searchQuery)}
                       placeholder="Search Google Drive files... (Press Enter)"
-                      className="w-full pl-10 pr-4 py-2 rounded-2xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
+                      className="w-full pl-10 pr-4 py-2 rounded-2xl glass text-xs text-white placeholder-fg-subtle outline-none focus:border-cyan/40"
                     />
                   </div>
 
@@ -430,7 +430,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                         <FiAlertCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
                         <div className="space-y-1">
                           <p className="font-semibold text-white">Google Drive API Access Required</p>
-                          <p className="text-white/70 leading-relaxed">{apiError}</p>
+                          <p className="text-fg-muted leading-relaxed">{apiError}</p>
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-2 pt-1">
@@ -472,11 +472,11 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                             className="p-3 rounded-2xl glass hover:bg-white/10 transition-all flex items-center justify-between group"
                           >
                             <div className="flex items-center gap-3 overflow-hidden">
-                              <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center text-white/60 shrink-0">
+                              <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center text-fg-muted shrink-0">
                                 <FiFile size={16} />
                               </div>
                               <div className="overflow-hidden">
-                                <p className="text-xs font-medium text-white/90 truncate">{file.name}</p>
+                                <p className="text-xs font-medium text-fg truncate">{file.name}</p>
                                 <p className="text-[11px] text-fg-subtle">
                                   {formatSize(file.size)} • {file.modifiedTime ? new Date(file.modifiedTime).toLocaleDateString() : ''}
                                 </p>
@@ -537,7 +537,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                                 <FiHardDrive size={16} />
                               </div>
                               <div className="overflow-hidden">
-                                <p className="text-xs font-medium text-white/90 truncate">{file.originalName || file.name}</p>
+                                <p className="text-xs font-medium text-fg truncate">{file.originalName || file.name}</p>
                                 <p className="text-[11px] text-fg-subtle">{formatSize(file.size)}</p>
                               </div>
                             </div>
@@ -548,7 +548,7 @@ export default function GoogleDriveModal({ isOpen, onClose, onImportComplete }: 
                               className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
                                 isTransferring
                                   ? 'bg-cyan/20 text-cyan animate-pulse'
-                                  : 'bg-gradient-to-r from-blue-500 to-cyan text-white shadow-sm hover:opacity-90'
+                                  : 'bg-gradient-to-r from-blue-500 to-cyan text-snow shadow-sm hover:opacity-90'
                               }`}
                             >
                               <FiUploadCloud size={13} />

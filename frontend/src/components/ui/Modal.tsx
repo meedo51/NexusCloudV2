@@ -28,6 +28,10 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
+  // Latest onClose without re-running the focus effect (callers often pass inline functions;
+  // re-running it on every render moved focus back and forth and could loop forever).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -37,7 +41,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     (first || panel)?.focus();
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && dismissible) { e.stopPropagation(); onClose(); return; }
+      if (e.key === 'Escape' && dismissible) { e.stopPropagation(); onCloseRef.current(); return; }
       if (e.key !== 'Tab' || !panel) return;
       const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(el => el.offsetParent !== null);
       if (items.length === 0) { e.preventDefault(); return; }
@@ -53,7 +57,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
       document.body.style.overflow = prevOverflow;
       previouslyFocused?.focus?.();
     };
-  }, [open, dismissible, onClose]);
+  }, [open, dismissible]);
 
   if (!open) return null;
 

@@ -14,6 +14,7 @@ import { subscribePush, unsubscribePush, getNotificationPreferences, updateNotif
 import { registerPasskey, listPasskeys, removePasskey, getWebAuthnConfig } from '../services/webauthn';
 import { AppPasswordsManager } from '../components/AppPasswordsManager';
 import { SessionsManager } from '../components/SessionsManager';
+import ThemeSwitcher from '../components/ThemeSwitcher';
 import OfflineStorageNote from '../components/OfflineStorageNote';
 import toast from 'react-hot-toast';
 
@@ -237,7 +238,7 @@ function Profile() {
               value={displayName}
               onChange={e => setDisplayName(e.target.value)}
               placeholder="Your display name"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
             />
           </div>
 
@@ -250,7 +251,7 @@ function Profile() {
               value={username}
               onChange={e => setUsername(e.target.value)}
               placeholder="Username"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
             />
           </div>
 
@@ -263,7 +264,7 @@ function Profile() {
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="email@example.com"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
             />
           </div>
 
@@ -277,6 +278,12 @@ function Profile() {
           </button>
         </div>
       </motion.div>
+
+      <section className="glass rounded-2xl p-6" aria-labelledby="appearance-title">
+        <h3 id="appearance-title" className="text-lg font-semibold mb-1">Appearance</h3>
+        <p className="text-sm text-fg-subtle mb-4">Choose light or dark, or follow your device setting. Editors and media players always stay dark.</p>
+        <ThemeSwitcher className="max-w-sm" />
+      </section>
 
       <motion.div
         initial={{ opacity: 0, y: 10 }}
@@ -298,7 +305,7 @@ function Profile() {
               value={currentPassword}
               onChange={e => setCurrentPassword(e.target.value)}
               placeholder="Current password"
-              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
             />
           </div>
 
@@ -310,7 +317,7 @@ function Profile() {
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
                 placeholder="New password (min 8 chars)"
-                className="w-full px-3 py-2.5 pr-10 rounded-xl glass text-sm text-white placeholder-white/50 outline-none focus:border-cyan/30 transition-colors"
+                className="w-full px-3 py-2.5 pr-10 rounded-xl glass text-sm text-white placeholder-fg-subtle outline-none focus:border-cyan/30 transition-colors"
               />
               <button
                 type="button"
@@ -325,7 +332,7 @@ function Profile() {
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-coral hover:bg-coral/85 text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-coral hover:bg-coral/85 text-snow text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             <FiLock size={14} />
             {saving ? 'Updating...' : 'Change Password'}
@@ -379,7 +386,7 @@ function Profile() {
                     { key: 'weeklySummary' as const, label: 'Weekly summary' },
                   ].map(({ key, label }) => (
                     <label key={key} className="flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer">
-                      <span className="text-sm text-white/80">{label}</span>
+                      <span className="text-sm text-fg">{label}</span>
                       <input
                         type="checkbox"
                         checked={pushPrefs[key]}
@@ -392,7 +399,7 @@ function Profile() {
                 <button
                   onClick={handleTestPush}
                   disabled={testLoading}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 text-white/60 text-xs hover:bg-white/20 transition disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-xl bg-white/10 text-fg-muted text-xs hover:bg-white/20 transition disabled:opacity-50"
                 >
                   {testLoading ? 'Sending...' : 'Send test notification'}
                 </button>
@@ -434,7 +441,7 @@ function Profile() {
                 {passkeys.map(pk => (
                   <div key={pk.id} className="flex items-center justify-between p-3 rounded-xl bg-white/5">
                     <div>
-                      <p className="text-sm text-white/80">{pk.devicename || 'Passkey'}</p>
+                      <p className="text-sm text-fg">{pk.devicename || 'Passkey'}</p>
                       <p className="text-[11px] text-fg-subtle">{new Date(pk.createdat).toLocaleDateString()}</p>
                     </div>
                     <button
@@ -470,7 +477,7 @@ function Profile() {
               </p>
             </div>
             <button onClick={() => navigate('/2fa')}
-              className={`px-3 py-1.5 rounded-xl text-xs transition ${user?.two_factor_enabled ? 'bg-cyan/20 text-cyan hover:bg-cyan/30' : 'bg-white/10 text-white/60 hover:bg-white/20'}`}>
+              className={`px-3 py-1.5 rounded-xl text-xs transition ${user?.two_factor_enabled ? 'bg-cyan/20 text-cyan hover:bg-cyan/30' : 'bg-white/10 text-fg-muted hover:bg-white/20'}`}>
               {user?.two_factor_enabled ? 'Manage' : 'Setup'}
             </button>
           </div>
@@ -504,7 +511,7 @@ function Profile() {
             <p className="text-white text-sm font-medium">WebDAV</p>
             <p className="text-xs text-fg-subtle mt-0.5">Access files via WebDAV clients</p>
           </div>
-          <button onClick={() => navigate('/webdav')} className="px-3 py-1.5 bg-white/10 text-white/60 rounded-xl text-xs hover:bg-white/20 transition">
+          <button onClick={() => navigate('/webdav')} className="px-3 py-1.5 bg-white/10 text-fg-muted rounded-xl text-xs hover:bg-white/20 transition">
             Configure
           </button>
         </div>

@@ -143,7 +143,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
             </div>
             <button aria-label="Close" title="Close"
               onClick={onClose}
-              className="p-2 rounded-xl glass hover:bg-white/10 text-white/50 hover:text-white transition-colors"
+              className="p-2 rounded-xl glass hover:bg-white/10 text-fg-subtle hover:text-white transition-colors"
             >
               <FiX size={18} />
             </button>
@@ -152,7 +152,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
           <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto custom-scrollbar">
             {/* Add Collaborator Form */}
             <form onSubmit={handleAddCollaborator} className="space-y-3">
-              <label className="text-xs font-semibold text-white/80 block">
+              <label className="text-xs font-semibold text-fg block">
                 Add People & Collaborators
               </label>
               <div className="flex gap-2">
@@ -164,7 +164,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="Enter email address..."
                     required
-                    className="w-full pl-9 pr-3 py-2 rounded-xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl glass text-xs text-white placeholder-fg-subtle outline-none focus:border-cyan/40"
                   />
                 </div>
                 <select
@@ -189,7 +189,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
 
             {/* General Access / Link Sharing */}
             <div className="p-4 rounded-2xl glass border border-white/5 space-y-3">
-              <h4 className="text-xs font-semibold text-white/90">General Access</h4>
+              <h4 className="text-xs font-semibold text-fg">General Access</h4>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div
@@ -226,7 +226,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
                       <button
                         onClick={() => handleToggleAnyoneWithLink(false)}
                         disabled={isSubmitting}
-                        className="px-2.5 py-1.5 rounded-lg glass hover:bg-white/10 text-white/50 text-[11px] transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg glass hover:bg-white/10 text-fg-subtle text-[11px] transition-colors"
                       >
                         Restrict
                       </button>
@@ -246,7 +246,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
 
             {/* People with Access List */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-white/80">
+              <div className="flex items-center justify-between text-xs font-semibold text-fg">
                 <span>People with Access ({permissions.length})</span>
                 {loading && <FiRefreshCw className="animate-spin text-cyan" size={12} />}
               </div>
@@ -261,12 +261,12 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
                       {perm.photoLink ? (
                         <img src={perm.photoLink} alt="" className="w-6 h-6 rounded-full" />
                       ) : (
-                        <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-[11px] text-white/60">
+                        <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-[11px] text-fg-muted">
                           <FiUser size={12} />
                         </div>
                       )}
                       <div className="overflow-hidden">
-                        <p className="font-medium text-white/90 truncate">
+                        <p className="font-medium text-fg truncate">
                           {perm.displayName || perm.emailAddress || (perm.type === 'anyone' ? 'Anyone with the link' : 'User')}
                         </p>
                         {perm.emailAddress && (
@@ -276,7 +276,7 @@ export default function GoogleDriveShareDialog({ file, isOpen, onClose }: Google
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/5 text-white/60 capitalize font-medium">
+                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/5 text-fg-muted capitalize font-medium">
                         {perm.role}
                       </span>
                       {perm.role !== 'owner' && (

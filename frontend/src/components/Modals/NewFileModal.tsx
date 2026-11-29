@@ -109,7 +109,7 @@ export default function NewFileModal({
                 <button aria-label="Close" title="Close"
                   type="button"
                   onClick={onCancel}
-                  className="ml-auto p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-white/60 transition-all"
+                  className="ml-auto p-1.5 rounded-lg hover:bg-white/5 text-fg-subtle hover:text-fg-muted transition-all"
                 >
                   <FiX size={18} />
                 </button>
@@ -138,7 +138,7 @@ export default function NewFileModal({
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/60 hover:text-white text-sm font-medium hover:bg-white/5 transition-all"
+                  className="flex-1 py-2.5 rounded-xl border border-white/10 text-fg-muted hover:text-white text-sm font-medium hover:bg-white/5 transition-all"
                 >
                   Cancel
                 </button>

@@ -161,7 +161,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                   onChange={e => setUrlInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleUrlInsert()}
                   placeholder="https://example.com/image.jpg"
-                  className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/50 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-fg-subtle outline-none focus:border-[var(--editor-active)]/50 transition-colors"
                   autoFocus
                 />
                 <input
@@ -169,7 +169,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                   value={altText}
                   onChange={e => setAltText(e.target.value)}
                   placeholder="Alt text (optional)"
-                  className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/50 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-fg-subtle outline-none focus:border-[var(--editor-active)]/50 transition-colors"
                 />
                 {urlInput && (
                   <div className="relative rounded-xl overflow-hidden border border-white/5 bg-white/5 aspect-video flex items-center justify-center">
@@ -202,7 +202,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                   }`}
                 >
                   <FiUpload size={32} className="mx-auto mb-3 text-fg-subtle" />
-                  <p className="text-white/50 text-sm mb-2">Drag & drop an image here</p>
+                  <p className="text-fg-subtle text-sm mb-2">Drag & drop an image here</p>
                   <p className="text-fg-subtle text-xs mb-4">JPEG, PNG, GIF, WebP, SVG max 5MB</p>
                   <input
                     ref={fileInputRef}
@@ -230,7 +230,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                       value={altText}
                       onChange={e => setAltText(e.target.value)}
                       placeholder="Alt text (optional)"
-                      className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/50 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-fg-subtle outline-none focus:border-[var(--editor-active)]/50 transition-colors"
                     />
                     <button
                       onMouseDown={(e) => { e.preventDefault(); handleUploadInsert(); }}
@@ -258,7 +258,7 @@ export default function ImageInsertModal({ isOpen, onClose, onInsert }: ImageIns
                     onChange={e => setUnsplashQuery(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && searchUnsplash()}
                     placeholder="Search free images..."
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/50 outline-none focus:border-[var(--editor-active)]/50 transition-colors"
+                    className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-fg-subtle outline-none focus:border-[var(--editor-active)]/50 transition-colors"
                     autoFocus
                   />
                   <button

@@ -29,7 +29,7 @@ const FILE_TYPE_COLORS: Record<string, string> = {
   css: 'bg-purple-500/20 text-purple-400',
   python: 'bg-green-500/20 text-green-400',
   json: 'bg-emerald-500/20 text-emerald-400',
-  markdown: 'bg-white/10 text-white/60',
+  markdown: 'bg-white/10 text-fg-muted',
   shell: 'bg-zinc-500/20 text-zinc-400',
   sql: 'bg-sky-500/20 text-sky-400',
   php: 'bg-indigo-500/20 text-indigo-400',

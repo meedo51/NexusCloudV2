@@ -698,6 +698,18 @@ router.get('/:id/preview', async (req: Request, res: Response) => {
   }
 });
 
+/** True when `targetId` is one of `ids` or sits somewhere inside one of them. */
+async function isInsideAny(targetId: string, ids: string[], userId: string): Promise<boolean> {
+  const moving = new Set(ids);
+  let current: string | null = targetId;
+  for (let depth = 0; current && depth < 256; depth++) {
+    if (moving.has(current)) return true;
+    const row = await prepare('SELECT folderId FROM files WHERE id = $? AND userId = $?').get(current, userId) as { folderId: string | null } | undefined;
+    current = row?.folderId ?? null;
+  }
+  return false;
+}
+
 router.put('/:id/move', async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const { folderId, clientVersion } = req.body;
@@ -710,7 +722,7 @@ router.put('/:id/move', async (req: Request, res: Response) => {
     return;
   }
   if (folderId) {
-    if (folderId === id) { res.status(400).json({ error: 'Cannot move into itself' }); return; }
+    if (await isInsideAny(folderId, [id], userId)) { res.status(400).json({ error: 'Cannot move a folder into itself' }); return; }
     const targetFolder = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND isFolder = TRUE AND deletedAt IS NULL').get(folderId, userId);
     if (!targetFolder) { res.status(404).json({ error: 'Target folder not found' }); return; }
   }
@@ -814,10 +826,12 @@ router.post('/batch/move', async (req: Request, res: Response) => {
   if (folderId) {
     const targetFolder = await prepare('SELECT * FROM files WHERE id = $? AND userId = $? AND isFolder = TRUE AND deletedAt IS NULL').get(folderId, userId);
     if (!targetFolder) { res.status(404).json({ error: 'Target folder not found' }); return; }
+    if (await isInsideAny(folderId, ids, userId)) { res.status(400).json({ error: 'Cannot move a folder into itself' }); return; }
   }
   const updatedAt = new Date().toISOString();
   const placeholders = ids.map((_: any, i: number) => `$${i + 1}`).join(',');
-  await prepare(`UPDATE files SET folderId = $${ids.length + 1}, updatedAt = $${ids.length + 2} WHERE id IN (${placeholders}) AND userId = $${ids.length + 3} AND deletedAt IS NULL`).run(folderId || null, updatedAt, ...ids, userId);
+  // Values must follow placeholder order: ids first, then folder, timestamp, owner.
+  await prepare(`UPDATE files SET folderId = $${ids.length + 1}, version = version + 1, updatedAt = $${ids.length + 2} WHERE id IN (${placeholders}) AND userId = $${ids.length + 3} AND deletedAt IS NULL`).run(...ids, folderId || null, updatedAt, userId);
   res.json({ message: `${ids.length} items moved successfully` });
 });
 

@@ -131,7 +131,7 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
             </div>
             <button aria-label="Close" title="Close"
               onClick={onClose}
-              className="p-2 rounded-xl glass hover:bg-white/10 text-white/50 hover:text-white transition-colors"
+              className="p-2 rounded-xl glass hover:bg-white/10 text-fg-subtle hover:text-white transition-colors"
             >
               <FiX size={18} />
             </button>
@@ -145,7 +145,7 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
                 <button
                   onClick={() => handleBreadcrumbClick(idx)}
                   className={`hover:text-cyan transition-colors truncate max-w-[120px] ${
-                    idx === breadcrumbs.length - 1 ? 'font-semibold text-cyan' : 'text-white/60'
+                    idx === breadcrumbs.length - 1 ? 'font-semibold text-cyan' : 'text-fg-muted'
                   }`}
                 >
                   {crumb.name}
@@ -174,7 +174,7 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
                 >
                   <div className="flex items-center gap-2.5">
                     <FiFolder className="text-cyan group-hover:scale-110 transition-transform" size={16} />
-                    <span className="text-xs font-medium text-white/90 truncate">{folder.name}</span>
+                    <span className="text-xs font-medium text-fg truncate">{folder.name}</span>
                   </div>
                   <FiChevronRight size={14} className="text-fg-subtle group-hover:text-white transition-colors" />
                 </div>
@@ -191,7 +191,7 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder="New folder name..."
                 autoFocus
-                className="flex-1 px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-white/50 outline-none focus:border-cyan/40"
+                className="flex-1 px-3 py-1.5 rounded-xl glass text-xs text-white placeholder-fg-subtle outline-none focus:border-cyan/40"
               />
               <button
                 type="submit"
@@ -223,7 +223,7 @@ export default function GoogleDriveMoveDialog({ item, isOpen, onClose, onMoved }
           <div className="p-4 border-t border-white/5 bg-white/[0.02] flex items-center justify-between">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl glass hover:bg-white/10 text-white/50 hover:text-white text-xs transition-colors"
+              className="px-4 py-2 rounded-xl glass hover:bg-white/10 text-fg-subtle hover:text-white text-xs transition-colors"
             >
               Cancel
             </button>
